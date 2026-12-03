@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 576" width="1200" height="576">
 <rect x="0" y="0" width="1200" height="576" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按爆炸半径与自愈难度四象限归档 18 起系统级公开故障</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按爆炸半径与自愈难度四象限归档 18 起系统级故障案例</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">右上象限具备跨节点传染或带外自锁特征，须靠硬件遥测与分级灰度熔断</text>
 <rect x="211.6" y="152" width="468.2" height="150" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="quadrant"/>
 <text x="231.6" y="192.3" font-size="18" fill="#D46B08" font-weight="bold">单机隐蔽黑洞（4 起）</text>
@@ -44,5 +44,5 @@
 <text x="211.6" y="506" font-size="13" fill="#646A73">单容器 / 单机进程级</text>
 <text x="1160" y="506" font-size="13" fill="#646A73" text-anchor="end">整集群 / 全球同步级</text>
 <text x="685.8" y="506" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">单次触发的故障爆炸半径</text>
-<text x="40" y="552" font-size="12" fill="#646A73" data-role="source">来源：本文第 4 章 18 起公开系统级故障案例库分类统计</text>
+<text x="40" y="552" font-size="12" fill="#646A73" data-role="source">来源：本文第 4 章 18 起系统级故障案例库分类统计</text>
 </svg>
