@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 548" width="1200" height="548">
+<rect x="0" y="0" width="1200" height="548" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">BTF 与 Verifier 让 eBPF 免装头文件安全运行于生产内核</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下为观测工具到硬件采样底座四层结构；右侧贯穿 CO-RE 自描述重定位</text>
+<rect x="40" y="128" width="905.1" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="160.8" font-size="18" fill="#646A73" font-weight="bold">观测工具</text>
+<text x="60" y="182.2" font-size="12" fill="#646A73">CLI / 火焰图</text>
+<rect x="206.3" y="144" width="171.7" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="292.1" y="169" font-size="14" fill="#1F2329" text-anchor="middle">perf / bpftrace</text>
+<rect x="390" y="144" width="171.7" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="475.9" y="169" font-size="14" fill="#1F2329" text-anchor="middle">syscount</text>
+<rect x="573.7" y="144" width="171.7" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="659.6" y="169" font-size="14" fill="#1F2329" text-anchor="middle">klockstat</text>
+<rect x="757.4" y="144" width="171.7" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="843.3" y="169" font-size="14" fill="#1F2329" text-anchor="middle">offcputime</text>
+<rect x="40" y="212" width="905.1" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="252.8" font-size="18" fill="#646A73" font-weight="bold">BPF 运行时</text>
+<text x="60" y="274.2" font-size="12" fill="#646A73">校验与执行</text>
+<rect x="206.3" y="228" width="232.9" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="322.8" y="251" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Verifier 校验器</text>
+<text x="322.8" y="271" font-size="12" fill="#646A73" text-anchor="middle">有界循环 · 100 万指令上限</text>
+<rect x="451.2" y="228" width="232.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="567.7" y="251" font-size="14" fill="#1F2329" text-anchor="middle">JIT 编译器</text>
+<text x="567.7" y="271" font-size="12" fill="#646A73" text-anchor="middle">转原生机器码</text>
+<rect x="696.2" y="228" width="232.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="812.7" y="251" font-size="14" fill="#1F2329" text-anchor="middle">BPF Maps</text>
+<text x="812.7" y="271" font-size="12" fill="#646A73" text-anchor="middle">per-CPU Hash / RingBuf</text>
+<rect x="40" y="312" width="905.1" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="352.8" font-size="18" fill="#646A73" font-weight="bold">内核探针</text>
+<text x="60" y="374.2" font-size="12" fill="#646A73">动静态挂载</text>
+<rect x="206.3" y="328" width="232.9" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="322.8" y="351" font-size="14" fill="#1F2329" text-anchor="middle">fentry / fexit</text>
+<text x="322.8" y="371" font-size="12" fill="#646A73" text-anchor="middle">20–50 ns 跳板</text>
+<rect x="451.2" y="328" width="232.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="567.7" y="351" font-size="14" fill="#1F2329" text-anchor="middle">Tracepoint</text>
+<text x="567.7" y="371" font-size="12" fill="#646A73" text-anchor="middle">40–100 ns 稳定 ABI</text>
+<rect x="696.2" y="328" width="232.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="812.7" y="351" font-size="14" fill="#1F2329" text-anchor="middle">kprobe / uprobe</text>
+<text x="812.7" y="371" font-size="12" fill="#646A73" text-anchor="middle">动态断点</text>
+<rect x="40" y="412" width="905.1" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="444.8" font-size="18" fill="#646A73" font-weight="bold">采样与栈</text>
+<text x="60" y="466.2" font-size="12" fill="#646A73">硬件底座</text>
+<rect x="206.3" y="428" width="191.3" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="302" y="453" font-size="14" fill="#1F2329" text-anchor="middle">PMU 计数器 (99 Hz)</text>
+<rect x="409.6" y="428" width="204.2" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="511.7" y="453" font-size="14" fill="#1F2329" text-anchor="middle">Frame Pointer (RBP)</text>
+<rect x="625.9" y="428" width="155.8" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="703.7" y="453" font-size="14" fill="#1F2329" text-anchor="middle">ORC / DWARF</text>
+<rect x="793.6" y="428" width="135.5" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="861.4" y="453" font-size="14" fill="#1F2329" text-anchor="middle">LBR 分支栈</text>
+<rect x="957.1" y="128" width="202.9" height="356" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="side"/>
+<text x="1058.6" y="162" font-size="18" fill="#2EA121" font-weight="bold" text-anchor="middle">BTF + CO-RE</text>
+<rect x="973.1" y="184" width="170.9" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
+<text x="1058.6" y="211" font-size="14" fill="#1F2329" text-anchor="middle">vmlinux BTF 类型表</text>
+<rect x="973.1" y="238" width="170.9" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
+<text x="1058.6" y="265" font-size="14" fill="#1F2329" text-anchor="middle">字段偏移加载重定位</text>
+<rect x="973.1" y="292" width="170.9" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
+<text x="1058.6" y="319" font-size="14" fill="#1F2329" text-anchor="middle">免装 kernel-devel</text>
+<text x="40" y="524" font-size="12" fill="#646A73" data-role="source">来源：Linux BPF Documentation 与 libbpf CO-RE 架构整理</text>
+</svg>

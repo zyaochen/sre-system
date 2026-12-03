@@ -1,0 +1,78 @@
+{
+  "type": "layers",
+  "title": "BTF 与 Verifier 让 eBPF 免装头文件安全运行于生产内核",
+  "subtitle": "自上而下为观测工具到硬件采样底座四层结构；右侧贯穿 CO-RE 自描述重定位",
+  "source": "来源：Linux BPF Documentation 与 libbpf CO-RE 架构整理",
+  "layers": [
+    {
+      "name": "观测工具",
+      "note": "CLI / 火焰图",
+      "tone": "base",
+      "items": [
+        "perf / bpftrace",
+        "syscount",
+        "klockstat",
+        "offcputime"
+      ]
+    },
+    {
+      "name": "BPF 运行时",
+      "note": "校验与执行",
+      "items": [
+        {
+          "label": "Verifier 校验器",
+          "sub": "有界循环 · 100 万指令上限",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "label": "JIT 编译器",
+          "sub": "转原生机器码"
+        },
+        {
+          "label": "BPF Maps",
+          "sub": "per-CPU Hash / RingBuf"
+        }
+      ]
+    },
+    {
+      "name": "内核探针",
+      "note": "动静态挂载",
+      "items": [
+        {
+          "label": "fentry / fexit",
+          "sub": "20–50 ns 跳板",
+          "tone": "good"
+        },
+        {
+          "label": "Tracepoint",
+          "sub": "40–100 ns 稳定 ABI"
+        },
+        {
+          "label": "kprobe / uprobe",
+          "sub": "动态断点"
+        }
+      ]
+    },
+    {
+      "name": "采样与栈",
+      "note": "硬件底座",
+      "tone": "base",
+      "items": [
+        "PMU 计数器 (99 Hz)",
+        "Frame Pointer (RBP)",
+        "ORC / DWARF",
+        "LBR 分支栈"
+      ]
+    }
+  ],
+  "side": {
+    "title": "BTF + CO-RE",
+    "items": [
+      "vmlinux BTF 类型表",
+      "字段偏移加载重定位",
+      "免装 kernel-devel"
+    ],
+    "tone": "good"
+  }
+}

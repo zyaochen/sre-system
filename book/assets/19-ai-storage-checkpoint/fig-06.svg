@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="27" fill="#1F2329" font-weight="bold" data-role="title">规模扩至 16384 节点时集群 MTBF 跌至 2.67 h，同步写损耗飙至 15.79%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单机 MTBF=43800 h 下，Young-Daly 最优周期的保存停顿加故障重算综合算力折损率</text>
+<text x="40" y="140" font-size="12" fill="#646A73">Checkpoint + 回滚综合损耗（%）</text>
+<line x1="72.4" y1="452" x2="974.4" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="377" x2="974.4" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="381" font-size="12" fill="#646A73" text-anchor="end">5</text>
+<line x1="72.4" y1="302" x2="974.4" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="306" font-size="12" fill="#646A73" text-anchor="end">10</text>
+<line x1="72.4" y1="227" x2="974.4" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="231" font-size="12" fill="#646A73" text-anchor="end">15</text>
+<line x1="72.4" y1="152" x2="974.4" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">64 节点</text>
+<text x="297.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">256 节点</text>
+<text x="523.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">1024 节点</text>
+<text x="748.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">4096 节点</text>
+<text x="974.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">16384 节点</text>
+<text x="523.4" y="498" font-size="12" fill="#646A73" text-anchor="middle">集群计算节点规模（集群 MTBF 由 684.38 h 坍缩至 2.67 h）</text>
+<polygon points="72.4,437.1 297.9,422.4 523.4,392.8 748.9,333.5 974.4,215.2 974.4,452 72.4,452" fill="#FEF1F1" fill-opacity="0.6"/>
+<polyline points="72.4,437.1 297.9,422.4 523.4,392.8 748.9,333.5 974.4,215.2" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="72.4" cy="437.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="80.4" y="427.1" font-size="12" fill="#D83931" font-weight="bold">0.99%</text>
+<circle cx="297.9" cy="422.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="297.9" y="410.4" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">1.97%</text>
+<circle cx="523.4" cy="392.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="523.4" y="414.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">3.95%</text>
+<circle cx="748.9" cy="333.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="748.9" y="355.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">7.9%</text>
+<circle cx="974.4" cy="215.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,449.6 297.9,447.4 523.4,442.7 748.9,433.2 974.4,414.5" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="72.4" cy="449.6" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="297.9" cy="447.4" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="305.9" y="437.4" font-size="12" fill="#2EA121" font-weight="bold">0.31%</text>
+<circle cx="523.4" cy="442.7" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="523.4" y="430.7" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">0.62%</text>
+<circle cx="748.9" cy="433.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="748.9" y="421.2" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">1.25%</text>
+<circle cx="974.4" cy="414.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="986.4" y="216.2" font-size="13" fill="#D83931" font-weight="bold">同步落盘 C=2.0 min</text>
+<text x="986.4" y="232.2" font-size="12" fill="#D83931">15.79%</text>
+<text x="986.4" y="415.5" font-size="13" fill="#2EA121" font-weight="bold">异步快照 C=0.05 min</text>
+<text x="986.4" y="431.5" font-size="12" fill="#2EA121">2.5%</text>
+<text x="515.4" y="382.8" font-size="13" fill="#D83931" font-weight="bold" text-anchor="end">1024 节点 MTBF=42.77 h，最优每 101.3 min 存一次</text>
+<text x="966.4" y="404.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="end">16384 节点每 4.0 min 异步快照，损耗压至 2.50%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Daly FGCS 2006 公式与 tools/arith.py mtbf ＜N＞ 43800 ＜C＞ 复算</text>
+</svg>

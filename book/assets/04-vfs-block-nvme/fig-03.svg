@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 751" width="1200" height="751">
+<rect x="0" y="0" width="1200" height="751" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">一次带元数据变更的 fsync 往往触发两次落盘与缓存冲刷</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">fdatasync 在文件大小不变时跳过纯时间戳等元数据刷盘，可将落盘往返减半</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#F54A45"/>
+<text x="60" y="155.9" font-size="14" fill="#D83931" font-weight="bold">生产铁律：</text>
+<text x="148" y="155.9" font-size="14" fill="#1F2329">无掉电保护电容（PLP）的消费级盘在 Flush 下延迟劣化 10–50 倍；企业级盘靠 PLP 安全加速而不关 barrier</text>
+<line x1="180" y1="256" x2="180" y2="687" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="198" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="223" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">业务线程</text>
+<text x="180" y="242" font-size="12" fill="#646A73" text-anchor="middle">WAL / DB</text>
+<line x1="460" y1="256" x2="460" y2="687" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="198" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="223" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">VFS 页缓存</text>
+<text x="460" y="242" font-size="12" fill="#646A73" text-anchor="middle">Page Cache</text>
+<line x1="740" y1="256" x2="740" y2="687" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="198" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="223" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">文件系统日志</text>
+<text x="740" y="242" font-size="12" fill="#646A73" text-anchor="middle">JBD2 / CIL</text>
+<line x1="1020" y1="256" x2="1020" y2="687" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="198" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="223" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">NVMe 控制器</text>
+<text x="1020" y="242" font-size="12" fill="#646A73" text-anchor="middle">DRAM + NAND</text>
+<text x="190" y="290.6" font-size="13" fill="#1F2329">write(fd, 4 KiB) 写入内存脏页</text>
+<polyline points="180,299 448,299" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,293 458,299 448,305" fill="#8F959E"/>
+<text x="450" y="331.6" font-size="13" fill="#1F2329" text-anchor="end">亚微秒级返回（掉电即丢）</text>
+<polyline points="460,340 192,340" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,334 182,340 192,346" fill="#8F959E"/>
+<text x="190" y="372.6" font-size="13" fill="#1F2329">调用 fsync(fd) 进入 D 状态等待</text>
+<polyline points="180,381 448,381" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,375 458,381 448,387" fill="#8F959E"/>
+<text x="470" y="413.6" font-size="13" fill="#1F2329">第 1 步：下发文件数据块写入 BIO</text>
+<polyline points="460,422 1008,422" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,416 1018,422 1008,428" fill="#8F959E"/>
+<text x="470" y="454.6" font-size="13" fill="#1F2329">唤醒日志线程封装元数据事务</text>
+<polyline points="460,463 728,463" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,457 738,463 728,469" fill="#8F959E"/>
+<text x="750" y="495.6" font-size="13" fill="#1F2329">第 2 步：日志块附带 REQ_PREFLUSH |</text>
+<text x="750" y="515.5" font-size="13" fill="#1F2329">REQ_FUA</text>
+<polyline points="740,524 1008,524" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,518 1018,524 1008,530" fill="#8F959E"/>
+<text x="1010" y="556.5" font-size="13" fill="#1F2329" text-anchor="end">排空易失写缓存直写非易失 NAND</text>
+<polyline points="1020,565 994,565 994,583 1006,583" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1006,577 1016,583 1006,589" fill="#8F959E"/>
+<text x="1010" y="623.5" font-size="13" fill="#1F2329" text-anchor="end">MSI-X 完成中断确认落盘</text>
+<polyline points="1020,632 752,632" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="752,626 742,632 752,638" fill="#8F959E"/>
+<text x="730" y="664.5" font-size="13" fill="#1F2329" text-anchor="end">唤醒业务线程，fsync 返回 0</text>
+<polyline points="740,673 192,673" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,667 182,673 192,679" fill="#8F959E"/>
+<text x="40" y="727" font-size="12" fill="#646A73" data-role="source">来源：Linux Block Layer Writeback Cache Control (writeback_cache_control.rst)</text>
+</svg>

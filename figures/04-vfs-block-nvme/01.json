@@ -1,0 +1,91 @@
+{
+  "type": "layers",
+  "title": "一次落盘写穿五层关卡，任一层阻塞都会放大尾延迟",
+  "subtitle": "从用户态系统调用到 NAND 闪存物理页，各层数据结构与典型延迟跨度达六个数量级",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "VFS 抽象层",
+      "note": "纳秒级",
+      "tone": "base",
+      "items": [
+        {
+          "label": "dentry 与 inode",
+          "sub": "路径哈希查找与元数据权限"
+        },
+        {
+          "label": "struct file",
+          "sub": "进程打开实例与读写偏移游标"
+        }
+      ]
+    },
+    {
+      "name": "缓存与接口",
+      "note": "亚微秒",
+      "tone": "main",
+      "items": [
+        {
+          "label": "Page Cache",
+          "sub": "缓冲读写与后台脏页回写",
+          "emph": true
+        },
+        {
+          "label": "O_DIRECT / io_uring",
+          "sub": "旁路页缓存与共享双环异步提交"
+        }
+      ]
+    },
+    {
+      "name": "文件系统层",
+      "note": "微秒级",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "XFS 并行 AG",
+          "sub": "4–64 个分配组并发 B+ 树与日志"
+        },
+        {
+          "label": "ext4 / JBD2",
+          "sub": "Extent 块映射与单日志提交线程"
+        }
+      ]
+    },
+    {
+      "name": "blk-mq 块层",
+      "note": "10–100 μs",
+      "tone": "good",
+      "items": [
+        {
+          "label": "每核软件队列 ctx",
+          "sub": "无锁接纳 BIO 合并与拆分"
+        },
+        {
+          "label": "硬件队列 hctx",
+          "sub": "none / kyber 调度与 iocost 限流"
+        }
+      ]
+    },
+    {
+      "name": "NVMe 与 FTL",
+      "note": "100 μs–80 ms",
+      "tone": "risk",
+      "items": [
+        {
+          "label": "PCIe 64K 队列",
+          "sub": "Doorbell 门铃寄存器与 MSI-X 中断"
+        },
+        {
+          "label": "FTL 异地更新与 GC",
+          "sub": "有效页搬移与块擦除触发读尾延迟",
+          "emph": true
+        }
+      ]
+    }
+  ],
+  "callout": {
+    "label": "排障锚点",
+    "text": "应用观测到的 write/fsync 毛刺是五层叠加结果，须联合脏页水位、biolatency 与 SMART 切分归因",
+    "tone": "main"
+  },
+  "source": "来源：Linux 6.6 Storage Stack Documentation 与 NVM Express Base Specification 2.0"
+}

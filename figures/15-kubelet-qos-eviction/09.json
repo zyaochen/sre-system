@@ -1,0 +1,98 @@
+{
+  "type": "timeline",
+  "title": "1.8 s GC 停顿叠 1 s 探针超时，93 s 内酿成 Exit 137 雪崩",
+  "subtitle": "第 5.3 节公开故障复盘：探针过于敏感叠加 30 s 停机阻塞，在零 OOM 下制造全集群重启风暴",
+  "source": "来源：第 5.3 节网关集群 livenessProbe 级联重启复盘时序",
+  "axis": {
+    "min": 0,
+    "max": 93,
+    "ticks": [
+      0,
+      15,
+      45,
+      60,
+      93
+    ],
+    "unit": "s"
+  },
+  "lanes": [
+    {
+      "label": "实例 Pod-A",
+      "spans": [
+        {
+          "start": 0,
+          "end": 15,
+          "text": "3 次探针超时",
+          "tone": "contrast"
+        },
+        {
+          "start": 15,
+          "end": 45,
+          "text": "收 SIGTERM 排空阻塞 30 s",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "start": 45,
+          "end": 93,
+          "text": "被 SIGKILL (137) 后冷启动恢复",
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "label": "存活副本池",
+      "spans": [
+        {
+          "start": 0,
+          "end": 15,
+          "text": "正常承接基线流量",
+          "tone": "good"
+        },
+        {
+          "start": 15,
+          "end": 60,
+          "text": "承接摘流负载，并发飙升触发 GC",
+          "tone": "contrast"
+        },
+        {
+          "start": 60,
+          "end": 93,
+          "text": "连环探针失败进入 Exit 137 雪崩",
+          "tone": "risk"
+        }
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "at": 15,
+      "label": "发 SIGTERM",
+      "tone": "contrast"
+    },
+    {
+      "at": 45,
+      "label": "补 SIGKILL 报 137",
+      "tone": "risk"
+    }
+  ],
+  "legend": [
+    {
+      "label": "基线平稳服务",
+      "tone": "good"
+    },
+    {
+      "label": "GC 抖动与探针连续超时",
+      "tone": "contrast"
+    },
+    {
+      "label": "宽限期阻塞与强杀雪崩",
+      "tone": "risk"
+    },
+    {
+      "label": "容器重建冷启动窗口",
+      "tone": "base",
+      "style": "dashed"
+    }
+  ]
+}

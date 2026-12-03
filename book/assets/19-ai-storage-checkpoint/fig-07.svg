@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 510" width="1200" height="510">
+<rect x="0" y="0" width="1200" height="510" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">两阶段异步 Checkpoint 将 44.80 s 落盘隐藏在下一轮训练计算背后</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比同步阻塞写盘（前 2 行）与 CheckFreq/Gemini 式两阶段异步流水线（后 3 行）的时间轴</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">GPU 有效计算</text>
+<rect x="179.5" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="201.5" y="141" font-size="13" fill="#646A73">训练同步停顿</text>
+<rect x="316.2" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="338.2" y="141" font-size="13" fill="#646A73">D2H 内存快照</text>
+<rect x="454.7" y="129" width="14" height="14" rx="3" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5"/>
+<text x="476.7" y="141" font-size="13" fill="#646A73">后台存储刷盘</text>
+<line x1="369.1" y1="186" x2="369.1" y2="410" stroke="#34C724" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="369.1" y="180" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">t=11.8 s 异步恢复训练</text>
+<line x1="1022.3" y1="186" x2="1022.3" y2="410" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1022.3" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">t=54.8 s 同步写才结束</text>
+<text x="175.8" y="214" font-size="14" fill="#1F2329" text-anchor="end">同步：GPU 计算流</text>
+<rect x="190.8" y="192" width="149.9" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="265.8" y="213.5" font-size="13" fill="#2EA121" text-anchor="middle">Step N 训练 10 s</text>
+<rect x="342.7" y="192" width="678.6" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="682" y="213.5" font-size="13" fill="#D83931" text-anchor="middle">GPU 空转干等 44.80 s</text>
+<rect x="1023.3" y="192" width="77" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="1061.8" y="213.5" font-size="13" fill="#2EA121" text-anchor="middle">Step N+1</text>
+<text x="175.8" y="258" font-size="14" fill="#1F2329" text-anchor="end">同步：共享存储写</text>
+<rect x="342.7" y="236" width="678.6" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="682" y="257.5" font-size="13" fill="#D46B08" text-anchor="middle">阻塞直写 1120.0 GB</text>
+<text x="175.8" y="302" font-size="14" fill="#1F2329" text-anchor="end">异步：GPU 计算流</text>
+<rect x="190.8" y="280" width="149.9" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="265.8" y="301.5" font-size="13" fill="#2EA121" text-anchor="middle">Step N 训练 10 s</text>
+<rect x="342.7" y="280" width="25.3" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="span"/>
+<rect x="370.1" y="280" width="730.2" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="735.2" y="301.5" font-size="13" fill="#2EA121" text-anchor="middle">Step N+1..N+5 连续满载计算</text>
+<text x="175.8" y="346" font-size="14" fill="#1F2329" text-anchor="end">异步：D2H 快照流</text>
+<rect x="342.7" y="324" width="25.3" height="34" rx="6" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="span"/>
+<text x="335.7" y="345.5" font-size="12" fill="#646A73" text-anchor="end">拷入锁页内存</text>
+<text x="175.8" y="390" font-size="14" fill="#1F2329" text-anchor="end">异步：后台落盘流</text>
+<rect x="370.1" y="368" width="678.6" height="34" rx="6" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="709.3" y="389.5" font-size="13" fill="#D46B08" text-anchor="middle">后台进程 O_DIRECT 异步写盘 44.80 s</text>
+<polyline points="189.8,420 1119.3,420" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1119.3,414 1129.3,420 1119.3,426" fill="#8F959E"/>
+<line x1="189.8" y1="416" x2="189.8" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="189.8" y="440" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="341.7" y1="416" x2="341.7" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="341.7" y="440" font-size="12" fill="#646A73" text-anchor="middle">10</text>
+<line x1="493.6" y1="416" x2="493.6" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="493.6" y="440" font-size="12" fill="#646A73" text-anchor="middle">20</text>
+<line x1="645.5" y1="416" x2="645.5" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="645.5" y="440" font-size="12" fill="#646A73" text-anchor="middle">30</text>
+<line x1="797.5" y1="416" x2="797.5" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="797.5" y="440" font-size="12" fill="#646A73" text-anchor="middle">40</text>
+<line x1="1022.3" y1="416" x2="1022.3" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1022.3" y="440" font-size="12" fill="#646A73" text-anchor="middle">54.8</text>
+<line x1="1101.3" y1="416" x2="1101.3" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1101.3" y="440" font-size="12" fill="#646A73" text-anchor="middle">60</text>
+<text x="1137.3" y="424.5" font-size="12" fill="#646A73">s</text>
+<text x="40" y="486" font-size="12" fill="#646A73" data-role="source">来源：Mohan et al. CheckFreq (FAST 2021) 与 Wang et al. Gemini (SOSP 2023)</text>
+</svg>

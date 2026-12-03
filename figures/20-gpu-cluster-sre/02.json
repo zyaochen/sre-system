@@ -1,0 +1,82 @@
+{
+  "type": "sequence",
+  "title": "DRA 在中心调度期完成 CEL 筛选与同 Switch 拓扑绑定",
+  "subtitle": "对比传统 Device Plugin 盲分后落盘报错，K8s 1.32+ DRA 原生协同 GPU 与 400G RNIC",
+  "source": "来源：Kubernetes KEP-4381 Dynamic Resource Allocation 结构化参数规范",
+  "actors": [
+    {
+      "name": "DRA 节点插件",
+      "sub": "k8s-dra-driver"
+    },
+    {
+      "name": "API Server",
+      "sub": "ResourceSlice"
+    },
+    {
+      "name": "kube-scheduler",
+      "sub": "DynamicResources",
+      "tone": "main"
+    },
+    {
+      "name": "Kubelet / CRI",
+      "sub": "CDI 设备注入"
+    }
+  ],
+  "messages": [
+    {
+      "from": "DRA 节点插件",
+      "to": "API Server",
+      "text": "上报 8×GPU + 8×RNIC 拓扑"
+    },
+    {
+      "from": "API Server",
+      "to": "kube-scheduler",
+      "text": "同步 ResourceSlice 缓存"
+    },
+    {
+      "from": "kube-scheduler",
+      "to": "kube-scheduler",
+      "text": "CEL 校验 HBM ≥ 80 GiB"
+    },
+    {
+      "from": "kube-scheduler",
+      "to": "kube-scheduler",
+      "text": "对齐同 PCIe Switch (PIX)"
+    },
+    {
+      "from": "kube-scheduler",
+      "to": "API Server",
+      "text": "写入 Claim 分配结果"
+    },
+    {
+      "from": "API Server",
+      "to": "Kubelet / CRI",
+      "text": "下发绑定 Pod"
+    },
+    {
+      "from": "Kubelet / CRI",
+      "to": "DRA 节点插件",
+      "text": "NodePrepareResources"
+    },
+    {
+      "from": "DRA 节点插件",
+      "to": "Kubelet / CRI",
+      "text": "生成 CDI 规范挂载设备",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "拓扑暴露"
+    },
+    {
+      "at": 2,
+      "label": "CEL 协同调度"
+    },
+    {
+      "at": 5,
+      "label": "节点 CDI 挂载"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "type": "cycle",
+  "title": "MGLRU 批量扫描页表维护四代队列，压低回收开销",
+  "subtitle": "Linux 6.1+ 多代 LRU（enabled=0x0007）老化与驱逐闭环",
+  "source": "来源：Yu Zhao OSDI '23 论文与 Linux multigen_lru.rst",
+  "center": "kswapd CPU 降 40%",
+  "steps": [
+    {
+      "title": "进入最新代 gen 3",
+      "sub": "新缺页与二次命中热页入列",
+      "tone": "good"
+    },
+    {
+      "title": "顺页表扫 Accessed",
+      "sub": "Bloom Filter 跳过冷页表子树",
+      "tone": "main"
+    },
+    {
+      "title": "递增代数自然老化",
+      "sub": "未访问页滑落 gen 2 → gen 1",
+      "tone": "base"
+    },
+    {
+      "title": "驱逐最老代 gen 0",
+      "sub": "精准淘汰冷页，保住热工作集",
+      "tone": "contrast",
+      "emph": true
+    }
+  ]
+}

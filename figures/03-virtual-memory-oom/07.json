@@ -1,0 +1,76 @@
+{
+  "type": "sequence",
+  "title": "分配慢路径经回收与规整十六轮无果后触发 OOM",
+  "subtitle": "__alloc_pages_slowpath() 从唤醒后台回收直至诛杀受害进程的内核调用链",
+  "source": "来源：Linux 6.6 mm/page_alloc.c 与 mm/oom_kill.c",
+  "actors": [
+    "业务线程",
+    {
+      "name": "Buddy 慢路径",
+      "sub": "page_alloc.c"
+    },
+    {
+      "name": "kswapd0",
+      "sub": "后台异步回收"
+    },
+    {
+      "name": "规整与直接回收",
+      "sub": "compact / vmscan",
+      "tone": "contrast"
+    },
+    {
+      "name": "OOM Killer",
+      "sub": "oom_kill.c",
+      "tone": "risk"
+    }
+  ],
+  "messages": [
+    {
+      "from": "业务线程",
+      "to": "Buddy 慢路径",
+      "text": "低于 WMARK_LOW 快路径失败"
+    },
+    {
+      "from": "Buddy 慢路径",
+      "to": "kswapd0",
+      "text": "wake_all_kswapds() 异步唤醒"
+    },
+    {
+      "from": "Buddy 慢路径",
+      "to": "规整与直接回收",
+      "text": "跌破 WMARK_MIN 同步规整回收"
+    },
+    {
+      "from": "规整与直接回收",
+      "to": "Buddy 慢路径",
+      "text": "重试满 16 轮仍无连续页",
+      "reply": true
+    },
+    {
+      "from": "Buddy 慢路径",
+      "to": "OOM Killer",
+      "text": "order ≤ 3 调 out_of_memory()"
+    },
+    {
+      "from": "OOM Killer",
+      "to": "OOM Killer",
+      "text": "oom_badness() 选最高分进程"
+    },
+    {
+      "from": "OOM Killer",
+      "to": "业务线程",
+      "text": "发 SIGKILL 并由 oom_reaper 收页",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "水线失守与慢路径自救"
+    },
+    {
+      "at": 4,
+      "label": "选定受害者强制回收"
+    }
+  ]
+}

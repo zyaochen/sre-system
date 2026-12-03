@@ -1,0 +1,96 @@
+{
+  "type": "compare",
+  "title": "Systrap 用 5 B 跳转补丁省掉陷入开销，空调用压至 350 ns",
+  "subtitle": "gVisor 三代平台拦截后端实测对比；Systrap 兼顾公有云无嵌套虚拟化环境与亚微秒延迟",
+  "source": "来源：USENIX HotCloud 2019 论文与 Google gVisor Systrap 发布报告（2023）",
+  "cards": [
+    {
+      "title": "ptrace 平台",
+      "subtitle": "初代进程跟踪机制",
+      "id": "①",
+      "icon": "✗",
+      "tone": "base",
+      "verdict": "切换过重已淘汰",
+      "rows": [
+        [
+          "拦截路径",
+          "PTRACE_SYSEMU 陷入"
+        ],
+        [
+          "getpid 延迟",
+          {
+            "v": "12,000 ns (12 us)",
+            "tone": "risk"
+          }
+        ],
+        [
+          "依赖 /dev/kvm",
+          "不需要"
+        ],
+        [
+          "主要瓶颈",
+          "每次 2 轮调度唤醒"
+        ]
+      ]
+    },
+    {
+      "title": "KVM 平台",
+      "subtitle": "硬件环级陷出拦截",
+      "id": "②",
+      "icon": "✗",
+      "tone": "base",
+      "verdict": "受限于云主机",
+      "rows": [
+        [
+          "拦截路径",
+          "Guest Ring 3 陷 Ring 0"
+        ],
+        [
+          "getpid 延迟",
+          "1,500 ns (1.5 us)"
+        ],
+        [
+          "依赖 /dev/kvm",
+          {
+            "v": "强依赖嵌套虚拟化",
+            "tone": "risk"
+          }
+        ],
+        [
+          "主要瓶颈",
+          "跨宿主调用触发 VM-Exit"
+        ]
+      ]
+    },
+    {
+      "title": "Systrap 平台",
+      "subtitle": "原地补丁 + 共享内存",
+      "id": "③",
+      "icon": "✓",
+      "primary": true,
+      "tone": "main",
+      "verdict": "默认主力推荐",
+      "rows": [
+        [
+          "拦截路径",
+          "2 B 指令换 5 B jmp"
+        ],
+        [
+          "getpid 延迟",
+          {
+            "v": "350–600 ns",
+            "tone": "good"
+          }
+        ],
+        [
+          "依赖 /dev/kvm",
+          "不需要（纯用户态）"
+        ],
+        [
+          "主要瓶颈",
+          "首次触发 1 次 SIGSYS"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "type": "flow",
+  "title": "qspinlock 把多核争抢拆进每核本地 MCS 节点自旋",
+  "subtitle": "Linux 4.2+ 4 字节队列自旋锁从无竞争快路径到 NUMA 本地缓存行排队",
+  "source": "来源：Linux kernel/locking/qspinlock.c 状态机整理",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "无竞争快路径",
+      "lines": [
+        "cmpxchg 置 locked=1",
+        "零队列开销直接拿锁"
+      ],
+      "metric": "0→1",
+      "tone": "good"
+    },
+    {
+      "title": "第 2 核抢占",
+      "lines": [
+        "置位 pending=1",
+        "免建链表就地等待"
+      ],
+      "metric": "第 8 位",
+      "tone": "base"
+    },
+    {
+      "title": "第 3+ 核入队",
+      "lines": [
+        "编码 tail_cpu 与 idx",
+        "链入每核 mcs 节点"
+      ],
+      "metric": "4 B",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "本地核自旋",
+      "lines": [
+        "只轮询本地 locked",
+        "消除跨 NUMA 广播"
+      ],
+      "metric": "L1 命中",
+      "tone": "good"
+    },
+    {
+      "title": "队首交接",
+      "lines": [
+        "监听全局锁字",
+        "释放时定点唤醒后继"
+      ],
+      "metric": "O(1)",
+      "tone": "base"
+    }
+  ]
+}

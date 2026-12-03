@@ -1,0 +1,46 @@
+{
+  "type": "flow",
+  "title": "单次唤醒到上核跨越四道关卡，任一阻塞都会拉长尾延迟",
+  "subtitle": "线程从事件就绪到真正执行用户指令的四个内核阶段；红色是高频毛刺点",
+  "source": "来源：Linux 6.6 调度器路径（try_to_wake_up → __schedule）整理",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "事件唤醒",
+      "lines": [
+        "try_to_wake_up",
+        "S/D 态转 R 态"
+      ],
+      "metric": "5 s 负载采样",
+      "tone": "base"
+    },
+    {
+      "title": "选核入队",
+      "lines": [
+        "select_task_rq",
+        "SMT / LLC 亲和"
+      ],
+      "metric": "0.5 ms 热窗口",
+      "tone": "main"
+    },
+    {
+      "title": "队列等待",
+      "lines": [
+        "EEVDF 选最小 ve",
+        "85% 利用率拐点"
+      ],
+      "metric": "排队 283.3 μs",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "抢占切换",
+      "lines": [
+        "抢占检查与切换",
+        "RT 限流 95%"
+      ],
+      "metric": "基准片 0.75 ms",
+      "tone": "good"
+    }
+  ]
+}

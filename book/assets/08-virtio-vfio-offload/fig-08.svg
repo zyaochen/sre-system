@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 466" width="1200" height="466">
+<rect x="0" y="0" width="1200" height="466" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">未配 reconnect 致 vhost-user 重启后虚机超过 30 s 永久只读</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比未开重连（第 2–3 泳道）与开启 reconnect=3 + inflight 保持（第 4 泳道）的秒级恢复时序</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">断连与超时故障</text>
+<rect x="190.5" y="129" width="14" height="14" rx="3" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5"/>
+<text x="212.5" y="141" font-size="13" fill="#646A73">短暂阻塞等待</text>
+<rect x="327.1" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="349.1" y="141" font-size="13" fill="#646A73">inflight 续传</text>
+<rect x="461.5" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="483.5" y="141" font-size="13" fill="#646A73">服务正常就绪</text>
+<line x1="969.4" y1="186" x2="969.4" y2="366" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="969.4" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">块设备 30 s 超时红线</text>
+<text x="164.2" y="214" font-size="14" fill="#1F2329" text-anchor="end">SPDK 后端进程</text>
+<rect x="179.2" y="192" width="50.7" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="span"/>
+<rect x="231.9" y="192" width="77.1" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="270.5" y="213.5" font-size="12" fill="#D46B08" text-anchor="middle">重启扫大页</text>
+<rect x="311.1" y="192" width="789.2" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="705.7" y="213.5" font-size="13" fill="#2EA121" text-anchor="middle">新进程就绪监听</text>
+<text x="164.2" y="258" font-size="14" fill="#1F2329" text-anchor="end">无重连 QEMU 端</text>
+<rect x="179.2" y="236" width="50.7" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="204.6" y="257.5" font-size="13" fill="#646A73" text-anchor="middle">正常</text>
+<rect x="231.9" y="236" width="868.4" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="666.1" y="257.5" font-size="13" fill="#D83931" text-anchor="middle">AF_UNIX 断连未重拨 · Virtqueue 永久停摆</text>
+<text x="164.2" y="302" font-size="14" fill="#1F2329" text-anchor="end">无重连客户机</text>
+<rect x="179.2" y="280" width="50.7" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="204.6" y="301.5" font-size="13" fill="#646A73" text-anchor="middle">读写</text>
+<rect x="231.9" y="280" width="736.5" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="600.2" y="301.5" font-size="13" fill="#D46B08" text-anchor="middle">进程卡 D 状态等 I/O 返回</text>
+<rect x="970.4" y="280" width="129.9" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="span"/>
+<text x="1035.3" y="301.5" font-size="13" fill="#D83931" text-anchor="middle">超时只读</text>
+<text x="164.2" y="346" font-size="14" fill="#1F2329" text-anchor="end">开 reconnect=3</text>
+<rect x="179.2" y="324" width="50.7" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="204.6" y="345.5" font-size="13" fill="#646A73" text-anchor="middle">读写</text>
+<rect x="231.9" y="324" width="103.5" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="283.7" y="345.5" font-size="12" fill="#245BDB" text-anchor="middle">inflight 保现场</text>
+<rect x="337.4" y="324" width="762.9" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="718.9" y="345.5" font-size="13" fill="#2EA121" text-anchor="middle">4 s 重握手无损恢复读写</text>
+<polyline points="178.2,376 1119.3,376" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1119.3,370 1129.3,376 1119.3,382" fill="#8F959E"/>
+<line x1="178.2" y1="372" x2="178.2" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="178.2" y="396" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="310.1" y1="372" x2="310.1" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="310.1" y="396" font-size="12" fill="#646A73" text-anchor="middle">5</text>
+<line x1="441.9" y1="372" x2="441.9" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="441.9" y="396" font-size="12" fill="#646A73" text-anchor="middle">10</text>
+<line x1="573.8" y1="372" x2="573.8" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="573.8" y="396" font-size="12" fill="#646A73" text-anchor="middle">15</text>
+<line x1="705.7" y1="372" x2="705.7" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="705.7" y="396" font-size="12" fill="#646A73" text-anchor="middle">20</text>
+<line x1="837.5" y1="372" x2="837.5" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="837.5" y="396" font-size="12" fill="#646A73" text-anchor="middle">25</text>
+<line x1="969.4" y1="372" x2="969.4" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="969.4" y="396" font-size="12" fill="#646A73" text-anchor="middle">30</text>
+<line x1="1101.3" y1="372" x2="1101.3" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1101.3" y="396" font-size="12" fill="#646A73" text-anchor="middle">35</text>
+<text x="1137.3" y="380.5" font-size="12" fill="#646A73">s</text>
+<text x="40" y="442" font-size="12" fill="#646A73" data-role="source">来源：QEMU vhost-user 重连机制文档与第 5.1 节故障复盘</text>
+</svg>

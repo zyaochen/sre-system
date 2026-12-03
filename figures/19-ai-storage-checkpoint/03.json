@@ -1,0 +1,76 @@
+{
+  "type": "layers",
+  "title": "KV Cache 三级卸载按带宽与容量跨三个数量级分层缓存",
+  "subtitle": "长上下文推理前缀复用从 GPU HBM3e 溢出至主机锁页内存、本地 NVMe GDS 与远端池",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "L1 显存池",
+      "note": "< 1 μs",
+      "tone": "good",
+      "items": [
+        {
+          "label": "GPU HBM3e",
+          "sub": "单卡 80–141 GiB，带宽 3.35–4.8 TB/s",
+          "emph": true
+        },
+        {
+          "label": "PagedAttention",
+          "sub": "按 16 Token 块管理活跃上下文"
+        }
+      ]
+    },
+    {
+      "name": "L2 主机内存",
+      "note": "10–50 μs",
+      "tone": "main",
+      "items": [
+        {
+          "label": "Host Pinned DRAM",
+          "sub": "单机 1–2 TiB，PCIe Gen5 x16 双向 126.031 GB/s"
+        },
+        {
+          "label": "零拷贝异步换入",
+          "sub": "cudaMemcpyAsync 隐藏层级搬移延迟"
+        }
+      ]
+    },
+    {
+      "name": "L3 本地闪存",
+      "note": "0.2–2 ms",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "8×NVMe RAID0",
+          "sub": "单机 30–60 TB，聚合读带宽 56.0 GB/s"
+        },
+        {
+          "label": "cuFile GDS 直通",
+          "sub": "绕过 Page Cache 免除主机内存污染",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "L4 远端池",
+      "note": "1–5 ms",
+      "tone": "base",
+      "items": [
+        {
+          "label": "跨机 RDMA KV 池",
+          "sub": "Mooncake / 3FS 聚合多机空闲 DRAM 与 SSD"
+        },
+        {
+          "label": "适用冷前缀命中",
+          "sub": "重算代价高于毫秒级拉取时启用"
+        }
+      ]
+    }
+  ],
+  "callout": {
+    "label": "延迟红线",
+    "text": "当块粒度过碎（< 16 KiB）或落入缓冲 I/O 队列，NVMe 尾延迟超过重算 Prefill 耗时即发生负优化",
+    "tone": "risk"
+  },
+  "source": "来源：Qin et al. Mooncake (FAST 2025) 与 PCIe Gen5 / NVMe 实测指标"
+}

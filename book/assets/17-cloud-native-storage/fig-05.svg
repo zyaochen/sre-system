@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">8 盘 NVMe RAID0 读带宽达 56.0 GB/s，年损毁率升至 9.21%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单盘顺序读 7.0 GB/s 时，条带化盘数从 1 扩至 8 对阵列年化损毁概率的复利放大效应</text>
+<text x="40" y="140" font-size="12" fill="#646A73">阵列年化损毁概率（%）</text>
+<line x1="72.4" y1="452" x2="871.3" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="377" x2="871.3" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="381" font-size="12" fill="#646A73" text-anchor="end">5</text>
+<line x1="72.4" y1="302" x2="871.3" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="306" font-size="12" fill="#646A73" text-anchor="end">10</text>
+<line x1="72.4" y1="227" x2="871.3" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="231" font-size="12" fill="#646A73" text-anchor="end">15</text>
+<line x1="72.4" y1="152" x2="871.3" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">1 盘 (7.0 GB/s)</text>
+<text x="272.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">2 盘 (14.0 GB/s)</text>
+<text x="471.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">4 盘 (28.0 GB/s)</text>
+<text x="671.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">6 盘 (42.0 GB/s)</text>
+<text x="871.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">8 盘 (56.0 GB/s)</text>
+<text x="471.8" y="498" font-size="12" fill="#646A73" text-anchor="middle">RAID0 条带化成员盘数量（括号内为聚合顺序读带宽）</text>
+<polygon points="72.4,434 272.1,416.1 471.8,381.4 671.5,347.1 871.3,313.8 871.3,452 72.4,452" fill="#E1EAFF" fill-opacity="0.6"/>
+<polyline points="72.4,414.5 272.1,377.9 471.8,307.5 671.5,240.7 871.3,177.1" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="72.4" cy="414.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="272.1" cy="377.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="272.1" y="399.9" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">4.94%</text>
+<circle cx="471.8" cy="307.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="479.8" y="327.5" font-size="12" fill="#D83931" font-weight="bold">9.63%</text>
+<circle cx="671.5" cy="240.7" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="679.5" y="260.6" font-size="12" fill="#D83931" font-weight="bold">14.09%</text>
+<circle cx="871.3" cy="177.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,434 272.1,416.1 471.8,381.4 671.5,347.1 871.3,313.8" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="72.4" cy="434" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="272.1" cy="416.1" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="272.1" y="438.1" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">2.39%</text>
+<circle cx="471.8" cy="381.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="471.8" y="369.4" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">4.71%</text>
+<circle cx="671.5" cy="347.1" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="671.5" y="335.1" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">6.99%</text>
+<circle cx="871.3" cy="313.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="883.3" y="178.1" font-size="13" fill="#D83931" font-weight="bold">高负载老化盘基线 (单盘 AFR 2.5%)</text>
+<text x="883.3" y="194.1" font-size="12" fill="#D83931">18.33%</text>
+<text x="883.3" y="314.8" font-size="13" fill="#245BDB" font-weight="bold">标准企业级 NVMe (单盘 AFR 1.2%)</text>
+<text x="883.3" y="330.8" font-size="12" fill="#245BDB">9.21%</text>
+<text x="863.3" y="167.1" font-size="13" fill="#D83931" font-weight="bold" text-anchor="end">单盘 AFR 2.5% 时 8 盘年损毁率高达 18.33%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py raid0 复算结果（单盘 7.0 GB/s，AFR 1.2% 与 2.5%）</text>
+</svg>

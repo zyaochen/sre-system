@@ -1,0 +1,63 @@
+{
+  "type": "milestones",
+  "title": "十二年 18 起系统级大故障从单机内核演进至万卡硬件雪崩",
+  "subtitle": "抽取 6 个标志性时间断代，串联全书第 4 章 18 起公开系统事故库",
+  "source": "来源：2012-2024 年公开 Postmortem、CVE 披露与顶会论文整理",
+  "items": [
+    {
+      "when": "2012-2016",
+      "title": "时钟活锁与多核失衡",
+      "lines": [
+        "闰秒 hrtimer 活锁与 NUMA 换页",
+        "Lozi 披露 CFS 核空转 Bug"
+      ],
+      "tone": "base"
+    },
+    {
+      "when": "2018-2019",
+      "title": "侧信道税与容器逃逸",
+      "lines": [
+        "KPTI 增加 100-300 ns 调用税",
+        "runc 逃逸与 CFS 幽灵节流"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "when": "2020-2021",
+      "title": "刷盘冻结与 mmap 雪崩",
+      "lines": [
+        "dirty_ratio 冻结与 dentry 抖动",
+        "Roblox BoltDB 致 73 h 故障"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "2021-2022",
+      "title": "页缓存覆写与水银核心",
+      "lines": [
+        "Dirty Pipe 覆写只读层页缓存",
+        "千分之一 CPU 静默损坏 (SDC)"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "2023-2024",
+      "title": "全栈帧指针与原子 OOM",
+      "lines": [
+        "Fedora 38 / Ubuntu 24.04 开 FP",
+        "K8s 1.32 默认 oom.group=1"
+      ],
+      "tone": "good"
+    },
+    {
+      "when": "2024-07",
+      "title": "内核失控与万卡中断",
+      "lines": [
+        "CrowdStrike 850 万台启动死锁",
+        "16,384 卡 54 天 419 次中断"
+      ],
+      "tone": "main",
+      "now": true
+    }
+  ]
+}

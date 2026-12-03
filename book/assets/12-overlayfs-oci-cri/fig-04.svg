@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="24" fill="#1F2329" font-weight="bold" data-role="title">容器启动平均仅读 6% 镜像数据，EROFS 内核态懒加载将 20 GiB 冷启动压至 3.2 s</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">20 GiB AI 推理镜像在 500 MB/s 仓库带宽与 NVMe 节点上的首包就绪耗时对比（示意基准）</text>
+<text x="296.7" y="148.5" font-size="14" fill="#1F2329" text-anchor="end">传统 OCI tar.gz 全量拉取解压</text>
+<rect x="310.7" y="129.6" width="849.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="310.7" y="129.6" width="436.7" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="755.4" y="148.1" font-size="13" fill="#D83931" font-weight="bold">78 s</text>
+<text x="795.4" y="148.1" font-size="13" fill="#646A73">· 全量拉取 + 单流 gzip 解压，94% 字节在启动期白拉</text>
+<text x="296.7" y="190.5" font-size="14" fill="#1F2329" text-anchor="end">zstd:chunked 全量并发解压</text>
+<rect x="310.7" y="171.6" width="849.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="310.7" y="171.6" width="260.3" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="579" y="190.1" font-size="13" fill="#D46B08" font-weight="bold">46.5 s</text>
+<text x="634.2" y="190.1" font-size="13" fill="#646A73">· 解压提速但仍须等整层下载完毕才能挂载</text>
+<text x="296.7" y="232.5" font-size="14" fill="#1F2329" text-anchor="end">AWS SOCI 外置索引懒加载</text>
+<rect x="310.7" y="213.6" width="849.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="310.7" y="213.6" width="63.8" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="382.5" y="232.1" font-size="13" fill="#646A73">11.4 s</text>
+<text x="427.2" y="232.1" font-size="13" fill="#646A73">· 原镜像免转换，FUSE 按 4 MiB Span 拉取所需块</text>
+<text x="296.7" y="274.5" font-size="14" fill="#1F2329" text-anchor="end">eStargz 分块流式懒加载</text>
+<rect x="310.7" y="255.6" width="849.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="310.7" y="255.6" width="48.1" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="366.8" y="274.1" font-size="13" fill="#646A73">8.6 s</text>
+<text x="403.8" y="274.1" font-size="13" fill="#646A73">· 兼容 gzip 格式，FUSE 凭 TOC 发起 HTTP Range</text>
+<text x="296.7" y="316.5" font-size="14" fill="#1F2329" text-anchor="end">Dragonfly Nydus (EROFS + fscache)</text>
+<rect x="310.7" y="297.6" width="849.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="310.7" y="297.6" width="17.9" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="336.6" y="316.1" font-size="13" fill="#2EA121" font-weight="bold">3.2 s</text>
+<text x="381.9" y="316.1" font-size="13" fill="#646A73">· 内核态 EROFS 零 FUSE 切换 + 1 MiB 块级 P2P 拉取</text>
+<line x1="338.7" y1="123.6" x2="338.7" y2="295.6" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="338.7" y1="327.6" x2="338.7" y2="331.6" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="338.7" y="349.6" font-size="12" fill="#646A73" text-anchor="middle">在线推理弹性扩容 5.0 s 目标线</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Harter et al. FAST 2016 Slacker、LWN 886985 EROFS+fscache 与本文第 2 章算例</text>
+</svg>

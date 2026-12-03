@@ -1,0 +1,58 @@
+{
+  "type": "table",
+  "title": "三级 QoS 将 Pod 规格编译为内核权重、硬墙与 OOM 分值",
+  "subtitle": "Kubelet 按 requests 与 limits 对称性推导 QoS Class，并落盘 cgroups v2 与 procfs",
+  "source": "来源：Kubernetes pkg/kubelet/qos/policy.go 与 cgroups v2 转换公式",
+  "columns": [
+    "QoS 等级",
+    "systemd 切片层级",
+    "cpu.weight 与 cpu.max",
+    "memory.max 硬墙",
+    "oom_score_adj"
+  ],
+  "rows": [
+    [
+      {
+        "text": "Guaranteed",
+        "bold": true
+      },
+      "kubepods.slice 直挂",
+      "按核数折算 · 配额封顶",
+      "严格等于 limits.memory",
+      {
+        "text": "-997（最高免死级）",
+        "tone": "good",
+        "bold": true
+      }
+    ],
+    [
+      {
+        "text": "Burstable",
+        "bold": true
+      },
+      "kubepods-burstable.slice",
+      "按 requests 折算 · 可突增",
+      "limits.memory 或 max",
+      {
+        "text": "2 ~ 999（按申请占比）",
+        "tone": "contrast"
+      }
+    ],
+    [
+      {
+        "text": "BestEffort",
+        "bold": true
+      },
+      "kubepods-besteffort.slice",
+      "最低权重 1 · 无硬顶",
+      "max（受父 Slice 约束）",
+      {
+        "text": "1000（整机 OOM 首杀）",
+        "tone": "risk",
+        "bold": true
+      }
+    ]
+  ],
+  "highlight_row": 0,
+  "tone": "good"
+}

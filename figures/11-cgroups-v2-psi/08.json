@@ -1,0 +1,35 @@
+{
+  "type": "cycle",
+  "title": "PSI 提前数十秒捕捉停顿，驱动 oomd 在锁死前精准摘除",
+  "subtitle": "cgroups v2 memory.high 节流与用户态 oomd / systemd-oomd 协同闭环",
+  "source": "来源：Meta oomd 与 Weiner et al. USENIX ATC 2022",
+  "center": "避免整机活锁停摆",
+  "steps": [
+    {
+      "title": "内存越过 high",
+      "sub": "触发同步直接回收降速",
+      "tone": "contrast"
+    },
+    {
+      "title": "内核采样停顿",
+      "sub": "累加 some 与 full 微秒数",
+      "tone": "main"
+    },
+    {
+      "title": "滑窗更新压力",
+      "sub": "每 2 s 刷新 avg10/60/300",
+      "tone": "base"
+    },
+    {
+      "title": "越过保护阈值",
+      "sub": "full avg60 > 60% 持续告警",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "oomd 择优清理",
+      "sub": "杀异常子组释放页缓存",
+      "tone": "good"
+    }
+  ]
+}

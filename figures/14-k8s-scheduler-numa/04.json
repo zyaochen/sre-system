@@ -1,0 +1,91 @@
+{
+  "type": "compare",
+  "title": "静态 requests 失真时，Trimaran 融合真实负载均值与标准差打分",
+  "subtitle": "三种资源打分插件的数据口径、目标水位、弹性缩容契合度与突发风险对比",
+  "source": "来源：Kubernetes ResourceAllocation 插件与 Trimaran KEP 规范",
+  "cards": [
+    {
+      "title": "LeastAllocated",
+      "subtitle": "原生默认打散策略",
+      "id": "①",
+      "icon": "✗",
+      "verdict": "阻碍缩容",
+      "rows": [
+        [
+          "评估口径",
+          "静态 Pod requests"
+        ],
+        [
+          "单机水位",
+          "均摊在 30%–45%"
+        ],
+        [
+          "弹性缩容",
+          {
+            "v": "碎片锁死整机",
+            "tone": "risk"
+          }
+        ],
+        [
+          "突发防护",
+          "盲区可冲至 90%"
+        ]
+      ]
+    },
+    {
+      "title": "MostAllocated",
+      "subtitle": "原生静态装箱策略",
+      "id": "②",
+      "icon": "✗",
+      "verdict": "易造热点",
+      "rows": [
+        [
+          "评估口径",
+          "静态 Pod requests"
+        ],
+        [
+          "单机水位",
+          "声明压满 >80%"
+        ],
+        [
+          "弹性缩容",
+          "易腾空整机回收"
+        ],
+        [
+          "突发防护",
+          {
+            "v": "低申高用必打爆",
+            "tone": "risk"
+          }
+        ]
+      ]
+    },
+    {
+      "title": "TargetLoadPacking",
+      "subtitle": "Trimaran 真实负载装箱",
+      "id": "③",
+      "icon": "✓",
+      "primary": true,
+      "tone": "main",
+      "verdict": "混部推荐",
+      "rows": [
+        [
+          "评估口径",
+          "Prometheus μ + k·σ"
+        ],
+        [
+          "单机水位",
+          "真实 CPU 控在 65%"
+        ],
+        [
+          "弹性缩容",
+          "按真实空闲腾整机"
+        ],
+        [
+          "突发防护",
+          "超 65% 陡降罚分"
+        ]
+      ]
+    }
+  ]
+}

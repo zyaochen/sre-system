@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">远端访存占 50% 时延迟涨至 110.0 ns，降速 1.38x</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">本地 DDR5 80 ns 基线下，跨 1 跳（140 ns）与跨 2 跳（200 ns）等效访存延迟</text>
+<text x="40" y="140" font-size="12" fill="#646A73">等效平均访存延迟（ns）</text>
+<line x1="79.6" y1="452" x2="947" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">50</text>
+<line x1="79.6" y1="377" x2="947" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="381" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<line x1="79.6" y1="302" x2="947" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="306" font-size="12" fill="#646A73" text-anchor="end">150</text>
+<line x1="79.6" y1="227" x2="947" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="231" font-size="12" fill="#646A73" text-anchor="end">200</text>
+<line x1="79.6" y1="152" x2="947" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">250</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">0%</text>
+<text x="296.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">25%</text>
+<text x="513.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">50%</text>
+<text x="730.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">75%</text>
+<text x="947" y="474" font-size="12" fill="#646A73" text-anchor="middle">100%</text>
+<text x="513.3" y="498" font-size="12" fill="#646A73" text-anchor="middle">跨节点远端访存占比 r</text>
+<polyline points="79.6,407 296.4,384.5 513.3,362 730.1,339.5 947,317" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="407" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="427" font-size="12" fill="#245BDB" font-weight="bold">80ns</text>
+<circle cx="296.4" cy="384.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="296.4" y="406.5" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">95ns</text>
+<circle cx="513.3" cy="362" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="513.3" y="350" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">110ns</text>
+<circle cx="730.1" cy="339.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="730.1" y="327.5" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">125ns</text>
+<circle cx="947" cy="317" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,407 296.4,362 513.3,317 730.1,272 947,227" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="407" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="296.4" cy="362" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="296.4" y="350" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">110ns</text>
+<circle cx="513.3" cy="317" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="513.3" y="305" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">140ns</text>
+<circle cx="730.1" cy="272" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="730.1" y="260" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">170ns</text>
+<circle cx="947" cy="227" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="959" y="228" font-size="13" fill="#D83931" font-weight="bold">四路跨 2 跳 (远端 200 ns)</text>
+<text x="959" y="244" font-size="12" fill="#D83931">200ns</text>
+<text x="959" y="318" font-size="13" fill="#245BDB" font-weight="bold">双路跨 1 跳 (远端 140 ns)</text>
+<text x="959" y="334" font-size="12" fill="#245BDB">140ns</text>
+<text x="513.3" y="384" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">110.0 ns (1.38x)</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 tools/arith.py numa 复算结果</text>
+</svg>

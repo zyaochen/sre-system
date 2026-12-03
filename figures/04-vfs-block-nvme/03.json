@@ -1,0 +1,83 @@
+{
+  "type": "sequence",
+  "title": "一次带元数据变更的 fsync 往往触发两次落盘与缓存冲刷",
+  "subtitle": "fdatasync 在文件大小不变时跳过纯时间戳等元数据刷盘，可将落盘往返减半",
+  "actors": [
+    {
+      "name": "业务线程",
+      "sub": "WAL / DB",
+      "tone": "base"
+    },
+    {
+      "name": "VFS 页缓存",
+      "sub": "Page Cache",
+      "tone": "main"
+    },
+    {
+      "name": "文件系统日志",
+      "sub": "JBD2 / CIL",
+      "tone": "contrast"
+    },
+    {
+      "name": "NVMe 控制器",
+      "sub": "DRAM + NAND",
+      "tone": "risk"
+    }
+  ],
+  "messages": [
+    {
+      "from": "业务线程",
+      "to": "VFS 页缓存",
+      "text": "write(fd, 4 KiB) 写入内存脏页"
+    },
+    {
+      "from": "VFS 页缓存",
+      "to": "业务线程",
+      "text": "亚微秒级返回（掉电即丢）",
+      "reply": true
+    },
+    {
+      "from": "业务线程",
+      "to": "VFS 页缓存",
+      "text": "调用 fsync(fd) 进入 D 状态等待"
+    },
+    {
+      "from": "VFS 页缓存",
+      "to": "NVMe 控制器",
+      "text": "第 1 步：下发文件数据块写入 BIO"
+    },
+    {
+      "from": "VFS 页缓存",
+      "to": "文件系统日志",
+      "text": "唤醒日志线程封装元数据事务"
+    },
+    {
+      "from": "文件系统日志",
+      "to": "NVMe 控制器",
+      "text": "第 2 步：日志块附带 REQ_PREFLUSH | REQ_FUA"
+    },
+    {
+      "from": "NVMe 控制器",
+      "to": "NVMe 控制器",
+      "text": "排空易失写缓存直写非易失 NAND"
+    },
+    {
+      "from": "NVMe 控制器",
+      "to": "文件系统日志",
+      "text": "MSI-X 完成中断确认落盘",
+      "reply": true
+    },
+    {
+      "from": "文件系统日志",
+      "to": "业务线程",
+      "text": "唤醒业务线程，fsync 返回 0",
+      "reply": true
+    }
+  ],
+  "callout": {
+    "label": "生产铁律",
+    "text": "无掉电保护电容（PLP）的消费级盘在 Flush 下延迟劣化 10–50 倍；企业级盘靠 PLP 安全加速而不关 barrier",
+    "tone": "risk"
+  },
+  "source": "来源：Linux Block Layer Writeback Cache Control (writeback_cache_control.rst)"
+}

@@ -1,0 +1,58 @@
+{
+  "type": "table",
+  "title": "内核四类异常按抢占与中断存活度决定能否靠软件自愈",
+  "subtitle": "Hard Lockup 连本地时钟中断都已屏蔽，唯独 PMU NMI 能强行切入触发转储",
+  "source": "来源：Linux Documentation/admin-guide/lockup-watchdogs.rst",
+  "columns": [
+    "异常等级",
+    "典型触发根因",
+    "中断与抢占态",
+    "检测机制与默认阈值",
+    "推荐 sysctl 护栏"
+  ],
+  "highlight_row": 3,
+  "tone": "risk",
+  "rows": [
+    [
+      "WARN_ON",
+      "轻量断言条件不满足",
+      "抢占与中断正常",
+      "打印调用栈后继续执行",
+      "panic_on_warn=0"
+    ],
+    [
+      "普通 Oops",
+      "进程上下文空指针越界",
+      "杀当前进程但锁或残留",
+      "页错误异常句柄",
+      "oops=panic"
+    ],
+    [
+      "Soft Lockup",
+      "内核态死循环未让出核",
+      "本地中断开、抢占关",
+      "hrtimer 阈值 20 s",
+      "softlockup_panic=1"
+    ],
+    [
+      {
+        "text": "Hard Lockup",
+        "bold": true
+      },
+      "持 spin_lock_irqsave 死锁",
+      {
+        "text": "本地中断关、仅 NMI 活",
+        "tone": "risk"
+      },
+      "PMU NMI 阈值 10 s",
+      "hardlockup_panic=1"
+    ],
+    [
+      "Fatal Panic",
+      "中断上下文 Oops/致命错",
+      "全核停机切入 kdump",
+      "panic() 立即触发",
+      "kernel.panic=10"
+    ]
+  ]
+}

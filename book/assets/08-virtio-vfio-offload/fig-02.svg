@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 703" width="1200" height="703">
+<rect x="0" y="0" width="1200" height="703" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">ioeventfd 与 EVENT_IDX 消除同步陷出与冗余中断</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">上半段为纯软件模拟每次寄存器读写同步阻塞 35–50 μs；下半段为 Virtio 异步批处理仅需 3–5 μs</text>
+<line x1="180" y1="186" x2="180" y2="639" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Guest vCPU</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">前端驱动</text>
+<line x1="460" y1="186" x2="460" y2="639" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">KVM 内核模块</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">VMX Root</text>
+<line x1="740" y1="186" x2="740" y2="639" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">QEMU 用户态</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">控制/模拟层</text>
+<line x1="1020" y1="186" x2="1020" y2="639" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">vhost 后端线程</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">异步数据面</text>
+<rect x="40" y="204" width="443.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="261.9" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">传统 e1000 全模拟：每次 MMIO 同步穿透至 QEMU（单次 I/O 35–50 μs）</text>
+<line x1="491.8" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">写 MMIO 寄存器触发 VM-Exit</text>
+<polyline points="180,263 448,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,257 458,263 448,269" fill="#8F959E"/>
+<text x="470" y="295.6" font-size="13" fill="#1F2329">退回用户态模拟硬件状态机</text>
+<polyline points="460,304 728,304" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,298 738,304 728,310" fill="#8F959E"/>
+<text x="730" y="336.6" font-size="13" fill="#1F2329" text-anchor="end">发起宿主机系统调用完毕</text>
+<polyline points="740,345 472,345" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="472,339 462,345 472,351" fill="#8F959E"/>
+<text x="450" y="377.6" font-size="13" fill="#1F2329" text-anchor="end">VM-Entry 恢复客户机执行</text>
+<polyline points="460,386 192,386" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,380 182,386 192,392" fill="#8F959E"/>
+<rect x="40" y="402" width="435" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="257.5" y="418.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">Virtio 半虚拟化：16 B 描述符批处理 + ioeventfd/irqfd（单次 3–5 μs）</text>
+<line x1="483" y1="414" x2="1160" y2="414" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="452.6" font-size="13" fill="#1F2329">填 16 B 描述符后写 Kick 门铃</text>
+<polyline points="180,461 448,461" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,455 458,461 448,467" fill="#8F959E"/>
+<text x="470" y="493.6" font-size="13" fill="#1F2329">唤醒 ioeventfd（跳过 QEMU）</text>
+<polyline points="460,502 1008,502" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,496 1018,502 1008,508" fill="#8F959E"/>
+<text x="450" y="534.5" font-size="13" fill="#1F2329" text-anchor="end">轻量级退出立即返回客户机</text>
+<polyline points="460,543 192,543" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,537 182,543 192,549" fill="#8F959E"/>
+<text x="1010" y="575.5" font-size="13" fill="#1F2329" text-anchor="end">批处理收包写 irqfd（EVENT_IDX）</text>
+<polyline points="1020,584 472,584" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="472,578 462,584 472,590" fill="#8F959E"/>
+<text x="450" y="616.5" font-size="13" fill="#1F2329" text-anchor="end">APICv 虚拟中断无陷出注入</text>
+<polyline points="460,625 192,625" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,619 182,625 192,631" fill="#8F959E"/>
+<text x="40" y="679" font-size="12" fill="#646A73" data-role="source">来源：Russell SIGOPS 2008 与 Linux KVM ioeventfd/irqfd 文档</text>
+</svg>

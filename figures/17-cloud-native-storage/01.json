@@ -1,0 +1,76 @@
+{
+  "type": "layers",
+  "title": "云原生存储横跨四层平面，挂载阻塞与 I/O 干扰分属不同关卡",
+  "subtitle": "从 Kubernetes CSI 控制编排到物理 NVMe 与远端对象底座，各层生命周期与故障域完全正交",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "CSI 编排层",
+      "note": "秒至分钟",
+      "tone": "main",
+      "items": [
+        {
+          "label": "控制面挂盘",
+          "sub": "ControllerPublish 与 16–32 盘槽位上限",
+          "emph": true
+        },
+        {
+          "label": "节点面发布",
+          "sub": "NodeStage / NodePublish 与 fsGroup 改权"
+        }
+      ]
+    },
+    {
+      "name": "卷形态接口",
+      "note": "微秒至毫秒",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "块与本地卷",
+          "sub": "RWO 云盘、TopoLVM 与多盘 RAID0"
+        },
+        {
+          "label": "共享与融合文件",
+          "sub": "RWX CephFS / NFS 与 JuiceFS FUSE"
+        }
+      ]
+    },
+    {
+      "name": "内核隔离层",
+      "note": "纳秒至微秒",
+      "tone": "good",
+      "items": [
+        {
+          "label": "VFS 与 /dev/fuse",
+          "sub": "dentry 缓存超时与 FUSE 句柄热移交"
+        },
+        {
+          "label": "prjquota 与 iocost",
+          "sub": "XFS 目录硬配额与 cgroups v2 块限流",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "持久化介质",
+      "note": "80 μs–10 ms",
+      "tone": "risk",
+      "items": [
+        {
+          "label": "本地 NVMe 阵列",
+          "sub": "单盘 7.0 GB/s，8 盘聚合 56.0 GB/s"
+        },
+        {
+          "label": "分布式块与对象",
+          "sub": "Ceph OSD 副本与 S3 分块 + 元数据引擎"
+        }
+      ]
+    }
+  ],
+  "callout": {
+    "label": "排障锚点",
+    "text": "Pod 卡 ContainerCreating 查第 1 层 CSI 状态机，运行时报 ENOTCONN 或尾延迟毛刺查第 3–4 层",
+    "tone": "main"
+  },
+  "source": "来源：CNCF CSI Specification v1.9 与 Linux 6.6 Storage Stack"
+}

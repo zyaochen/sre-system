@@ -1,0 +1,75 @@
+{
+  "type": "layers",
+  "title": "CPU 利用率只统计非空闲周期，掩盖流水线停顿与固件冻结",
+  "subtitle": "自上而下穿透 OS 采样到硅片固件五层；红色模块是常规监控盲区",
+  "source": "来源：Intel SDM Vol. 3B 与 Linux 6.x PMU/EDAC 文档",
+  "layers": [
+    {
+      "name": "OS 统计层",
+      "note": "top / mpstat",
+      "tone": "base",
+      "items": [
+        "95% us 非空闲",
+        "Runqueue 队列",
+        "软硬中断计时"
+      ]
+    },
+    {
+      "name": "乱序流水线",
+      "note": "TMAM 槽位",
+      "items": [
+        {
+          "label": "后端访存停顿",
+          "sub": "Backend Bound",
+          "tone": "risk",
+          "emph": true
+        },
+        "有效退休指令",
+        "分支误判冲刷"
+      ]
+    },
+    {
+      "name": "多级缓存层",
+      "note": "MESI 一致性",
+      "items": [
+        "L1d 48 KiB",
+        "L2 2 MiB",
+        {
+          "label": "64 B 伪共享",
+          "sub": "跨核乒乓失效",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "频率睡眠层",
+      "note": "P/C-State",
+      "tone": "base",
+      "items": [
+        "SMT 端口争用",
+        "AVX-512 降频",
+        "C6 唤醒 100 μs"
+      ]
+    },
+    {
+      "name": "固件硬件层",
+      "note": "RAS / SMM",
+      "tone": "base",
+      "items": [
+        "SMI 全核冻结",
+        "EDAC CE 纠错",
+        "MCE Poison / SDC"
+      ]
+    }
+  ],
+  "side": {
+    "title": "硬件观测栈",
+    "items": [
+      "perf stat -d",
+      "perf c2c",
+      "turbostat",
+      "rasdaemon"
+    ],
+    "tone": "main"
+  }
+}

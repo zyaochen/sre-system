@@ -1,0 +1,70 @@
+{
+  "type": "graph",
+  "title": "4 级客户机页表叠 4 级 EPT，单次缺页最坏走 24 次访存",
+  "subtitle": "GVA 经二维硬件页表翻译至 HPA 的最坏路径（G×H + G + H = 24 次内存引用）",
+  "source": "来源：Bhargava et al. ASPLOS 2008 与 tools/arith.py ept 4 4",
+  "stages": [
+    {
+      "name": "虚拟访存",
+      "nodes": [
+        {
+          "id": "gva",
+          "title": "GVA 线性地址",
+          "sub": "48-bit 客户机访存",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "客户机 4 级遍历",
+      "nodes": [
+        {
+          "id": "gpt",
+          "title": "查 gPGD 至 gPTE",
+          "sub": "4 级 × (4 次 EPT + 1 次读)",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "数据页 EPT 翻译",
+      "nodes": [
+        {
+          "id": "dpt",
+          "title": "目标页 GPA 查 EPT",
+          "sub": "再走 4 级宿主机 EPT",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "物理内存就绪",
+      "nodes": [
+        {
+          "id": "hpa",
+          "title": "获得最终 HPA",
+          "sub": "累计 24 次访存 (裸机 4 次)",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "gva",
+      "to": "gpt",
+      "label": "TLB 未命中"
+    },
+    {
+      "from": "gpt",
+      "to": "dpt",
+      "label": "累计 20 次"
+    },
+    {
+      "from": "dpt",
+      "to": "hpa",
+      "label": "再加 4 次"
+    }
+  ]
+}

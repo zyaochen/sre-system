@@ -1,0 +1,63 @@
+{
+  "type": "table",
+  "title": "Load 飙破 200 而 CPU 仅 5%，根因必在 D 态阻塞",
+  "subtitle": "四类典型线上异常在 vmstat、mpstat 与进程状态上的组合指纹",
+  "source": "来源：64 核生产节点排障指纹对照整理",
+  "columns": [
+    "故障场景",
+    "1m Load",
+    "CPU (%us+%sy)",
+    "vmstat r / b",
+    "进程主状态",
+    "首要定位动作"
+  ],
+  "rows": [
+    [
+      "CPU 算力打满",
+      "128.0",
+      "98%",
+      "128 / 0",
+      "R 态扎堆",
+      "perf top 抓热点函数"
+    ],
+    [
+      "盘 / NFS 挂死",
+      {
+        "text": "200+",
+        "tone": "risk",
+        "bold": true
+      },
+      {
+        "text": "5%",
+        "bold": true
+      },
+      {
+        "text": "1 / 210",
+        "tone": "risk"
+      },
+      {
+        "text": "D 态刷屏",
+        "tone": "risk"
+      },
+      "读 /proc/pid/stack"
+    ],
+    [
+      "用户态锁争用",
+      "4.2",
+      "18%",
+      "2 / 0",
+      "S 态 (futex)",
+      "offcputime 抓锁栈"
+    ],
+    [
+      "父进程漏收割",
+      "1.5",
+      "6%",
+      "1 / 0",
+      "Z 态破 10000",
+      "查 PPID 修 wait4"
+    ]
+  ],
+  "highlight_row": 1,
+  "tone": "risk"
+}

@@ -1,0 +1,60 @@
+{
+  "type": "table",
+  "title": "NVMe 首选 none 或 kyber，切忌沿用重锁调度器",
+  "subtitle": "blk-mq 框架下四类 I/O 调度器及 cgroups v2 iocost 的开销、机制与适用介质对照",
+  "columns": [
+    "调度器 / 机制",
+    "核心排队结构与锁",
+    "读尾延迟保护手段",
+    "CPU 开销",
+    "生产推荐介质与场景"
+  ],
+  "rows": [
+    [
+      {
+        "text": "none",
+        "bold": true,
+        "tone": "good"
+      },
+      "每核 ctx 直通硬件 hctx",
+      "依赖 NVMe 硬件多队列并行",
+      "极低",
+      "独占本地 NVMe 数据库与高 IOPS 节点"
+    ],
+    [
+      "kyber",
+      "按读写域维护双令牌桶",
+      "读 p99 超标时自动收紧异步写令牌",
+      "低",
+      "读写混合且强保读延迟的高速 NVMe"
+    ],
+    [
+      "mq-deadline",
+      "读写红黑树排序 + 全局自旋锁",
+      "防写饿死超时（默认 5000 ms）",
+      "中等",
+      "SATA SSD、机械盘 HDD 或低队列云盘"
+    ],
+    [
+      "bfq",
+      "按进程/组维护预算公平树",
+      "保障小块交互读权重但锁极重",
+      "高（> 50k IOPS 慎用）",
+      "低速机械盘或桌面端吞吐受限场景"
+    ],
+    [
+      {
+        "text": "none + iocost",
+        "bold": true,
+        "tone": "main"
+      },
+      "cgroups v2 线性硬件代价模型",
+      "延迟越界自动下调全盘发包 vrate",
+      "低",
+      "Kubernetes 在离线混部共享 NVMe"
+    ]
+  ],
+  "highlight_row": 0,
+  "tone": "good",
+  "source": "来源：Linux 6.6 Block Layer Multi-Queue (blk-mq) & iocost Documentation"
+}

@@ -1,0 +1,49 @@
+{
+  "type": "line",
+  "title": "规模扩至 16384 节点时集群 MTBF 跌至 2.67 h，同步写损耗飙至 15.79%",
+  "subtitle": "单机 MTBF=43800 h 下，Young-Daly 最优周期的保存停顿加故障重算综合算力折损率",
+  "x": {
+    "labels": [
+      "64 节点",
+      "256 节点",
+      "1024 节点",
+      "4096 节点",
+      "16384 节点"
+    ],
+    "title": "集群计算节点规模（集群 MTBF 由 684.38 h 坍缩至 2.67 h）"
+  },
+  "y": {
+    "title": "Checkpoint + 回滚综合损耗",
+    "min": 0,
+    "max": 18,
+    "unit": "%"
+  },
+  "series": [
+    {
+      "name": "同步落盘 C=2.0 min",
+      "values": [0.99, 1.97, 3.95, 7.90, 15.79],
+      "tone": "risk",
+      "area": true,
+      "labels": true
+    },
+    {
+      "name": "异步快照 C=0.05 min",
+      "values": [0.16, 0.31, 0.62, 1.25, 2.50],
+      "tone": "good",
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 0,
+      "index": 2,
+      "text": "1024 节点 MTBF=42.77 h，最优每 101.3 min 存一次"
+    },
+    {
+      "series": 1,
+      "index": 4,
+      "text": "16384 节点每 4.0 min 异步快照，损耗压至 2.50%"
+    }
+  ],
+  "source": "来源：Daly FGCS 2006 公式与 tools/arith.py mtbf <N> 43800 <C> 复算"
+}

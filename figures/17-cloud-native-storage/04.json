@@ -1,0 +1,62 @@
+{
+  "type": "compare",
+  "title": "内存 emptyDir 计入容器内存上限，本地卷靠 LVM 与配额硬隔离",
+  "subtitle": "对比三类节点本地存储形态在底层介质、容量统计、超限行为与数据生命周期上的工程边界",
+  "source": "来源：Kubernetes Ephemeral / Local Persistent Volumes 文档与 TopoLVM 规范",
+  "cards": [
+    {
+      "id": "①",
+      "title": "emptyDir (Memory)",
+      "subtitle": "共享内存与极速交换",
+      "verdict": "挤占内存上限",
+      "rows": [
+        ["底层介质", "宿主内核 tmpfs"],
+        ["容量统计", "计入容器内存用量"],
+        [
+          "超限后果",
+          {
+            "v": "触顶立即 OOMKilled",
+            "tone": "risk"
+          }
+        ],
+        ["隔离粒度", "sizeLimit 内存硬墙"],
+        ["数据寿命", "Pod 销毁即清空"]
+      ]
+    },
+    {
+      "id": "②",
+      "title": "emptyDir (默认盘)",
+      "subtitle": "解压暂存与溢写交换",
+      "verdict": "轮询滞后风险",
+      "rows": [
+        ["底层介质", "宿主根盘或数据盘"],
+        ["容量统计", "ephemeral-storage"],
+        [
+          "超限后果",
+          {
+            "v": "轮询驱逐易写爆盘",
+            "tone": "risk"
+          }
+        ],
+        ["隔离粒度", "默认靠 du 周期扫描"],
+        ["数据寿命", "Pod 删除即清理"]
+      ]
+    },
+    {
+      "id": "③",
+      "icon": "✓",
+      "title": "Local PV / TopoLVM",
+      "subtitle": "数据库与 AI 缓存首选",
+      "primary": true,
+      "tone": "main",
+      "verdict": "块级硬隔离",
+      "rows": [
+        ["底层介质", "NVMe 分区或 LVM"],
+        ["容量统计", "独立 PVC 扇区容量"],
+        ["超限后果", "本卷报满零跨组连坐"],
+        ["隔离粒度", "延迟绑定 + 独立队列"],
+        ["数据寿命", "Pod 原地重建仍保留"]
+      ]
+    }
+  ]
+}

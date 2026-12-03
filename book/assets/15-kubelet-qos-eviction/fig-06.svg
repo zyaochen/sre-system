@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 815" width="1200" height="815">
+<rect x="0" y="0" width="1200" height="815" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">10 s 异步轮询拦不住 80 ms 内存尖峰直撞内核同步 OOM</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">毫秒级堆分配洪峰在两次 housekeeping 采样间隙直接击穿物理页防线</text>
+<line x1="180" y1="186" x2="180" y2="751" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">突发容器</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">Burstable 进程</text>
+<line x1="460" y1="186" x2="460" y2="751" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Linux 内核 MM</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">alloc_pages / OOM</text>
+<line x1="740" y1="186" x2="740" y2="751" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">cAdvisor</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">cgroup 指标采样</text>
+<line x1="1020" y1="186" x2="1020" y2="751" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">Kubelet 驱逐器</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">10 s 同步循环</text>
+<rect x="40" y="204" width="291" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="185.5" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">t = 0.0 s：常规轮询见余量充足，放行睡眠 10 s</text>
+<line x1="339" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="1010" y="254.6" font-size="13" fill="#1F2329" text-anchor="end">拉取节点 WorkingSet 快照</text>
+<polyline points="1020,263 752,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="752,257 742,263 752,269" fill="#8F959E"/>
+<text x="750" y="295.6" font-size="13" fill="#1F2329">available = 16 GiB ＞ 4 GiB</text>
+<polyline points="740,304 1008,304" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="1008,298 1018,304 1008,310" fill="#8F959E"/>
+<text x="1010" y="336.6" font-size="13" fill="#1F2329" text-anchor="end">未越水线，休眠等下一轮 10 s</text>
+<polyline points="1020,345 994,345 994,363 1006,363" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1006,357 1016,363 1006,369" fill="#8F959E"/>
+<rect x="40" y="387" width="388.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="234.2" y="403.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">t = 3.2 s：80 ms 内狂吞 18 GiB 匿名页，越过 Kubelet 直撞内核</text>
+<line x1="436.4" y1="399" x2="1160" y2="399" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="437.6" font-size="13" fill="#1F2329">80 ms 并发缺页申请 18 GiB</text>
+<polyline points="180,446 448,446" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,440 458,446 448,452" fill="#8F959E"/>
+<text x="470" y="478.6" font-size="13" fill="#1F2329">Direct Reclaim 回收文件页耗尽</text>
+<polyline points="460,487 486,487 486,505 474,505" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="474,499 464,505 474,511" fill="#8F959E"/>
+<text x="450" y="545.5" font-size="13" fill="#1F2329" text-anchor="end">同步触发 OOM 发 SIGKILL (9)</text>
+<polyline points="460,554 192,554" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,548 182,554 192,560" fill="#8F959E"/>
+<text x="190" y="586.5" font-size="13" fill="#1F2329">进程退出，落盘 oom_kill +1</text>
+<polyline points="180,595 728,595" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,589 738,595 728,601" fill="#8F959E"/>
+<rect x="40" y="611" width="329" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="204.5" y="627.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">t = 10.0 s：Kubelet 醒来仅见到尸体与 Exit Code 137</text>
+<line x1="377" y1="623" x2="1160" y2="623" stroke="#EFF0F1" stroke-width="1"/>
+<text x="1010" y="661.5" font-size="13" fill="#1F2329" text-anchor="end">10 s 到期苏醒，感知容器终止</text>
+<polyline points="1020,670 752,670" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="752,664 742,670 752,676" fill="#8F959E"/>
+<text x="1010" y="702.5" font-size="13" fill="#1F2329" text-anchor="end">回填 OOMKilled 与 Exit 137</text>
+<polyline points="1020,711 994,711 994,729 1006,729" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1006,723 1016,729 1006,735" fill="#8F959E"/>
+<text x="40" y="791" font-size="12" fill="#646A73" data-role="source">来源：Kubelet eviction_manager.go 轮询机制与内核 alloc_pages 慢路径时序</text>
+</svg>

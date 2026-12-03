@@ -1,0 +1,96 @@
+{
+  "type": "timeline",
+  "title": "节点断电默认卡 Multi-Attach 逾 480 s，非优雅污点压至 65 s",
+  "subtitle": "对比宿主机意外断电后 RWO 云盘默认防脑裂锁死路径与 Non-Graceful Node Shutdown 快速恢复路径",
+  "source": "来源：Kubernetes AttachDetachController 源码（maxWaitForUnmountDuration=6m）与 KEP-2268",
+  "axis": {
+    "min": 0,
+    "max": 500,
+    "ticks": [0, 40, 65, 340, 400, 480],
+    "unit": "s"
+  },
+  "lanes": [
+    {
+      "label": "节点心跳失联",
+      "spans": [
+        {
+          "start": 0,
+          "end": 40,
+          "text": "40 s 判 NotReady",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "label": "默认驱逐容忍期",
+      "spans": [
+        {
+          "start": 40,
+          "end": 340,
+          "text": "300 s 驱逐等待",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "label": "健康节点卸载超时",
+      "spans": [
+        {
+          "start": 40,
+          "end": 400,
+          "text": "360 s (6 min) 卸载上限",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "label": "失联节点 RWO 禁拆",
+      "spans": [
+        {
+          "start": 40,
+          "end": 480,
+          "text": "防脑裂拒拆，卡 Multi-Attach > 480 s (8 min)",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "label": "out-of-service 闭环",
+      "spans": [
+        {
+          "start": 40,
+          "end": 65,
+          "text": "IPMI 确认断电打污点，65 s 完成拆挂",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "at": 65,
+      "label": "65 s 恢复读写",
+      "tone": "good"
+    },
+    {
+      "at": 400,
+      "label": "400 s 常规超时",
+      "tone": "risk"
+    }
+  ],
+  "legend": [
+    {
+      "label": "监控与驱逐等待",
+      "tone": "contrast"
+    },
+    {
+      "label": "防脑裂锁死",
+      "tone": "risk"
+    },
+    {
+      "label": "污点安全闭环",
+      "tone": "good"
+    }
+  ]
+}

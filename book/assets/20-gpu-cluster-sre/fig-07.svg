@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">单卡热降频至 900 MHz 可将万卡同步单步耗时从 1.50 s 拖至 2.94 s</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">10,000 张 H100 全局同步屏障下，仅 1 张慢卡核心降频对全集群单步耗时的木桶放大效应</text>
+<text x="40" y="140" font-size="12" fill="#646A73">万卡同步单步耗时（s）</text>
+<line x1="65.2" y1="452" x2="946.3" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="55.2" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="65.2" y1="377" x2="946.3" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="55.2" y="381" font-size="12" fill="#646A73" text-anchor="end">1</text>
+<line x1="65.2" y1="302" x2="946.3" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="55.2" y="306" font-size="12" fill="#646A73" text-anchor="end">2</text>
+<line x1="65.2" y1="227" x2="946.3" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="55.2" y="231" font-size="12" fill="#646A73" text-anchor="end">3</text>
+<line x1="65.2" y1="152" x2="946.3" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="55.2" y="156" font-size="12" fill="#646A73" text-anchor="end">4</text>
+<text x="65.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">1980 MHz (满血)</text>
+<text x="358.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">1650 MHz (轻度)</text>
+<text x="652.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">1320 MHz (风道过热)</text>
+<text x="946.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">900 MHz (热保护)</text>
+<text x="505.7" y="498" font-size="12" fill="#646A73" text-anchor="middle">单张异常慢卡 SM 运行频率</text>
+<polygon points="65.2,339.5 358.9,321.5 652.6,294.5 946.3,231.5 946.3,452 65.2,452" fill="#FEF1F1" fill-opacity="0.6"/>
+<polyline points="65.2,339.5 358.9,321.5 652.6,294.5 946.3,231.5" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="65.2" cy="339.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="73.2" y="329.5" font-size="12" fill="#D83931" font-weight="bold">1.5s</text>
+<circle cx="358.9" cy="321.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="358.9" y="309.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">1.74s</text>
+<circle cx="652.6" cy="294.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="652.6" y="282.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">2.1s</text>
+<circle cx="946.3" cy="231.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="65.2,339.5 358.9,339.5 652.6,339.5 946.3,339.5" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="65.2" cy="339.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="358.9" cy="339.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="652.6" cy="339.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="946.3" cy="339.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="958.3" y="232.5" font-size="13" fill="#D83931" font-weight="bold">全集群实际单步耗时</text>
+<text x="958.3" y="248.5" font-size="12" fill="#D83931">2.94s</text>
+<text x="958.3" y="344" font-size="13" fill="#2EA121" font-weight="bold">9,999 张健康卡基线</text>
+<text x="652.6" y="316.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">拖慢 40% (2.10 s)</text>
+<text x="938.3" y="221.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="end">拖慢 96% (2.94 s)</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA DCGM 时钟节流规范与本文 §3.1 同步屏障算例</text>
+</svg>

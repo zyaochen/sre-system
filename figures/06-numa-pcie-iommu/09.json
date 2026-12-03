@@ -1,0 +1,66 @@
+{
+  "type": "tree",
+  "title": "按内存偏斜、链路速率与页表热点三路定界拓扑故障",
+  "subtitle": "线上怀疑跨跳退化、局部换页或软中断异常飙高时的十分钟排障决策树",
+  "source": "来源：本文第 6 章排障 Runbook 整理",
+  "root": {
+    "label": "服务器拓扑异常",
+    "sub": "吞吐折损 / 局部 Swap / 软中断冲高",
+    "tone": "main",
+    "children": [
+      {
+        "label": "NUMA 访存偏斜",
+        "sub": "numastat / perf UPI",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "Node 0 独立换页",
+            "sub": "interleave=all 止损"
+          },
+          {
+            "label": "remote 占比 >20%",
+            "sub": "绑对齐 CPU 与内存"
+          },
+          {
+            "label": "AutoNUMA 扫页毛刺",
+            "sub": "大库关 balancing"
+          }
+        ]
+      },
+      {
+        "label": "PCIe 链路与亲和",
+        "sub": "lspci -vvv / lstopo",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "LnkSta 降速降宽",
+            "sub": "清金手指重插槽位"
+          },
+          {
+            "label": "跨 Socket DMA",
+            "sub": "IRQ 绑本地保 DDIO"
+          },
+          {
+            "label": "ACS 拦 P2P 直通",
+            "sub": "按拓扑关 Switch ACS"
+          }
+        ]
+      },
+      {
+        "label": "IOMMU 页表争用",
+        "sub": "perf top / dmesg",
+        "tone": "good",
+        "children": [
+          {
+            "label": "iotlb_sync >15%",
+            "sub": "裸金属开 passthrough"
+          },
+          {
+            "label": "不可信外设共存",
+            "sub": "切 iommu.strict=0"
+          }
+        ]
+      }
+    ]
+  }
+}

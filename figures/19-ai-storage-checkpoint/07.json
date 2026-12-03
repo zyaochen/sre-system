@@ -1,0 +1,126 @@
+{
+  "type": "timeline",
+  "title": "两阶段异步 Checkpoint 将 44.80 s 落盘隐藏在下一轮训练计算背后",
+  "subtitle": "对比同步阻塞写盘（前 2 行）与 CheckFreq/Gemini 式两阶段异步流水线（后 3 行）的时间轴",
+  "axis": {
+    "min": 0,
+    "max": 60,
+    "ticks": [0, 10, 20, 30, 40, 54.8, 60],
+    "unit": "s"
+  },
+  "lanes": [
+    {
+      "label": "同步：GPU 计算流",
+      "spans": [
+        {
+          "start": 0,
+          "end": 10,
+          "text": "Step N 训练 10 s",
+          "tone": "good"
+        },
+        {
+          "start": 10,
+          "end": 54.8,
+          "text": "GPU 空转干等 44.80 s",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "start": 54.8,
+          "end": 60,
+          "text": "Step N+1",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "label": "同步：共享存储写",
+      "spans": [
+        {
+          "start": 10,
+          "end": 54.8,
+          "text": "阻塞直写 1120.0 GB",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "label": "异步：GPU 计算流",
+      "spans": [
+        {
+          "start": 0,
+          "end": 10,
+          "text": "Step N 训练 10 s",
+          "tone": "good"
+        },
+        {
+          "start": 10,
+          "end": 11.8,
+          "text": "1.80 s",
+          "tone": "risk"
+        },
+        {
+          "start": 11.8,
+          "end": 60,
+          "text": "Step N+1..N+5 连续满载计算",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "label": "异步：D2H 快照流",
+      "spans": [
+        {
+          "start": 10,
+          "end": 11.8,
+          "text": "拷入锁页内存",
+          "tone": "main",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "label": "异步：后台落盘流",
+      "spans": [
+        {
+          "start": 11.8,
+          "end": 56.6,
+          "text": "后台进程 O_DIRECT 异步写盘 44.80 s",
+          "tone": "contrast",
+          "dashed": true
+        }
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "at": 11.8,
+      "label": "t=11.8 s 异步恢复训练",
+      "tone": "good"
+    },
+    {
+      "at": 54.8,
+      "label": "t=54.8 s 同步写才结束",
+      "tone": "risk"
+    }
+  ],
+  "legend": [
+    {
+      "label": "GPU 有效计算",
+      "tone": "good"
+    },
+    {
+      "label": "训练同步停顿",
+      "tone": "risk"
+    },
+    {
+      "label": "D2H 内存快照",
+      "tone": "main"
+    },
+    {
+      "label": "后台存储刷盘",
+      "tone": "contrast"
+    }
+  ],
+  "source": "来源：Mohan et al. CheckFreq (FAST 2021) 与 Wang et al. Gemini (SOSP 2023)"
+}

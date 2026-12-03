@@ -1,0 +1,59 @@
+{
+  "type": "tree",
+  "title": "同为 Exit Code 137，按 reason 与 dmesg 三步锁死真凶",
+  "subtitle": "137 = 128 + SIGKILL(9) 仅代表被信号 9 强杀，绝不自动等价于容器自身内存超限",
+  "source": "来源：POSIX 信号退出规范、Linux mem_cgroup_out_of_memory 与 Kubelet 探针源码",
+  "root": {
+    "label": "Exit Code 137",
+    "sub": "128 + SIGKILL(9)",
+    "tone": "main",
+    "children": [
+      {
+        "label": "子组撞硬顶 OOM",
+        "sub": "reason = OOMKilled",
+        "tone": "risk",
+        "emph": true,
+        "children": [
+          {
+            "label": "memory.events oom_kill > 0",
+            "sub": "limit of /kubepods/.../cri-containerd"
+          },
+          {
+            "label": "查 anon 与 shmem",
+            "sub": "定位堆泄漏或 /dev/shm 塞满"
+          }
+        ]
+      },
+      {
+        "label": "父组或整机连坐",
+        "sub": "reason = OOMKilled",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "自身用量远低于 Limit",
+            "sub": "limit of /kubepods.slice 或 Host"
+          },
+          {
+            "label": "查 oom_score_adj",
+            "sub": "补齐 Allocatable 预留与 QoS"
+          }
+        ]
+      },
+      {
+        "label": "探针超时被强杀",
+        "sub": "reason = Error（非 OOM）",
+        "tone": "good",
+        "children": [
+          {
+            "label": "dmesg 零 OOM 记录",
+            "sub": "Events 报 Liveness probe failed"
+          },
+          {
+            "label": "SIGTERM 逾 30 s",
+            "sub": "GC 卡死或优雅停机阻塞致 SIGKILL"
+          }
+        ]
+      }
+    ]
+  }
+}

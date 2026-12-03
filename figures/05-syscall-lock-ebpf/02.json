@@ -1,0 +1,39 @@
+{
+  "type": "bars",
+  "title": "时钟源退化与 KPTI 刷新，将单次调用放大近百倍",
+  "subtitle": "x86_64 Linux 6.x 空载系统调用与时间获取典型均值耗时（ns，越短越快）",
+  "source": "来源：Linux KPTI/clocksource 公开基准测试与本文实测口径",
+  "unit": " ns",
+  "rows": [
+    {
+      "label": "vDSO clock_gettime (tsc)",
+      "value": 15,
+      "tone": "good",
+      "note": "< 20 ns 旁路"
+    },
+    {
+      "label": "getpid 基线 (mitigations=off)",
+      "value": 75,
+      "tone": "base",
+      "note": "60–100 ns 基线"
+    },
+    {
+      "label": "getpid 开启 KPTI + PCID",
+      "value": 210,
+      "tone": "contrast",
+      "note": "+100–300 ns 税"
+    },
+    {
+      "label": "getpid 开启 KPTI 无 PCID",
+      "value": 850,
+      "tone": "risk",
+      "note": "全刷 TLB"
+    },
+    {
+      "label": "clock_gettime 退化至 hpet",
+      "value": 1400,
+      "tone": "risk",
+      "note": "MMIO 串行读"
+    }
+  ]
+}

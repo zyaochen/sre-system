@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 464" width="1200" height="464">
+<rect x="0" y="0" width="1200" height="464" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">节点磁盘打满、容器卡 D 态与 PLEG NotReady 四路排障定界树</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">线上突发节点失联或容器启动/读写挂死时，按 CRI 响应延迟、磁盘水位、cgroup 驱动与守护进程四路收敛</text>
+<rect x="110.1" y="234.5" width="220.3" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="220.3" y="259.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">容器存储与运行时异常</text>
+<text x="220.3" y="279.2" font-size="12" fill="#646A73" text-anchor="middle">先查 crictl info 与 kubelet 日志</text>
+<polyline points="330.5,264 410.5,264" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="410.5,157.5 410.5,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="410.5,157.5 490.5,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="490.5" y="128" width="212.6" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="596.7" y="152.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">PLEG NotReady 失联</text>
+<text x="596.7" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">Relist 停滞超 180 s</text>
+<polyline points="703,157.5 783,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="783,157.5 863,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="863" y="128" width="226.9" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="976.4" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">测 crictl ps 延迟</text>
+<text x="976.4" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">＞2 s 查磁盘 await 与 CNI</text>
+<polyline points="410.5,228.5 490.5,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="490.5" y="199" width="212.6" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="596.7" y="223.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">OverlayFS 空间告警</text>
+<text x="596.7" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">根分区或镜像盘超 85%</text>
+<polyline points="703,228.5 783,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="783,228.5 863,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="863" y="199" width="226.9" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="976.4" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">扫 upperdir 膨胀目录</text>
+<text x="976.4" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">清未轮转日志并改挂 Volume</text>
+<polyline points="410.5,299.5 490.5,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="490.5" y="270" width="212.6" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="596.7" y="294.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">统计归零与驱逐风暴</text>
+<text x="596.7" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">cgroup 树现双轨目录</text>
+<polyline points="703,299.5 783,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="783,299.5 863,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="863" y="270" width="226.9" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="976.4" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">核验 SystemdCgroup</text>
+<text x="976.4" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">对齐为 true 并重启排空</text>
+<polyline points="410.5,370.5 490.5,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="490.5" y="341" width="212.6" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="596.7" y="365.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">容器卡 D 态或报 EIO</text>
+<text x="596.7" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">懒加载读页超时挂死</text>
+<polyline points="703,370.5 783,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="783,370.5 863,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="863" y="341" width="226.9" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="976.4" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">查 nydusd / FUSE 进程</text>
+<text x="976.4" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">热拉起守护进程或回退全量拉</text>
+<text x="40" y="440" font-size="12" fill="#646A73" data-role="source">来源：本文第 6 章 12 项容器存储与运行时排障 Runbook</text>
+</svg>

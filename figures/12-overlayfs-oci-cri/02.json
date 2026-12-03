@@ -1,0 +1,77 @@
+{
+  "type": "layers",
+  "title": "OverlayFS 四目录联合挂载，40 层冷负查找在填满 dcache 前耗 100.0 μs",
+  "subtitle": "自上而下穿透容器根视图到宿主机 XFS/ext4 底座；写时拷贝与底层 ftype 约束决定生产稳定性",
+  "source": "来源：Linux 6.6 Documentation/filesystems/overlayfs.rst 与本文算例",
+  "layers": [
+    {
+      "name": "merged 根",
+      "note": "容器统一视图",
+      "tone": "main",
+      "items": [
+        "pivot_root 容器根目录",
+        "dcache 命中约 0.1 μs",
+        "40 层冷负查找 100.0 μs"
+      ]
+    },
+    {
+      "name": "upperdir",
+      "note": "容器独占可写层",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "Copy-up 整文件副本",
+          "sub": "写 1 B 亦拉升整文件",
+          "tone": "risk",
+          "emph": true
+        },
+        "Whiteout 0:0 删除遮罩",
+        "trusted.overlay.* xattr"
+      ]
+    },
+    {
+      "name": "workdir",
+      "note": "原子暂存目录",
+      "tone": "base",
+      "items": [
+        "须与 upperdir 同文件系统",
+        "Copy-up 临时文件写入区",
+        "atomic rename 崩溃保护"
+      ]
+    },
+    {
+      "name": "lowerdir",
+      "note": "最多 500 层只读栈",
+      "tone": "base",
+      "items": [
+        "40 层只读镜像快照栈",
+        "单层冷 stat 约 2.5 μs",
+        "跨 Pod 共享宿主机页缓存"
+      ]
+    },
+    {
+      "name": "宿主文件层",
+      "note": "XFS / ext4 底座",
+      "tone": "base",
+      "items": [
+        {
+          "label": "XFS 必开 ftype=1",
+          "sub": "缺 d_type 支持直接报错",
+          "tone": "risk"
+        },
+        "metacopy=on 仅拷元数据",
+        "redirect_dir=on 目录改名"
+      ]
+    }
+  ],
+  "side": {
+    "title": "核验工具栈",
+    "items": [
+      "mount -t overlay",
+      "xfs_info 查 ftype=1",
+      "getfattr -d -m -",
+      "df -h 与 df -i"
+    ],
+    "tone": "main"
+  }
+}

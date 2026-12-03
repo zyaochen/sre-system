@@ -1,0 +1,53 @@
+{
+  "type": "table",
+  "title": "memory.high 在硬 OOM 前开辟节流回收缓冲带",
+  "subtitle": "cgroups v2 四道内存水线的内核行为与 Kubernetes Memory QoS 映射；高亮行为生产核心防线",
+  "source": "来源：Linux 6.6 Control Group v2 与 Kubernetes KEP-2570",
+  "columns": [
+    "水线接口",
+    "保护 / 限制语义",
+    "越线内核动作",
+    "K8s 映射与推荐公式"
+  ],
+  "rows": [
+    [
+      "memory.min",
+      "硬内存保护下界",
+      "全局回收绝不触碰该组页面",
+      "极高优保底（慎防整机 OOM）"
+    ],
+    [
+      "memory.low",
+      "尽力而为软保护",
+      "有其他可回收组时跳过本组",
+      "Memory QoS 映射 requests"
+    ],
+    [
+      "memory.high",
+      {
+        "text": "节流回收警戒线",
+        "tone": "main",
+        "bold": true
+      },
+      {
+        "text": "分配返回前同步直接回收降速",
+        "tone": "main"
+      },
+      "KEP-2570 推荐约 0.8×limits"
+    ],
+    [
+      "memory.max",
+      {
+        "text": "绝对硬上限墙",
+        "tone": "risk"
+      },
+      {
+        "text": "直接回收失败即触发 memcg OOM",
+        "tone": "risk"
+      },
+      "映射容器 limits.memory"
+    ]
+  ],
+  "highlight_row": 2,
+  "tone": "main"
+}

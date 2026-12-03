@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 572" width="1200" height="572">
+<rect x="0" y="0" width="1200" height="572" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Linux 八大 Namespace 演进版本、隔离视图与宿主机漏出风险</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">按合入主线内核版本排序；隔离仅作用于名字查找表，底层内核锁与资源池依然全局共享</text>
+<rect x="40" y="128" width="1120" height="380" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="382" x2="1159" y2="382" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="424" x2="1159" y2="424" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="466" x2="1159" y2="466" stroke="#EFF0F1" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">名字空间</text>
+<text x="306.5" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">合入内核</text>
+<text x="389.7" y="155" font-size="14" fill="#1F2329" font-weight="bold">隔离的局部内核视图</text>
+<text x="722.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">典型宿主机泄露与工程盲区</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">Mount (mnt)</text>
+<text x="306.5" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">2.4.19</text>
+<text x="389.7" y="197.9" font-size="14" fill="#1F2329">挂载点树与根文件系统</text>
+<text x="722.9" y="197.9" font-size="14" fill="#D83931" font-weight="bold">MS_SHARED 风暴撞穿 fs.mount-max 100000</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">UTS (uts)</text>
+<text x="306.5" y="239.9" font-size="14" fill="#1F2329" text-anchor="middle">2.6.19</text>
+<text x="389.7" y="239.9" font-size="14" fill="#1F2329">nodename 与 domainname</text>
+<text x="722.9" y="239.9" font-size="14" fill="#1F2329">uname -r 仍暴露宿主机真实内核版本</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">IPC (ipc)</text>
+<text x="306.5" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">2.6.19</text>
+<text x="389.7" y="281.9" font-size="14" fill="#1F2329">POSIX 消息队列与共享内存</text>
+<text x="722.9" y="281.9" font-size="14" fill="#D83931" font-weight="bold">/dev/shm 默认仅 64 MiB 易触发 SIGBUS</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">PID (pid)</text>
+<text x="306.5" y="323.9" font-size="14" fill="#1F2329" text-anchor="middle">2.6.24</text>
+<text x="389.7" y="323.9" font-size="14" fill="#1F2329">嵌套进程号与容器 PID 1</text>
+<text x="722.9" y="323.9" font-size="14" fill="#D83931" font-weight="bold">PID 1 吞信号 + 僵尸耗尽 pid_max 32768</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">Network (net)</text>
+<text x="306.5" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">2.6.29</text>
+<text x="389.7" y="365.9" font-size="14" fill="#1F2329">网卡、路由表、端口与连接跟踪</text>
+<text x="722.9" y="365.9" font-size="14" fill="#1F2329">句柄残留致 Dying Netns 泄漏 Slab 内存</text>
+<text x="58" y="407.9" font-size="14" fill="#1F2329">User (user)</text>
+<text x="306.5" y="407.9" font-size="14" fill="#1F2329" text-anchor="middle">3.8</text>
+<text x="389.7" y="407.9" font-size="14" fill="#1F2329">容器内外 UID/GID 与能力映射</text>
+<text x="722.9" y="407.9" font-size="14" fill="#1F2329">未启用时容器 uid 0 等同宿主机真实 root</text>
+<text x="58" y="449.9" font-size="14" fill="#1F2329">Cgroup (cgroup)</text>
+<text x="306.5" y="449.9" font-size="14" fill="#1F2329" text-anchor="middle">4.6</text>
+<text x="389.7" y="449.9" font-size="14" fill="#1F2329">/proc/self/cgroup 相对根路径</text>
+<text x="722.9" y="449.9" font-size="14" fill="#1F2329">不改变 /proc/cpuinfo 与 /proc/meminfo</text>
+<text x="58" y="491.9" font-size="14" fill="#1F2329">Time (time)</text>
+<text x="306.5" y="491.9" font-size="14" fill="#1F2329" text-anchor="middle">5.6</text>
+<text x="389.7" y="491.9" font-size="14" fill="#1F2329">MONOTONIC 与 BOOTTIME 偏移</text>
+<text x="722.9" y="491.9" font-size="14" fill="#1F2329">CLOCK_REALTIME 墙钟仍与宿主机全局同步</text>
+<text x="40" y="548" font-size="12" fill="#646A73" data-role="source">来源：Michael Kerrisk LWN Namespaces 系列与 Linux man-pages</text>
+</svg>

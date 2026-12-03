@@ -1,0 +1,90 @@
+{
+  "type": "compare",
+  "title": "容器 PID 1 信号转发与僵尸进程收割三套方案选型对比",
+  "subtitle": "凡可能派生子进程或需响应优雅停机的生产镜像，严禁让 /bin/sh 裸跑在 PID 1",
+  "source": "来源：krallin/tini、Yelp dumb-init 与 Kubernetes Pod 规范",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "Shell 直跑 CMD",
+      "subtitle": "/bin/sh -c 启动业务",
+      "tone": "base",
+      "verdict": "线上严禁",
+      "rows": [
+        [
+          "容器 PID 1",
+          "/bin/sh 壳进程"
+        ],
+        [
+          "SIGTERM 响应",
+          "静默吞掉 · 硬卡 30 s"
+        ],
+        [
+          "孤儿僵尸收割",
+          "不收割非直系子进程"
+        ],
+        [
+          "进程树可见性",
+          "单容器独立空间"
+        ]
+      ],
+      "foot": "发布必触发 SIGKILL 与僵尸泄漏"
+    },
+    {
+      "id": "②",
+      "icon": "✓",
+      "title": "tini / dumb-init",
+      "subtitle": "轻量级专用 init 包装",
+      "tone": "main",
+      "primary": true,
+      "verdict": "生产通用首选",
+      "rows": [
+        [
+          "容器 PID 1",
+          "tini 极简守护进程"
+        ],
+        [
+          "SIGTERM 响应",
+          "透传子进程组实现秒退"
+        ],
+        [
+          "孤儿僵尸收割",
+          "循环 waitpid 自动清零"
+        ],
+        [
+          "进程树可见性",
+          "单容器强隔离"
+        ]
+      ],
+      "foot": "零侵入业务代码，兼容任意语言"
+    },
+    {
+      "id": "③",
+      "icon": "✓",
+      "title": "共享 Pod PID 空间",
+      "subtitle": "shareProcessNamespace",
+      "tone": "base",
+      "verdict": "Sidecar 诊断适用",
+      "rows": [
+        [
+          "容器 PID 1",
+          "pause:3.9 沙箱根进程"
+        ],
+        [
+          "SIGTERM 响应",
+          "业务非 PID 1 直接收信号"
+        ],
+        [
+          "孤儿僵尸收割",
+          "由 pause 统一循环收割"
+        ],
+        [
+          "进程树可见性",
+          "同 Pod 容器间互相可见"
+        ]
+      ],
+      "foot": "适合临时排障容器，需注意安全边界"
+    }
+  ]
+}

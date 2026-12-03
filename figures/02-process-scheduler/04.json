@@ -1,0 +1,88 @@
+{
+  "type": "layers",
+  "title": "五级调度类严格按序抢占，RT 限流 95% 为普通任务留生路",
+  "subtitle": "自上而下遍历 pick_next_task；上层有就绪任务时下层零时间片",
+  "source": "来源：Linux 6.6 kernel/sched/ 调度类链表实现",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "Stop 类",
+      "note": "最高抢占",
+      "tone": "base",
+      "items": [
+        "stop_sched_class",
+        {
+          "label": "migration/N",
+          "sub": "跨核强迁 · 热插拔"
+        }
+      ]
+    },
+    {
+      "name": "Deadline 类",
+      "note": "硬实时 EDF",
+      "tone": "base",
+      "items": [
+        "dl_sched_class",
+        {
+          "label": "SCHED_DEADLINE",
+          "sub": "runtime / period 准入"
+        }
+      ]
+    },
+    {
+      "name": "RT 实时类",
+      "note": "优先级 1–99",
+      "items": [
+        {
+          "label": "SCHED_FIFO / RR",
+          "sub": "失控易饿死 SSH",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "label": "RT 带宽护栏",
+          "sub": "950000 / 1000000 μs",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "Fair 公平类",
+      "note": "nice -20..19",
+      "tone": "main",
+      "items": [
+        {
+          "label": "EEVDF (6.6+)",
+          "sub": "lag 资格 + 最早 ve",
+          "emph": true
+        },
+        {
+          "label": "PELT 负载追踪",
+          "sub": "1024 μs 窗 · 32 ms 半衰"
+        }
+      ]
+    },
+    {
+      "name": "Idle 空闲类",
+      "note": "兜底省电",
+      "tone": "base",
+      "items": [
+        "idle_sched_class",
+        {
+          "label": "swapper/N",
+          "sub": "进入 C-State 休眠"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "观测入口",
+    "items": [
+      "chrt -p",
+      "/proc/schedstat",
+      "perf sched",
+      "runqlat"
+    ],
+    "tone": "base"
+  }
+}

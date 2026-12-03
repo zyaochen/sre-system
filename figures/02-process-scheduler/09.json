@@ -1,0 +1,70 @@
+{
+  "type": "tree",
+  "title": "Load 飙高与尾延迟跳刺按四路分流，直达内核栈与绑核根因",
+  "subtitle": "第 6 章 12 项排障清单的收敛路径；先看 vmstat r/b 定性，再抓栈或延迟",
+  "source": "来源：第 6 章排障 Runbook 决策流",
+  "root": {
+    "label": "Load 高 / P99 毛刺",
+    "sub": "5 s 差值采样",
+    "tone": "main",
+    "children": [
+      {
+        "label": "b > 0 · D 态刷屏",
+        "sub": "CPU 低而 Load 200+",
+        "tone": "risk",
+        "emph": true,
+        "children": [
+          {
+            "label": "块层 / NVMe 挂死",
+            "sub": "stack 见 blk_mq"
+          },
+          {
+            "label": "NFS / 锁连坐",
+            "sub": "禁 hung_task_panic=1"
+          }
+        ]
+      },
+      {
+        "label": "r > 核数 · R 态排队",
+        "sub": "算力争抢或局部偏斜",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "单核 > 85% 偏斜",
+            "sub": "mpstat 查绑核与 IRQ"
+          },
+          {
+            "label": "cgroup 配额节流",
+            "sub": "nr_throttled > 5%"
+          }
+        ]
+      },
+      {
+        "label": "r 不高但毛刺高",
+        "sub": "runqlat P99 > 5 ms",
+        "tone": "base",
+        "children": [
+          {
+            "label": "内核态长路径霸核",
+            "sub": "切 voluntary / full"
+          },
+          {
+            "label": "RT 线程饿死普通核",
+            "sub": "守 950000 μs 护栏"
+          }
+        ]
+      },
+      {
+        "label": "Z 态僵尸堆积",
+        "sub": "水位 > 100 或近 pid_max",
+        "tone": "good",
+        "children": [
+          {
+            "label": "定位失职父进程",
+            "sub": "查 PPID 修 wait4 收割"
+          }
+        ]
+      }
+    ]
+  }
+}

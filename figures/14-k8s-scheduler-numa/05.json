@@ -1,0 +1,35 @@
+{
+  "type": "cycle",
+  "title": "Descheduler 按真实水位驱逐偏斜副本，PDB 守住最小可用底线",
+  "subtitle": "化解「调度器只管出生不管运行期漂移」的五步后台再平衡控制环",
+  "source": "来源：Kubernetes SIG-Scheduling Descheduler 与 Eviction API 规范",
+  "center": "真实水位收敛 40%–65%",
+  "steps": [
+    {
+      "title": "初次静态放置",
+      "sub": "按 requests 分配节点",
+      "tone": "base"
+    },
+    {
+      "title": "运行期流量漂移",
+      "sub": "热机 >75%，冷机 <20%",
+      "tone": "risk"
+    },
+    {
+      "title": "周期水位扫描",
+      "sub": "每 5 min 拉取指标核验",
+      "tone": "base"
+    },
+    {
+      "title": "PDB 安全驱逐",
+      "sub": "守住 minAvailable 底线",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "Trimaran 重放置",
+      "sub": "新副本落入 40%–65% 温机",
+      "tone": "good"
+    }
+  ]
+}

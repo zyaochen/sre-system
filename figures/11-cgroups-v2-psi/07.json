@@ -1,0 +1,94 @@
+{
+  "type": "graph",
+  "title": "v2 联动内存与 I/O 控制器，让脏页刷盘精准回压源容器",
+  "subtitle": "从 write() 标脏页归属到块层 cgroup writeback 按权重拆分下发的全链路",
+  "source": "来源：Linux cgroup writeback 机制（Documentation/admin-guide/cgroup-v2.rst）",
+  "stages": [
+    {
+      "name": "容器写入",
+      "nodes": [
+        {
+          "id": "c_app",
+          "title": "在线容器 A",
+          "sub": "io.weight = 500",
+          "tone": "good"
+        },
+        {
+          "id": "c_noisy",
+          "title": "日志容器 B",
+          "sub": "io.weight = 50 · 狂写",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "页缓存归属",
+      "nodes": [
+        {
+          "id": "pc_a",
+          "title": "A 专属脏页池",
+          "sub": "folio 绑定 memcg A"
+        },
+        {
+          "id": "pc_b",
+          "title": "B 专属脏页池",
+          "sub": "撞高水线同步降速",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "刷盘引擎",
+      "nodes": [
+        {
+          "id": "wb",
+          "title": "bdi_writeback",
+          "sub": "按 memcg 实例独立切片",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "块层调度",
+      "nodes": [
+        {
+          "id": "nvme",
+          "title": "io.cost / NVMe",
+          "sub": "10:1 带宽配比落盘",
+          "tone": "base"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "c_app",
+      "to": "pc_a"
+    },
+    {
+      "from": "c_noisy",
+      "to": "pc_b",
+      "label": "缓冲写"
+    },
+    {
+      "from": "pc_a",
+      "to": "wb"
+    },
+    {
+      "from": "pc_b",
+      "to": "wb"
+    },
+    {
+      "from": "pc_b",
+      "to": "c_noisy",
+      "label": "脏页回压",
+      "dashed": true
+    },
+    {
+      "from": "wb",
+      "to": "nvme",
+      "label": "携带 blkcg"
+    }
+  ]
+}

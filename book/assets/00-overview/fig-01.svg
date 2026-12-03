@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 748" width="1200" height="748">
+<rect x="0" y="0" width="1200" height="748" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">计算底座换了五轮，SRE 始终死守四个系统维度</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从下往上是从单机内核到万卡异构节点的五层演进；右侧是贯穿全书的四个排障与架构维度</text>
+<rect x="40" y="128" width="926.4" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#245BDB" font-weight="bold">AI 系统层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">18–20 · 3 篇</text>
+<rect x="196" y="144" width="243.5" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="317.7" y="167" font-size="14" fill="#1F2329" text-anchor="middle">AI 节点拓扑</text>
+<text x="317.7" y="187" font-size="12" fill="#646A73" text-anchor="middle">HGX / NVL72 / 锁页</text>
+<rect x="451.5" y="144" width="243.5" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="573.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">高吞吐存储</text>
+<text x="573.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">GDS / 秒级 Checkpoint</text>
+<rect x="706.9" y="144" width="243.5" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="828.7" y="167" font-size="14" fill="#1F2329" text-anchor="middle">万卡节点自愈</text>
+<text x="828.7" y="187" font-size="12" fill="#646A73" text-anchor="middle">DRA / Xid / SDC 巡检</text>
+<rect x="40" y="228" width="926.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="268.8" font-size="18" fill="#646A73" font-weight="bold">集群与混部</text>
+<text x="60" y="290.2" font-size="12" fill="#646A73">14–17 · 4 篇</text>
+<rect x="196" y="244" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="285.8" y="267" font-size="14" fill="#1F2329" text-anchor="middle">拓扑感知调度</text>
+<text x="285.8" y="287" font-size="12" fill="#646A73" text-anchor="middle">NUMA / Gang 成组</text>
+<rect x="387.6" y="244" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="477.4" y="267" font-size="14" fill="#1F2329" text-anchor="middle">Kubelet 治理</text>
+<text x="477.4" y="287" font-size="12" fill="#646A73" text-anchor="middle">WorkingSet / OOM</text>
+<rect x="579.2" y="244" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="669" y="267" font-size="14" fill="#1F2329" text-anchor="middle">在离线混部</text>
+<text x="669" y="287" font-size="12" fill="#646A73" text-anchor="middle">RDT / sched_ext</text>
+<rect x="770.8" y="244" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="860.6" y="267" font-size="14" fill="#1F2329" text-anchor="middle">云原生存储栈</text>
+<text x="860.6" y="287" font-size="12" fill="#646A73" text-anchor="middle">CSI / RAID0 / FUSE</text>
+<rect x="40" y="328" width="926.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="368.8" font-size="18" fill="#646A73" font-weight="bold">容器运行时</text>
+<text x="60" y="390.2" font-size="12" fill="#646A73">10–13 · 4 篇</text>
+<rect x="196" y="344" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="285.8" y="367" font-size="14" fill="#1F2329" text-anchor="middle">Namespace 隔离</text>
+<text x="285.8" y="387" font-size="12" fill="#646A73" text-anchor="middle">PID 1 / 挂载传播</text>
+<rect x="387.6" y="344" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="477.4" y="367" font-size="14" fill="#1F2329" text-anchor="middle">cgroups v2 配额</text>
+<text x="477.4" y="387" font-size="12" fill="#646A73" text-anchor="middle">CPU 节流 / PSI</text>
+<rect x="579.2" y="344" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="669" y="367" font-size="14" fill="#1F2329" text-anchor="middle">镜像与 CRI</text>
+<text x="669" y="387" font-size="12" fill="#646A73" text-anchor="middle">OverlayFS / PLEG</text>
+<rect x="770.8" y="344" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="860.6" y="367" font-size="14" fill="#1F2329" text-anchor="middle">强隔离沙箱</text>
+<text x="860.6" y="387" font-size="12" fill="#646A73" text-anchor="middle">gVisor / 微虚机</text>
+<rect x="40" y="428" width="926.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="468.8" font-size="18" fill="#646A73" font-weight="bold">硬件虚拟化</text>
+<text x="60" y="490.2" font-size="12" fill="#646A73">06–09 · 4 篇</text>
+<rect x="196" y="444" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="285.8" y="467" font-size="14" fill="#1F2329" text-anchor="middle">NUMA 与 PCIe</text>
+<text x="285.8" y="487" font-size="12" fill="#646A73" text-anchor="middle">IOMMU / CXL 池化</text>
+<rect x="387.6" y="444" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="477.4" y="467" font-size="14" fill="#1F2329" text-anchor="middle">KVM 与双层页表</text>
+<text x="477.4" y="487" font-size="12" fill="#646A73" text-anchor="middle">VM-Exit / 热迁移</text>
+<rect x="579.2" y="444" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="669" y="467" font-size="14" fill="#1F2329" text-anchor="middle">I/O 虚拟化卸载</text>
+<text x="669" y="487" font-size="12" fill="#646A73" text-anchor="middle">Virtio / VFIO / DPU</text>
+<rect x="770.8" y="444" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="860.6" y="467" font-size="14" fill="#1F2329" text-anchor="middle">启动与内核韧性</text>
+<text x="860.6" y="487" font-size="12" fill="#646A73" text-anchor="middle">kpatch / kdump</text>
+<rect x="40" y="528" width="926.4" height="156" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="602.8" font-size="18" fill="#646A73" font-weight="bold">单机内核层</text>
+<text x="60" y="624.2" font-size="12" fill="#646A73">01–05 · 5 篇</text>
+<rect x="196" y="544" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="285.8" y="567" font-size="14" fill="#1F2329" text-anchor="middle">微架构与异常</text>
+<text x="285.8" y="587" font-size="12" fill="#646A73" text-anchor="middle">IPC / 伪共享 / MCE</text>
+<rect x="387.6" y="544" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="477.4" y="567" font-size="14" fill="#1F2329" text-anchor="middle">进程与调度器</text>
+<text x="477.4" y="587" font-size="12" fill="#646A73" text-anchor="middle">EEVDF / D 态卡死</text>
+<rect x="579.2" y="544" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="669" y="567" font-size="14" fill="#1F2329" text-anchor="middle">虚拟内存回收</text>
+<text x="669" y="587" font-size="12" fill="#646A73" text-anchor="middle">TLB / THP / OOM</text>
+<rect x="770.8" y="544" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="860.6" y="567" font-size="14" fill="#1F2329" text-anchor="middle">VFS 与块存储</text>
+<text x="860.6" y="587" font-size="12" fill="#646A73" text-anchor="middle">脏页墙 / io_uring</text>
+<rect x="196" y="612" width="754.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="573.2" y="635" font-size="14" fill="#1F2329" text-anchor="middle">锁与动态剖析</text>
+<text x="573.2" y="655" font-size="12" fill="#646A73" text-anchor="middle">Futex / RCU / eBPF</text>
+<rect x="978.4" y="128" width="181.6" height="556" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="side"/>
+<text x="1069.2" y="162" font-size="18" fill="#D46B08" font-weight="bold" text-anchor="middle">四个核心维度</text>
+<rect x="994.4" y="184" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1069.2" y="211" font-size="14" fill="#1F2329" text-anchor="middle">执行与调度</text>
+<rect x="994.4" y="238" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1069.2" y="265" font-size="14" fill="#1F2329" text-anchor="middle">地址与容量</text>
+<rect x="994.4" y="292" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1069.2" y="319" font-size="14" fill="#1F2329" text-anchor="middle">持久化与吞吐</text>
+<rect x="994.4" y="346" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1069.2" y="373" font-size="14" fill="#1F2329" text-anchor="middle">隔离与护栏</text>
+<text x="40" y="724" font-size="12" fill="#646A73" data-role="source">来源：SRE-System 全书 22 篇结构整理</text>
+</svg>

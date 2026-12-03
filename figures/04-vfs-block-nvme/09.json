@@ -1,0 +1,73 @@
+{
+  "type": "tree",
+  "title": "存储异常与尾延迟按空间、脏页、块层、闪存四路收敛",
+  "subtitle": "遇到 ENOSPC、D 状态卡顿或数据库提交毛刺时，按以下四条分支自顶向下核查定量指标",
+  "root": {
+    "label": "文件系统报错或 I/O 尾延迟毛刺",
+    "sub": "先区分容量异常与时延抖动",
+    "tone": "base",
+    "children": [
+      {
+        "label": "1. 容量与 inode",
+        "sub": "df -h / df -i / lsof",
+        "tone": "main",
+        "children": [
+          {
+            "label": "IUse% 达 100%",
+            "sub": "清理海量小文件或迁 XFS"
+          },
+          {
+            "label": "df 满但 du 很小",
+            "sub": "lsof +L1 释放幽灵句柄"
+          }
+        ]
+      },
+      {
+        "label": "2. 页缓存脏页墙",
+        "sub": "/proc/vmstat",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "nr_dirty 触顶",
+            "sub": "设 dirty_bytes=1 GiB"
+          },
+          {
+            "label": "DB 双重缓存抖动",
+            "sub": "切换 O_DIRECT 自管缓冲"
+          }
+        ]
+      },
+      {
+        "label": "3. 块层排队限流",
+        "sub": "iostat -xz / biolatency",
+        "tone": "good",
+        "children": [
+          {
+            "label": "aqu-sz 与 await 高",
+            "sub": "NVMe 切 none 或 kyber"
+          },
+          {
+            "label": "容器 io.stat 节流",
+            "sub": "校准 iocost 或 bps 配额"
+          }
+        ]
+      },
+      {
+        "label": "4. NVMe 与 FTL",
+        "sub": "nvme smart-log",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "p999 达 20–80 ms",
+            "sub": "开 fstrim.timer 留 20% OP"
+          },
+          {
+            "label": "percentage_used >= 80%",
+            "sub": "核算 WAF 并提前换盘"
+          }
+        ]
+      }
+    ]
+  },
+  "source": "来源：本文第 6 章文件系统与块存储排障 Runbook"
+}

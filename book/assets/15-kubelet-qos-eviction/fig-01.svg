@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 650" width="1200" height="650">
+<rect x="0" y="0" width="1200" height="650" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">未锁死 kubepods.slice 硬顶，业务突发直接挤死守护进程</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">128.0 GiB 节点四块容量划分与 systemd 三棵顶层 Slice 护栏；漏配 enforce 将致整机失联</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#3370FF"/>
+<text x="60" y="155.9" font-size="14" fill="#245BDB" font-weight="bold">结论：</text>
+<text x="114.4" y="155.9" font-size="14" fill="#1F2329">Capacity (128.0 GiB) = Allocatable (119.0 GiB) + kube-reserved (4.0 GiB) + system-reserved (1.0 GiB) + eviction-hard (4.0 GiB)</text>
+<rect x="40" y="198" width="1120" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="238.8" font-size="18" fill="#245BDB" font-weight="bold">业务负载池</text>
+<text x="60" y="260.2" font-size="12" fill="#646A73">Allocatable = 119.0 GiB</text>
+<rect x="223.3" y="214" width="298.9" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="372.8" y="237" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">kubepods.slice</text>
+<text x="372.8" y="257" font-size="12" fill="#646A73" text-anchor="middle">memory.max 锁死 119.0 GiB</text>
+<rect x="534.2" y="214" width="298.9" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="683.7" y="237" font-size="14" fill="#1F2329" text-anchor="middle">Guaranteed 直挂子组</text>
+<text x="683.7" y="257" font-size="12" fill="#646A73" text-anchor="middle">oom_score_adj = -997</text>
+<rect x="845.1" y="214" width="298.9" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="994.6" y="237" font-size="14" fill="#1F2329" text-anchor="middle">Burstable / BestEffort</text>
+<text x="994.6" y="257" font-size="12" fill="#646A73" text-anchor="middle">超售共享池 · 优先回收</text>
+<rect x="40" y="298" width="1120" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="338.8" font-size="18" fill="#2EA121" font-weight="bold">K8s 组件预留</text>
+<text x="60" y="360.2" font-size="12" fill="#646A73">kube-reserved = 4.0 GiB</text>
+<rect x="223.3" y="314" width="298.9" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="372.8" y="337" font-size="14" fill="#1F2329" text-anchor="middle">kubelet.service</text>
+<text x="372.8" y="357" font-size="12" fill="#646A73" text-anchor="middle">oom_score_adj = -999</text>
+<rect x="534.2" y="314" width="298.9" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="683.7" y="337" font-size="14" fill="#1F2329" text-anchor="middle">containerd.service</text>
+<text x="683.7" y="357" font-size="12" fill="#646A73" text-anchor="middle">oom_score_adj = -999</text>
+<rect x="845.1" y="314" width="298.9" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="994.6" y="337" font-size="14" fill="#1F2329" text-anchor="middle">CNI 与节点监控守护</text>
+<text x="994.6" y="357" font-size="12" fill="#646A73" text-anchor="middle">受 kube-reserved 切片保护</text>
+<rect x="40" y="398" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="438.8" font-size="18" fill="#646A73" font-weight="bold">OS 系统预留</text>
+<text x="60" y="460.2" font-size="12" fill="#646A73">system-reserved = 1.0 GiB</text>
+<rect x="223.3" y="414" width="454.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="450.5" y="437" font-size="14" fill="#1F2329" text-anchor="middle">system.slice</text>
+<text x="450.5" y="457" font-size="12" fill="#646A73" text-anchor="middle">sshd / systemd-journald</text>
+<rect x="689.7" y="414" width="454.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="916.8" y="437" font-size="14" fill="#1F2329" text-anchor="middle">udev / chronyd</text>
+<text x="916.8" y="457" font-size="12" fill="#646A73" text-anchor="middle">急救登录与时钟同步底线</text>
+<rect x="40" y="498" width="1120" height="88" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="538.8" font-size="18" fill="#D83931" font-weight="bold">硬驱逐安全垫</text>
+<text x="60" y="560.2" font-size="12" fill="#646A73">eviction-hard = 4.0 GiB</text>
+<rect x="223.3" y="514" width="454.3" height="56" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="layer-chip"/>
+<text x="450.5" y="537" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">memory.available ＜ 4.0 GiB</text>
+<text x="450.5" y="557" font-size="12" fill="#646A73" text-anchor="middle">触发 Kubelet 节点压力驱逐</text>
+<rect x="689.7" y="514" width="454.3" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="916.8" y="537" font-size="14" fill="#1F2329" text-anchor="middle">内核水位缓冲窗口</text>
+<text x="916.8" y="557" font-size="12" fill="#646A73" text-anchor="middle">赶在全局 kswapd 活锁前清场</text>
+<text x="40" y="626" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes Node Allocatable 设计规范与本文 128.0 GiB 节点算例</text>
+</svg>

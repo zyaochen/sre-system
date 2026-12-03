@@ -1,0 +1,73 @@
+{
+  "type": "tree",
+  "title": "云原生存储故障按卡挂载、双挂锁、FUSE 断连与盘损四路收敛",
+  "subtitle": "遇到 Pod 卡 ContainerCreating、Multi-Attach、ENOTCONN 或节点盘故障时的定量分流树",
+  "root": {
+    "label": "PVC 挂载阻塞或容器存储读写报错",
+    "sub": "describe pod 首轮定界",
+    "tone": "base",
+    "children": [
+      {
+        "label": "1. 卡 ContainerCreating",
+        "sub": "查三阶段卡点",
+        "tone": "main",
+        "children": [
+          {
+            "label": "attached=false",
+            "sub": "查 16–32 盘上限与限流"
+          },
+          {
+            "label": "NodePublish 逾 20 min",
+            "sub": "配 OnRootMismatch 跳改权"
+          }
+        ]
+      },
+      {
+        "label": "2. 报 Multi-Attach",
+        "sub": "RWO 跨机重挂冲突",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "旧节点确认断电",
+            "sub": "打污点 65 s 安全拆挂"
+          },
+          {
+            "label": "旧节点 kubelet 僵死",
+            "sub": "清残留挂载或等 6 min"
+          }
+        ]
+      },
+      {
+        "label": "3. 报 ENOTCONN",
+        "sub": "mount | grep fuse",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "FUSE 守护进程崩溃",
+            "sub": "提内存并走 fd 热升级"
+          },
+          {
+            "label": "百万小文件 stat 慢",
+            "sub": "调高 attr-timeout=60 s"
+          }
+        ]
+      },
+      {
+        "label": "4. 本地盘满或损毁",
+        "sub": "xfs_quota / mdadm",
+        "tone": "good",
+        "children": [
+          {
+            "label": "临时目录写满根盘",
+            "sub": "启用 XFS prjquota 配额"
+          },
+          {
+            "label": "RAID0 成员盘告警",
+            "sub": "media_errors > 0 腾挪"
+          }
+        ]
+      }
+    ]
+  },
+  "source": "来源：本文第 6 章云原生存储排障 Runbook"
+}

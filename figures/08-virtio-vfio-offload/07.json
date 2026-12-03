@@ -1,0 +1,43 @@
+{
+  "type": "bars",
+  "title": "DPU 硬件卸载较内核 vhost 压低 82% 尾延迟并归还宿主机核",
+  "subtitle": "单队列 QD=32 下 4 KiB 随机读 p99 尾延迟对比（越短越快，虚线为 5.0 μs 低延迟存储红线）",
+  "source": "来源：SPDK NVMe/vhost 测试基线与本文可复算排队模型",
+  "unit": " μs",
+  "ref": {
+    "value": 5.0,
+    "label": "低延迟存储 p99 红线 5.0 μs"
+  },
+  "rows": [
+    {
+      "label": "QEMU 纯软件全模拟",
+      "value": 68.0,
+      "tone": "risk",
+      "note": "频繁同步 VM-Exit 放大抖动"
+    },
+    {
+      "label": "内核态 vhost-blk",
+      "value": 20.0,
+      "tone": "contrast",
+      "note": "受宿主机调度与软中断干扰"
+    },
+    {
+      "label": "SPDK vhost-user",
+      "value": 4.2,
+      "tone": "base",
+      "note": "占宿主机专核 100% 死循环轮询"
+    },
+    {
+      "label": "DPU 硬件卸载 (vDPA)",
+      "value": 3.6,
+      "tone": "main",
+      "note": "较内核态压低 82% · 0 宿主机核"
+    },
+    {
+      "label": "SR-IOV VF 硬件直通",
+      "value": 2.1,
+      "tone": "good",
+      "note": "逼近裸盘极限但耦合厂商驱动"
+    }
+  ]
+}

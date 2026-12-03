@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 438.2" width="1200" height="438.2">
+<rect x="0" y="0" width="1200" height="438.2" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">gVisor 用 Sentry 拦截系统调用，借 Gofer 隔离宿主文件访问</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Sentry 自身禁调 openat 且仅放行 68 个宿主调用；冷文件打开需经 LISAFS 跨进程往返</text>
+<text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">不可信应用层</text>
+<text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">用户态应用内核</text>
+<text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">文件代理与防线</text>
+<text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">宿主机内核层</text>
+<polyline points="252,220.8 330,220.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,214.8 340,220.8 330,226.8" fill="#8F959E"/>
+<polyline points="556,220.8 601.5,220.8 601.5,190.5 634,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,184.5 644,190.5 634,196.5" fill="#8F959E"/>
+<polyline points="556,220.8 601.5,220.8 601.5,311.5 634,311.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,305.5 644,311.5 634,317.5" fill="#8F959E"/>
+<polyline points="556,341.8 592.5,341.8 592.5,311.5 634,311.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,305.5 644,311.5 634,317.5" fill="#8F959E"/>
+<polyline points="860,190.5 938,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,184.5 948,190.5 938,196.5" fill="#8F959E"/>
+<polyline points="860,311.5 938,311.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,305.5 948,311.5 938,317.5" fill="#8F959E"/>
+<polyline points="448,257.2 448,295.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="442,295.2 448,305.2 454,295.2" fill="#8F959E"/>
+<rect x="40" y="188.2" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="216.2" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">容器应用进程</text>
+<text x="144" y="235.9" font-size="12" fill="#646A73" text-anchor="middle">网络与文件请求</text>
+<rect x="344" y="188.2" width="208" height="65" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="448" y="216.2" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Sentry 进程</text>
+<text x="448" y="235.9" font-size="12" fill="#646A73" text-anchor="middle">Go 实现 270+ 调用</text>
+<rect x="344" y="309.2" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="448" y="337.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Netstack 协议栈</text>
+<text x="448" y="356.9" font-size="12" fill="#646A73" text-anchor="middle">用户态 TCP/IP 报文收发</text>
+<rect x="648" y="158" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="752" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Gofer 代理进程</text>
+<text x="752" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">LISAFS 批量查找</text>
+<rect x="648" y="279" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="752" y="306.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">宿主 seccomp</text>
+<text x="752" y="326.7" font-size="12" fill="#646A73" text-anchor="middle">仅放行 68 个调用</text>
+<rect x="952" y="158" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">宿主 VFS 镜像</text>
+<text x="1056" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">冷打开单次 35 us</text>
+<rect x="952" y="279" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="306.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">veth 与 epoll</text>
+<text x="1056" y="326.7" font-size="12" fill="#646A73" text-anchor="middle">收发原始网络帧</text>
+<text x="291" y="211.8" font-size="12" fill="#646A73" text-anchor="middle">Systrap 劫持</text>
+<text x="456" y="280.2" font-size="12" fill="#646A73">socket 处理</text>
+<text x="617.8" y="181.5" font-size="12" fill="#646A73" text-anchor="middle">AF_UNIX</text>
+<text x="609.5" y="270.1" font-size="12" fill="#646A73">受限调用</text>
+<text x="899" y="181.5" font-size="12" fill="#646A73" text-anchor="middle">传回 fd</text>
+<text x="899" y="302.5" font-size="12" fill="#646A73" text-anchor="middle">受限透传</text>
+<text x="40" y="414.2" font-size="12" fill="#646A73" data-role="source">来源：Google gVisor Architecture Guide 与 LISAFS 设计文档</text>
+</svg>

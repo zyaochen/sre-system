@@ -1,0 +1,37 @@
+{
+  "type": "bars",
+  "title": "makedumpfile -d 31 剔除缓存与用户页，把 512 GiB 转储压至 6.4 GiB",
+  "subtitle": "512.0 GiB 生产节点在各级过滤掩码下的 vmcore 体积（按 1.6 GB/s NVMe 约 4.3 s 落盘）",
+  "source": "来源：makedumpfile(8) 掩码规范与 512.0 GiB 节点典型内存分布算例",
+  "unit": " GiB",
+  "rows": [
+    {
+      "label": "-d 0 全量物理页",
+      "value": 512.0,
+      "tone": "risk",
+      "note": "含全部缓存与用户页（约 343.6 s）"
+    },
+    {
+      "label": "-d 17 去零页与空闲",
+      "value": 448.0,
+      "tone": "base",
+      "note": "剔除 64.0 GiB 零页与伙伴空闲页"
+    },
+    {
+      "label": "-d 23 再去页缓存",
+      "value": 224.0,
+      "tone": "contrast",
+      "note": "再剔除 224.0 GiB Page Cache"
+    },
+    {
+      "label": "-d 31 仅留内核态",
+      "value": 6.4,
+      "tone": "main",
+      "note": "剔 208.0 GiB 用户页并 zstd 2.5x 压缩"
+    }
+  ],
+  "ref": {
+    "value": 20.0,
+    "label": "快速落盘红线 20.0 GiB"
+  }
+}

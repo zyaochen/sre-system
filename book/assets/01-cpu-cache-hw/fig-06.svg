@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">伪共享一致性惩罚使多核吞吐在 44 核见顶后随核数倒退</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">串行争用 σ=0.02、一致性系数 κ=0.0005 时，Amdahl 与通用扩展律 USL 对比</text>
+<text x="40" y="140" font-size="12" fill="#646A73">相对单核吞吐倍数（x）</text>
+<line x1="72.4" y1="452" x2="912" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="377" x2="912" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="381" font-size="12" fill="#646A73" text-anchor="end">10</text>
+<line x1="72.4" y1="302" x2="912" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="306" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="72.4" y1="227" x2="912" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="231" font-size="12" fill="#646A73" text-anchor="end">30</text>
+<line x1="72.4" y1="152" x2="912" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">1</text>
+<text x="192.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">8</text>
+<text x="312.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">16</text>
+<text x="432.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">32</text>
+<text x="552.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">44</text>
+<text x="672.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">64</text>
+<text x="792" y="474" font-size="12" fill="#646A73" text-anchor="middle">96</text>
+<text x="912" y="474" font-size="12" fill="#646A73" text-anchor="middle">128</text>
+<text x="492.2" y="498" font-size="12" fill="#646A73" text-anchor="middle">并发核心数 N</text>
+<polyline points="72.4,444.5 192.3,399.4 312.3,359.7 432.2,303.9 552.1,274.6 672.1,239.6 792,203.8 912,180.8" fill="none" stroke="#BBBFC4" stroke-width="2.5"/>
+<circle cx="72.4" cy="444.5" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="192.3" cy="399.4" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<text x="200.3" y="419.4" font-size="12" fill="#646A73" font-weight="bold">7.02x</text>
+<circle cx="312.3" cy="359.7" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<text x="320.3" y="379.7" font-size="12" fill="#646A73" font-weight="bold">12.31x</text>
+<circle cx="432.2" cy="303.9" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<text x="440.2" y="323.9" font-size="12" fill="#646A73" font-weight="bold">19.75x</text>
+<circle cx="552.1" cy="274.6" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<text x="552.1" y="296.6" font-size="12" fill="#646A73" font-weight="bold" text-anchor="middle">23.66x</text>
+<circle cx="672.1" cy="239.6" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<text x="672.1" y="261.6" font-size="12" fill="#646A73" font-weight="bold" text-anchor="middle">28.32x</text>
+<circle cx="792" cy="203.8" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<text x="792" y="191.8" font-size="12" fill="#646A73" font-weight="bold" text-anchor="middle">33.1x</text>
+<circle cx="912" cy="180.8" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,444.5 192.3,400.6 312.3,367.5 432.2,338.6 552.1,334.4 672.1,339.7 792,355.5 912,369.7" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="72.4" cy="444.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="192.3" cy="400.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="184.3" y="390.6" font-size="12" fill="#D83931" font-weight="bold" text-anchor="end">6.85x</text>
+<circle cx="312.3" cy="367.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="432.2" cy="338.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="432.2" y="360.6" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">15.12x</text>
+<circle cx="552.1" cy="334.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="552.1" y="322.4" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">15.68x</text>
+<circle cx="672.1" cy="339.7" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="672.1" y="327.7" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">14.97x</text>
+<circle cx="792" cy="355.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="792" y="343.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">12.87x</text>
+<circle cx="912" cy="369.7" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="924" y="181.8" font-size="13" fill="#646A73" font-weight="bold">Amdahl 仅计争用 (κ=0)</text>
+<text x="924" y="197.8" font-size="12" fill="#646A73">36.16x</text>
+<text x="924" y="370.7" font-size="13" fill="#D83931" font-weight="bold">USL 含伪共享开销 (κ=0.0005)</text>
+<text x="924" y="386.7" font-size="12" fill="#D83931">10.97x</text>
+<text x="552.1" y="356.4" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">拐点 N_max=44</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Gunther USL 模型与本文 tools/arith.py usl 算例</text>
+</svg>

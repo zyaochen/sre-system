@@ -1,0 +1,117 @@
+{
+  "type": "timeline",
+  "title": "16 线程并发仅 12.50 ms 烧光配额，整组被挂起 87.50 ms",
+  "subtitle": "limits.cpu=2（200 ms 配额 / 100 ms 周期）下，16 个工作线程的单周期运行与节流时序",
+  "source": "来源：tools/arith.py cfs 200 100 16 精确算例",
+  "axis": {
+    "min": 0,
+    "max": 100,
+    "ticks": [
+      0,
+      12.5,
+      25,
+      50,
+      75,
+      100
+    ],
+    "unit": "ms"
+  },
+  "lanes": [
+    {
+      "label": "线程 T1–T4",
+      "spans": [
+        {
+          "start": 0,
+          "end": 12.5,
+          "text": "烧 50 ms",
+          "tone": "good"
+        },
+        {
+          "start": 12.5,
+          "end": 100,
+          "text": "节流挂起 87.50 ms",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "label": "线程 T5–T8",
+      "spans": [
+        {
+          "start": 0,
+          "end": 12.5,
+          "text": "烧 50 ms",
+          "tone": "good"
+        },
+        {
+          "start": 12.5,
+          "end": 100,
+          "text": "挂起等待",
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "label": "线程 T9–T12",
+      "spans": [
+        {
+          "start": 0,
+          "end": 12.5,
+          "text": "烧 50 ms",
+          "tone": "good"
+        },
+        {
+          "start": 12.5,
+          "end": 100,
+          "text": "挂起等待",
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "label": "线程 T13–T16",
+      "spans": [
+        {
+          "start": 0,
+          "end": 12.5,
+          "text": "烧 50 ms",
+          "tone": "good"
+        },
+        {
+          "start": 12.5,
+          "end": 100,
+          "text": "挂起等待",
+          "dashed": true
+        }
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "at": 12.5,
+      "label": "200 ms 耗尽",
+      "tone": "risk"
+    },
+    {
+      "at": 100,
+      "label": "周期重置充池",
+      "tone": "main"
+    }
+  ],
+  "legend": [
+    {
+      "label": "16 核并发执行",
+      "tone": "good"
+    },
+    {
+      "label": "CFS 强制节流停顿",
+      "tone": "risk"
+    },
+    {
+      "label": "同组伴随冻结",
+      "tone": "base",
+      "style": "dashed"
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "type": "tree",
+  "title": "按满环丢包、直通隔离与轮询核饱和三路定界虚拟化 I/O 故障",
+  "subtitle": "线上遭遇虚机网络偶发丢包、块存储 D 状态挂死或 VFIO 直通失败时的十分钟排障决策树",
+  "source": "来源：本文第 6 章排障 Runbook 整理",
+  "root": {
+    "label": "虚拟化 I/O 异常",
+    "sub": "丢包 / D 状态卡死 / 直通报错",
+    "tone": "main",
+    "children": [
+      {
+        "label": "Virtio 环与中断",
+        "sub": "ethtool -S / -g",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "rx_no_buffer > 0",
+            "sub": "环深 256 扩至 1024"
+          },
+          {
+            "label": "单核软中断 100%",
+            "sub": "开 mq=on 扩多队列"
+          },
+          {
+            "label": "VM-Exit > 50k/s",
+            "sub": "查 ioeventfd 与 EVENT_IDX"
+          }
+        ]
+      },
+      {
+        "label": "vhost-user 数据面",
+        "sub": "virsh / perf / Socket",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "重启后 I/O 假死",
+            "sub": "补 reconnect=3 与 inflight"
+          },
+          {
+            "label": "PMD 核跨路访存",
+            "sub": "对齐大页与网卡 NUMA"
+          }
+        ]
+      },
+      {
+        "label": "VFIO 直通与 DPU",
+        "sub": "lspci -nnk / dmesg",
+        "tone": "good",
+        "children": [
+          {
+            "label": "Group 混绑报 EBUSY",
+            "sub": "全组绑 vfio-pci 或开 ACS"
+          },
+          {
+            "label": "DMA 映射报 ENOMEM",
+            "sub": "调高 memlock 硬限制"
+          },
+          {
+            "label": "DPU 吞吐不达标",
+            "sub": "查 LnkSta 保 Gen5 带宽"
+          }
+        ]
+      }
+    ]
+  }
+}

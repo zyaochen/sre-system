@@ -1,0 +1,64 @@
+{
+  "type": "table",
+  "title": "512 GiB 内存换用 2 MiB 大页可将末级页表压降 512 倍",
+  "subtitle": "基于 tools/arith.py pagetable 复算（单核 1536 项 TLB）；高亮列为通用服务推荐态",
+  "source": "来源：tools/arith.py pagetable 512 4/2048 1536 与 Linux Hugetlb 文档",
+  "columns": [
+    "对比维度",
+    "4 KiB 标准页",
+    "2 MiB THP (madvise)",
+    "2 MiB 静态 Hugetlbfs",
+    "1 GiB 静态 Hugetlbfs"
+  ],
+  "rows": [
+    [
+      "512 GiB 总页数",
+      "134,217,728",
+      "262,144",
+      "262,144",
+      "512"
+    ],
+    [
+      "末级页表开销",
+      {
+        "text": "1024.00 MiB",
+        "tone": "risk"
+      },
+      "2.00 MiB",
+      "2.00 MiB (可共享)",
+      "4.00 KiB"
+    ],
+    [
+      "1536 项 TLB 覆盖",
+      {
+        "text": "6.00 MiB",
+        "tone": "risk"
+      },
+      "3072.00 MiB",
+      "3072.00 MiB",
+      "512 GiB (全覆盖)"
+    ],
+    [
+      "页表遍历深度",
+      "4 级 (至 PTE)",
+      "3 级 (PMD 终止)",
+      "3 级 (PMD 终止)",
+      "2 级 (PUD 终止)"
+    ],
+    [
+      "在线规整毛刺",
+      "无 (order=0)",
+      "仅标记区按需承受",
+      "无 (预留锁死)",
+      "无 (启动期预留)"
+    ],
+    [
+      "回收与 Swap",
+      "支持 4 KiB 回收",
+      "拆回 4 KiB 后支持",
+      "永不换出 (锁死)",
+      "永不换出 (锁死)"
+    ]
+  ],
+  "highlight_col": 2
+}

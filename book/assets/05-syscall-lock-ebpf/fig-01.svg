@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 496.5" width="1200" height="496.5">
+<rect x="0" y="0" width="1200" height="496.5" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">vDSO 共享页旁路内核切换，时钟调用压至 20 ns 内</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从左到右对比常规系统调用陷入 Ring 0 与 clock_gettime 纯用户态旁路</text>
+<text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">用户态入口</text>
+<text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">边界分流</text>
+<text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">页表与退化</text>
+<text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">执行与返回</text>
+<polyline points="252,272.5 330,272.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,266.5 340,272.5 330,278.5" fill="#8F959E"/>
+<polyline points="252,357.5 330,357.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,351.5 340,357.5 330,363.5" fill="#8F959E"/>
+<polyline points="556,272.5 634,272.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,266.5 644,272.5 634,278.5" fill="#8F959E"/>
+<polyline points="860,272.5 901,272.5 901,315 938,315" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,309 948,315 938,321" fill="#8F959E"/>
+<polyline points="860,357.5 901,357.5 901,315 938,315" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,309 948,315 938,321" fill="#8F959E"/>
+<polyline points="485.4,321 485.4,214 1018.6,214 1018.6,353.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1012.6,353.5 1018.6,363.5 1024.6,353.5" fill="#8F959E"/>
+<polyline points="181.4,321 181.4,190 714.6,190 714.6,311" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="708.6,311 714.6,321 720.6,311" fill="#8F959E"/>
+<rect x="40" y="240" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="267.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">常规系统调用</text>
+<text x="144" y="287.7" font-size="12" fill="#646A73" text-anchor="middle">read / write / futex</text>
+<rect x="40" y="325" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="352.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">高频时钟读取</text>
+<text x="144" y="372.7" font-size="12" fill="#646A73" text-anchor="middle">clock_gettime</text>
+<rect x="344" y="240" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="448" y="267.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">syscall 指令</text>
+<text x="448" y="287.7" font-size="12" fill="#646A73" text-anchor="middle">Ring 3→0 · 60–100 ns</text>
+<rect x="344" y="325" width="208" height="65" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="node"/>
+<text x="448" y="352.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">vDSO 共享页</text>
+<text x="448" y="372.7" font-size="12" fill="#646A73" text-anchor="middle">直读 rdtsc · ＜ 20 ns</text>
+<rect x="648" y="240" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="752" y="267.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">KPTI 页表切换</text>
+<text x="752" y="287.7" font-size="12" fill="#646A73" text-anchor="middle">PCID 税 100–300 ns</text>
+<rect x="648" y="325" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="752" y="352.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">hpet 硬件退化</text>
+<text x="752" y="372.7" font-size="12" fill="#646A73" text-anchor="middle">回退系统调用 ＞ 1000 ns</text>
+<rect x="952" y="282.5" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="310.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">内核态处理</text>
+<text x="1056" y="330.2" font-size="12" fill="#646A73" text-anchor="middle">子系统执行 + sysret</text>
+<rect x="952" y="367.5" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="395.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">零切换返回</text>
+<text x="1056" y="415.2" font-size="12" fill="#646A73" text-anchor="middle">无栈切换 · 无 TLB 冲刷</text>
+<text x="291" y="348.5" font-size="12" fill="#646A73" text-anchor="middle">tsc 正常</text>
+<text x="448" y="181" font-size="12" fill="#646A73" text-anchor="middle">tsc 失效</text>
+<text x="40" y="472.5" font-size="12" fill="#646A73" data-role="source">来源：Linux x86_64 entry_64.S、KPTI 与 vDSO 机制整理</text>
+</svg>

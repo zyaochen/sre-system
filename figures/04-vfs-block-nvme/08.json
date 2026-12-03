@@ -1,0 +1,49 @@
+{
+  "type": "bars",
+  "title": "WAF 升至 2.5 会把 3.84 TB 盘磨穿寿命压到 0.64 年",
+  "subtitle": "固定主机日写入 12 TB/day，不同 WAF、额定 DWPD 与容量下的预期闪存磨穿年限（5 年质保基线）",
+  "unit": " 年",
+  "rows": [
+    {
+      "label": "7.68 TB 盘 (3.0 DWPD, WAF=1.25, 定期 fstrim)",
+      "value": 7.68,
+      "tone": "good",
+      "note": "等效 1.95 DWPD，充裕撑满 5 年服役期"
+    },
+    {
+      "label": "3.84 TB 盘 (3.0 DWPD, WAF=2.5, 写密集型盘)",
+      "value": 1.92,
+      "tone": "contrast",
+      "note": "NAND 日写 30.00 TB/day，等效 7.81 DWPD"
+    },
+    {
+      "label": "3.84 TB 盘 (1.0 DWPD, WAF=1.0, 纯顺序追加)",
+      "value": 1.60,
+      "tone": "main",
+      "note": "NAND 日写 12.00 TB/day，等效 3.12 DWPD"
+    },
+    {
+      "label": "3.84 TB 盘 (1.0 DWPD, WAF=1.25, 开启 fstrim)",
+      "value": 1.28,
+      "tone": "base",
+      "note": "NAND 日写 15.00 TB/day，等效 3.91 DWPD"
+    },
+    {
+      "label": "3.84 TB 盘 (1.0 DWPD, WAF=2.5, 未开 fstrim)",
+      "value": 0.64,
+      "tone": "risk",
+      "note": "不到 8 个月磨穿寿命，触发只读保护"
+    },
+    {
+      "label": "3.84 TB 盘 (1.0 DWPD, WAF=4.0, 小块双写放大)",
+      "value": 0.40,
+      "tone": "risk",
+      "note": "NAND 日写 48.00 TB/day，等效 12.50 DWPD"
+    }
+  ],
+  "ref": {
+    "value": 5.0,
+    "label": "5.0 年标准质保线"
+  },
+  "source": "来源：tools/arith.py waf 复算结果（主机日写 12 TB/day）"
+}

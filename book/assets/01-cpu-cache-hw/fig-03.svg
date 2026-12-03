@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 535" width="1200" height="535">
+<rect x="0" y="0" width="1200" height="535" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">TMAM 将流水线槽位拆为四棵子树，95% 繁忙下退休仅占 16%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">指针追逐型服务采样分布（5-wide 核心 IPC=0.80）；近七成槽位空转等内存</text>
+<rect x="140" y="252.2" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="240" y="277.1" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">总槽位 100%</text>
+<text x="240" y="296.9" font-size="12" fill="#646A73" text-anchor="middle">IPC = 0.80</text>
+<polyline points="340,281.8 420,281.8" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="420,157.5 420,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="420,157.5 500,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="128" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="600" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">Retiring 16%</text>
+<text x="600" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">有效指令退休</text>
+<polyline points="420,228.5 500,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="199" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="600" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">Bad Spec 4%</text>
+<text x="600" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">分支误判冲刷</text>
+<polyline points="420,299.5 500,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="270" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="600" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">Frontend 12%</text>
+<text x="600" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">L1i / iTLB 未命中</text>
+<polyline points="420,406 500,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="386" width="200" height="40" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="600" y="410.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">Backend 68%</text>
+<polyline points="700,406 780,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,370.5 780,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,370.5 860,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="341" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">Memory 56%</text>
+<text x="960" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">DRAM 42% · 缓存 14%</text>
+<polyline points="780,441.5 860,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="412" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">Core 12%</text>
+<text x="960" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">端口与除法器争用</text>
+<text x="40" y="511" font-size="12" fill="#646A73" data-role="source">来源：Yasin ISPASS 2014 (TMAM) 与本文第 1.3 节算例</text>
+</svg>

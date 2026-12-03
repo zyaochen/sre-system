@@ -1,0 +1,88 @@
+{
+  "type": "sequence",
+  "title": "ptrace 每次调用停启两次，高并发吞吐暴跌超 90%",
+  "subtitle": "上半段为 strace 同步拦截四次切换；下半段为 eBPF 内核态零停顿聚合",
+  "source": "来源：Brendan Gregg strace 实测与 Linux ptrace/BPF 机制",
+  "actors": [
+    {
+      "name": "业务线程",
+      "sub": "被观测进程"
+    },
+    {
+      "name": "Linux 内核",
+      "sub": "syscall / BPF",
+      "tone": "main"
+    },
+    {
+      "name": "strace 进程",
+      "sub": "ptrace 追踪器",
+      "tone": "risk"
+    },
+    {
+      "name": "BPF Map",
+      "sub": "per-CPU 哈希表",
+      "tone": "good"
+    }
+  ],
+  "messages": [
+    {
+      "from": "业务线程",
+      "to": "Linux 内核",
+      "text": "发起 syscall 陷入内核"
+    },
+    {
+      "from": "Linux 内核",
+      "to": "strace 进程",
+      "text": "入口 SIGTRAP 挂起业务"
+    },
+    {
+      "from": "strace 进程",
+      "to": "Linux 内核",
+      "text": "PTRACE_SYSCALL 读参放行",
+      "reply": true
+    },
+    {
+      "from": "Linux 内核",
+      "to": "strace 进程",
+      "text": "出口 SIGTRAP 再次挂起"
+    },
+    {
+      "from": "strace 进程",
+      "to": "Linux 内核",
+      "text": "PTRACE_SYSCALL 读返回值",
+      "reply": true
+    },
+    {
+      "from": "Linux 内核",
+      "to": "业务线程",
+      "text": "返回用户态（累计 4 次切换）",
+      "reply": true
+    },
+    {
+      "from": "业务线程",
+      "to": "Linux 内核",
+      "text": "发起 syscall 触发 fentry"
+    },
+    {
+      "from": "Linux 内核",
+      "to": "BPF Map",
+      "text": "JIT 原地累加（20–50 ns）"
+    },
+    {
+      "from": "Linux 内核",
+      "to": "业务线程",
+      "text": "零挂起直接返回用户态",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "反模式：strace (ptrace) 单次调用停启 2 次、上下文切换 4 次"
+    },
+    {
+      "at": 6,
+      "label": "生产推荐：eBPF 内核态原地聚合、零进程挂起"
+    }
+  ]
+}

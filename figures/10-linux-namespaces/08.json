@@ -1,0 +1,50 @@
+{
+  "type": "flow",
+  "title": "进程退出后外部句柄与挂载残留锁死引用计数，造成名字空间泄露",
+  "subtitle": "容器任务清空不等于 Namespace 销毁；4000 个残留 Netns 即可吃掉 9.77 GiB 内核内存并耗尽 Percpu",
+  "source": "来源：Linux net/core/net_namespace.c 引用计数机制与本文第 4.3 节算例",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "容器进程退出",
+      "lines": [
+        "PID 空间任务归零",
+        "cgroup 目录待回收"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "核查引用计数",
+      "lines": [
+        "检查 ns_common",
+        "发现 count > 0"
+      ],
+      "tone": "main"
+    },
+    {
+      "title": "隐式引用锁死",
+      "lines": [
+        "Agent 漏关 fd",
+        "CNI 残留挂载"
+      ],
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "Dying 空间驻留",
+      "lines": [
+        "单空间 2.5 MiB",
+        "4000 个漏 9.77 GiB"
+      ],
+      "tone": "risk"
+    },
+    {
+      "title": "宿主机级故障",
+      "lines": [
+        "Percpu 槽耗尽",
+        "新建报 ENOMEM"
+      ],
+      "tone": "risk"
+    }
+  ]
+}

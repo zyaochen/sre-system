@@ -1,0 +1,58 @@
+{
+  "type": "tree",
+  "title": "节点 Ping 与 SSH 双断时靠带外串口三步分流根因",
+  "subtitle": "切忌盲目 ipmitool power reset 毁灭现场；先连 SOL 读最后 50 行再处置",
+  "source": "来源：本文第 6 章排障 Runbook 整理",
+  "root": {
+    "label": "节点 Ping/SSH 双断",
+    "sub": "先连 ipmitool sol activate",
+    "tone": "main",
+    "children": [
+      {
+        "label": "停在 UEFI / GRUB2",
+        "sub": "串口卡在固件或引导菜单",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "Secure Boot 拒载",
+            "sub": "核验 mokutil 与 UKI 签名"
+          },
+          {
+            "label": "根盘 UUID 丢失",
+            "sub": "查 RAID 卡与 initramfs"
+          }
+        ]
+      },
+      {
+        "label": "跌入 emergency.target",
+        "sub": "打印 Give root password",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "fstab 坏盘阻塞 90 s",
+            "sub": "补写 nofail 并重载单元"
+          },
+          {
+            "label": "文件系统元数据损坏",
+            "sub": "卸载执行 xfs_repair"
+          }
+        ]
+      },
+      {
+        "label": "Kernel Panic 或全死寂",
+        "sub": "内核崩溃或全核关中断",
+        "tone": "good",
+        "children": [
+          {
+            "label": "正在写 kdump 转储",
+            "sub": "等 4.3 s 落盘严禁断电"
+          },
+          {
+            "label": "无输出硬锁死",
+            "sub": "发 chassis power diag 抓栈"
+          }
+        ]
+      }
+    ]
+  }
+}

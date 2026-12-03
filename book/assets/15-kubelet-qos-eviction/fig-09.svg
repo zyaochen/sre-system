@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">1.8 s GC 停顿叠 1 s 探针超时，93 s 内酿成 Exit 137 雪崩</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">第 5.3 节公开故障复盘：探针过于敏感叠加 30 s 停机阻塞，在零 OOM 下制造全集群重启风暴</text>
+<rect x="40" y="145.8" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="62" y="157.8" font-size="13" fill="#646A73">基线平稳服务</text>
+<rect x="176.7" y="145.8" width="14" height="14" rx="3" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5"/>
+<text x="198.7" y="157.8" font-size="13" fill="#646A73">GC 抖动与探针连续超时</text>
+<rect x="376.3" y="145.8" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="398.3" y="157.8" font-size="13" fill="#646A73">宽限期阻塞与强杀雪崩</text>
+<rect x="568.1" y="145.8" width="14" height="14" rx="3" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="590.1" y="157.8" font-size="13" fill="#646A73">容器重建冷启动窗口</text>
+<line x1="299.5" y1="202.8" x2="299.5" y2="294.8" stroke="#FF8800" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="299.5" y="196.8" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">发 SIGTERM</text>
+<line x1="607.9" y1="202.8" x2="607.9" y2="294.8" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="607.9" y="196.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">补 SIGKILL 报 137</text>
+<text x="131.3" y="230.8" font-size="14" fill="#1F2329" text-anchor="end">实例 Pod-A</text>
+<rect x="146.3" y="208.8" width="152.2" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="222.4" y="230.3" font-size="13" fill="#D46B08" text-anchor="middle">3 次探针超时</text>
+<rect x="300.5" y="208.8" width="306.4" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="453.7" y="230.3" font-size="13" fill="#D83931" text-anchor="middle">收 SIGTERM 排空阻塞 30 s</text>
+<rect x="608.9" y="208.8" width="491.4" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="854.6" y="230.3" font-size="13" fill="#646A73" text-anchor="middle">被 SIGKILL (137) 后冷启动恢复</text>
+<text x="131.3" y="274.8" font-size="14" fill="#1F2329" text-anchor="end">存活副本池</text>
+<rect x="146.3" y="252.8" width="152.2" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="222.4" y="274.3" font-size="13" fill="#2EA121" text-anchor="middle">正常承接基线流量</text>
+<rect x="300.5" y="252.8" width="460.6" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="530.8" y="274.3" font-size="13" fill="#D46B08" text-anchor="middle">承接摘流负载，并发飙升触发 GC</text>
+<rect x="763.1" y="252.8" width="337.2" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="span"/>
+<text x="931.7" y="274.3" font-size="13" fill="#D83931" text-anchor="middle">连环探针失败进入 Exit 137 雪崩</text>
+<polyline points="145.3,304.8 1119.3,304.8" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1119.3,298.8 1129.3,304.8 1119.3,310.8" fill="#8F959E"/>
+<line x1="145.3" y1="300.8" x2="145.3" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="145.3" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="299.5" y1="300.8" x2="299.5" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="299.5" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">15</text>
+<line x1="607.9" y1="300.8" x2="607.9" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="607.9" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">45</text>
+<line x1="762.1" y1="300.8" x2="762.1" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="762.1" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">60</text>
+<line x1="1101.3" y1="300.8" x2="1101.3" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1101.3" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">93</text>
+<text x="1137.3" y="309.3" font-size="12" fill="#646A73">s</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：第 5.3 节网关集群 livenessProbe 级联重启复盘时序</text>
+</svg>

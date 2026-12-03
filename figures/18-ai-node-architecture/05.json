@@ -1,0 +1,97 @@
+{
+  "type": "compare",
+  "title": "锁页内存跑满 55–63.015 GB/s，可分页拷贝卡在 12–18 GB/s",
+  "subtitle": "Host-to-Device 三种内存传输机制的 CPU 开销、DMA 路径与 PCIe Gen5 x16 有效带宽",
+  "source": "来源：CUDA C++ Best Practices Guide 与 Grace Hopper 架构白皮书",
+  "cards": [
+    {
+      "title": "Pageable 可分页内存",
+      "subtitle": "普通 malloc / Tensor",
+      "id": "①",
+      "icon": "✗",
+      "verdict": "带宽受限",
+      "rows": [
+        [
+          "DMA 前置动作",
+          {
+            "v": "CPU 拷入驱动跳板缓冲",
+            "tone": "risk"
+          }
+        ],
+        [
+          "H2D 实测吞吐",
+          {
+            "v": "12–18 GB/s",
+            "tone": "risk"
+          }
+        ],
+        [
+          "cudaMemcpyAsync",
+          "退化为同步阻塞 CPU"
+        ],
+        [
+          "宿主机回收风险",
+          "可 Swap / 零锁页占用"
+        ]
+      ]
+    },
+    {
+      "title": "Pinned 锁页内存",
+      "subtitle": "cudaHostAlloc / pin_memory",
+      "id": "②",
+      "icon": "✓",
+      "primary": true,
+      "tone": "good",
+      "verdict": "PCIe 节点标配",
+      "rows": [
+        [
+          "DMA 前置动作",
+          {
+            "v": "Copy Engine 直读物理页",
+            "tone": "good"
+          }
+        ],
+        [
+          "H2D 实测吞吐",
+          {
+            "v": "55–63.015 GB/s",
+            "tone": "good"
+          }
+        ],
+        [
+          "cudaMemcpyAsync",
+          "真正异步与计算重叠"
+        ],
+        [
+          "宿主机回收风险",
+          "不可回收 · 警惕 OOM"
+        ]
+      ]
+    },
+    {
+      "title": "NVLink-C2C 统一寻址",
+      "subtitle": "GH200 / GB200 系统页表",
+      "id": "③",
+      "icon": "✓",
+      "verdict": "超节点硬件原生",
+      "rows": [
+        [
+          "DMA 前置动作",
+          "硬件缓存一致性直访"
+        ],
+        [
+          "H2D 实测吞吐",
+          "400–430 GB/s (单向 450)"
+        ],
+        [
+          "cudaMemcpyAsync",
+          "SM 核函数零拷贝加载"
+        ],
+        [
+          "宿主机回收风险",
+          "LPDDR5X 参与内核回收"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "type": "bars",
+  "title": "纯在线集群声明 75% 却仅跑 18%，混部将实跑拉升至 55%",
+  "subtitle": "单集群平均 CPU 与内存水位对比（%）；蓝色为开启微架构隔离后的混部稳态",
+  "source": "来源：Tirmazi et al. EuroSys 2020 (Borg) 与 CNCF 混部公开基准整理",
+  "unit": "%",
+  "series": [
+    {
+      "name": "声明配额 (Requests)",
+      "tone": "base"
+    },
+    {
+      "name": "纯在线实跑均值",
+      "tone": "contrast"
+    },
+    {
+      "name": "在离线混部稳态",
+      "tone": "main"
+    }
+  ],
+  "rows": [
+    {
+      "label": "CPU 水位",
+      "values": [75, 18, 55]
+    },
+    {
+      "label": "内存水位",
+      "values": [80, 40, 65]
+    }
+  ]
+}

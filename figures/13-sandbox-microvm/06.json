@@ -1,0 +1,107 @@
+{
+  "type": "graph",
+  "title": "Kata 借 virtio-fs DAX 直映宿主页缓存，消除 820 MiB 双份缓存",
+  "subtitle": "DAX 窗口通过 EPT 二阶段页表直连宿主物理页；漏开 DAX 会令客户机缓存退化为宿主不可回收匿名页",
+  "source": "来源：Kata Containers 3.x virtio-fs DAX 架构规范与本文第 5.3 节复盘",
+  "stages": [
+    {
+      "name": "客户机容器层",
+      "nodes": [
+        {
+          "id": "pod",
+          "title": "业务容器进程",
+          "sub": "RSS 1,150 MiB",
+          "tone": "main"
+        },
+        {
+          "id": "badcache",
+          "title": "Guest 页缓存",
+          "sub": "漏开 DAX 多占 820 MiB",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "微虚机地址映射",
+      "nodes": [
+        {
+          "id": "dax",
+          "title": "DAX 映射窗口",
+          "sub": "2 MiB 切片直连 EPT",
+          "tone": "good",
+          "emph": true
+        },
+        {
+          "id": "vring",
+          "title": "virtio-fs 队列",
+          "sub": "vhost-user 元数据请求",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "宿主机沙箱守护",
+      "nodes": [
+        {
+          "id": "virtiofsd",
+          "title": "virtiofsd 进程",
+          "sub": "Rust 守护 mmap 映射",
+          "tone": "main"
+        },
+        {
+          "id": "vmm",
+          "title": "VMM 与父 cgroup",
+          "sub": "EPT 映射 · Overhead 256 MiB",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "宿主机存储层",
+      "nodes": [
+        {
+          "id": "hostcache",
+          "title": "宿主 Page Cache",
+          "sub": "单份 820 MiB 跨虚机共享",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "pod",
+      "to": "dax",
+      "label": "原地读写"
+    },
+    {
+      "from": "pod",
+      "to": "badcache",
+      "label": "无 DAX 拷贝",
+      "dashed": true
+    },
+    {
+      "from": "badcache",
+      "to": "vring",
+      "label": "FUSE 读块",
+      "dashed": true
+    },
+    {
+      "from": "dax",
+      "to": "virtiofsd",
+      "label": "建映射"
+    },
+    {
+      "from": "vring",
+      "to": "virtiofsd"
+    },
+    {
+      "from": "virtiofsd",
+      "to": "hostcache"
+    },
+    {
+      "from": "vmm",
+      "to": "hostcache"
+    }
+  ]
+}

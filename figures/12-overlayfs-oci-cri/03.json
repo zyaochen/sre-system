@@ -1,0 +1,81 @@
+{
+  "type": "sequence",
+  "title": "修改 lowerdir 内 2 GiB 文件的 1 字节，open 系统调用同步阻塞整文件拷贝",
+  "subtitle": "OverlayFS 在 open(O_WRONLY) 阶段同步执行 Copy-up；高吞吐写入必须挂载 Volume 绕过联合挂载层",
+  "source": "来源：Linux fs/overlayfs/copy_up.c 源码路径分析",
+  "actors": [
+    {
+      "name": "容器进程",
+      "sub": "业务写请求"
+    },
+    {
+      "name": "OverlayFS 层",
+      "sub": "ovl_open 拦截",
+      "tone": "main"
+    },
+    {
+      "name": "lowerdir 层",
+      "sub": "只读镜像快照"
+    },
+    {
+      "name": "upperdir/workdir",
+      "sub": "容器可写目录",
+      "tone": "risk"
+    }
+  ],
+  "messages": [
+    {
+      "from": "容器进程",
+      "to": "OverlayFS 层",
+      "text": "open(O_WRONLY) 拟改 1 B"
+    },
+    {
+      "from": "OverlayFS 层",
+      "to": "lowerdir 层",
+      "text": "命中只读大文件 (2 GiB)"
+    },
+    {
+      "from": "OverlayFS 层",
+      "to": "upperdir/workdir",
+      "text": "在 workdir 创建临时空文件"
+    },
+    {
+      "from": "lowerdir 层",
+      "to": "upperdir/workdir",
+      "text": "内核态同步拷贝整整 2 GiB"
+    },
+    {
+      "from": "upperdir/workdir",
+      "to": "OverlayFS 层",
+      "text": "刷盘后原子 rename 至 upperdir",
+      "reply": true
+    },
+    {
+      "from": "OverlayFS 层",
+      "to": "容器进程",
+      "text": "阻塞数秒才返回 fd 再写 1 B",
+      "reply": true
+    },
+    {
+      "from": "容器进程",
+      "to": "OverlayFS 层",
+      "text": "Volume 路径直通宿主 XFS/ext4"
+    },
+    {
+      "from": "OverlayFS 层",
+      "to": "容器进程",
+      "text": "4 KiB 页缓存直写微秒级返回",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "陷阱路径：在联合挂载层直接写大文件触发整文件 Copy-up 阻塞"
+    },
+    {
+      "at": 6,
+      "label": "规避路径：数据库与高频日志挂载 Volume 绕开 OverlayFS"
+    }
+  ]
+}

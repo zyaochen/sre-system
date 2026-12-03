@@ -1,0 +1,47 @@
+{
+  "type": "bars",
+  "title": "512 GiB 节点上申请 4 GiB 的核心服务，OOM 分值高达 992",
+  "subtitle": "物理机可用 MemTotal 500 GiB 下各规格 Pod 的 oom_score_adj（越接近 1000 越先被内核杀死）",
+  "source": "来源：Kubernetes GetContainerOOMScoreAdjust 公式实算（Guaranteed 固定为 -997）",
+  "unit": " 分",
+  "rows": [
+    {
+      "label": "BestEffort（未设 requests，0 MiB）",
+      "value": 1000,
+      "tone": "risk",
+      "note": "整机缺页第一顺位"
+    },
+    {
+      "label": "边缘批处理 Burstable（512 MiB）",
+      "value": 999,
+      "tone": "contrast",
+      "note": "仅比 BestEffort 低 1 分"
+    },
+    {
+      "label": "核心微服务 Burstable（4 GiB）",
+      "value": 992,
+      "tone": "risk",
+      "note": "与 512 MiB 批处理几乎同级脆弱"
+    },
+    {
+      "label": "在线中间件 Burstable（32 GiB）",
+      "value": 936,
+      "tone": "base"
+    },
+    {
+      "label": "分布式缓存 Burstable（128 GiB）",
+      "value": 744,
+      "tone": "base"
+    },
+    {
+      "label": "半机大实例 Burstable（250 GiB）",
+      "value": 500,
+      "tone": "main",
+      "note": "占半台机器才降到 500"
+    }
+  ],
+  "callout": {
+    "text": "大内存节点分母高达 500 GiB，4 GiB 仅占 0.8%，Burstable 公式给出的免死保护微乎其微；核心在线服务必须配齐 requests=limits 升入 Guaranteed (-997)",
+    "tone": "risk"
+  }
+}

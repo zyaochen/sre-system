@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 554" width="1200" height="554">
+<rect x="0" y="0" width="1200" height="554" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">fstab 漏写 nofail 会阻塞 90 s 并把节点打入救援失联</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比正常 12 s 并行进 multi-user 与坏数据盘 90 s 超时跌入 emergency</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">正常收敛</text>
+<rect x="149.1" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="171.1" y="141" font-size="13" fill="#646A73">超时失联</text>
+<rect x="258.2" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="280.2" y="141" font-size="13" fill="#646A73">nofail 护栏</text>
+<line x1="324.2" y1="186" x2="324.2" y2="454" stroke="#34C724" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="324.2" y="180" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">正常 12 s 就绪</text>
+<line x1="974.4" y1="186" x2="974.4" y2="454" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="974.4" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">94 s 进救援</text>
+<text x="215" y="214" font-size="14" fill="#1F2329" text-anchor="end">vmlinuz + switch_root</text>
+<rect x="230" y="192" width="29.7" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="244.9" y="213.5" font-size="12" fill="#646A73" text-anchor="middle">4 s</text>
+<text x="215" y="258" font-size="14" fill="#1F2329" text-anchor="end">local-fs.target (正常)</text>
+<rect x="261.7" y="236" width="13.9" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="282.6" y="257.5" font-size="12" fill="#646A73">2 s</text>
+<text x="215" y="302" font-size="14" fill="#1F2329" text-anchor="end">sshd.service (正常)</text>
+<rect x="277.6" y="280" width="45.6" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="300.4" y="301.5" font-size="13" fill="#2EA121" text-anchor="middle">6 s</text>
+<text x="215" y="346" font-size="14" fill="#1F2329" text-anchor="end">坏数据盘 (无 nofail)</text>
+<rect x="261.7" y="324" width="711.7" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="617.6" y="345.5" font-size="13" fill="#D83931" text-anchor="middle">dev-nvme1n1.device 阻塞 90 s</text>
+<text x="215" y="390" font-size="14" fill="#1F2329" text-anchor="end">emergency.target</text>
+<rect x="975.4" y="368" width="124.9" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="span"/>
+<text x="1037.8" y="389.5" font-size="13" fill="#D83931" text-anchor="middle">SSH 失联</text>
+<text x="215" y="434" font-size="14" fill="#1F2329" text-anchor="end">补加 nofail 护栏</text>
+<rect x="261.7" y="412" width="61.4" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="292.4" y="433.5" font-size="13" fill="#245BDB" text-anchor="middle">8 s</text>
+<polyline points="229,464 1119.3,464" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1119.3,458 1129.3,464 1119.3,470" fill="#8F959E"/>
+<line x1="229" y1="460" x2="229" y2="464" stroke="#8F959E" stroke-width="1.5"/>
+<text x="229" y="484" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="324.2" y1="460" x2="324.2" y2="464" stroke="#8F959E" stroke-width="1.5"/>
+<text x="324.2" y="484" font-size="12" fill="#646A73" text-anchor="middle">12</text>
+<line x1="466.9" y1="460" x2="466.9" y2="464" stroke="#8F959E" stroke-width="1.5"/>
+<text x="466.9" y="484" font-size="12" fill="#646A73" text-anchor="middle">30</text>
+<line x1="704.8" y1="460" x2="704.8" y2="464" stroke="#8F959E" stroke-width="1.5"/>
+<text x="704.8" y="484" font-size="12" fill="#646A73" text-anchor="middle">60</text>
+<line x1="974.4" y1="460" x2="974.4" y2="464" stroke="#8F959E" stroke-width="1.5"/>
+<text x="974.4" y="484" font-size="12" fill="#646A73" text-anchor="middle">94</text>
+<line x1="1101.3" y1="460" x2="1101.3" y2="464" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1101.3" y="484" font-size="12" fill="#646A73" text-anchor="middle">110</text>
+<text x="1137.3" y="468.5" font-size="12" fill="#646A73">s</text>
+<text x="40" y="530" font-size="12" fill="#646A73" data-role="source">来源：systemd.mount(5) DefaultTimeoutStartSec=90s 与启动关键链实测</text>
+</svg>

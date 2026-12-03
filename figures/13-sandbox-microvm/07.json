@@ -1,0 +1,41 @@
+{
+  "type": "bars",
+  "title": "1,000 个并发沙箱下，快照共享内存把整机占用压在 128.98 GiB",
+  "subtitle": "单实例 128 MiB 工作集加 64 MiB 公共库；红色虚线为 256 GiB 宿主机物理内存硬上限",
+  "source": "来源：本文第 4.2 节节点容量复算算例（1,000 并发沙箱）",
+  "unit": " GiB",
+  "rows": [
+    {
+      "label": "runc + seccomp（共享宿主页缓存）",
+      "value": 128.97,
+      "tone": "base"
+    },
+    {
+      "label": "Firecracker 快照（MAP_PRIVATE CoW）",
+      "value": 128.98,
+      "tone": "good",
+      "note": "强隔离同密度"
+    },
+    {
+      "label": "gVisor Systrap（Sentry + Gofer 24 MiB）",
+      "value": 148.5,
+      "tone": "main"
+    },
+    {
+      "label": "Kata 3.x 开 DAX（底噪 140 MiB）",
+      "value": 261.78,
+      "tone": "contrast",
+      "note": "超 256 GiB 上限"
+    },
+    {
+      "label": "Kata 3.x 漏开 DAX（双计 64 MiB 缓存）",
+      "value": 324.28,
+      "tone": "risk",
+      "note": "触发整机 OOM"
+    }
+  ],
+  "ref": {
+    "value": 256,
+    "label": "节点内存上限 256 GiB"
+  }
+}

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 698" width="1200" height="698">
+<rect x="0" y="0" width="1200" height="698" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">KV Cache 三级卸载按带宽与容量跨三个数量级分层缓存</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">长上下文推理前缀复用从 GPU HBM3e 溢出至主机锁页内存、本地 NVMe GDS 与远端池</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#F54A45"/>
+<text x="60" y="155.9" font-size="14" fill="#D83931" font-weight="bold">延迟红线：</text>
+<text x="148" y="155.9" font-size="14" fill="#1F2329">当块粒度过碎（＜ 16 KiB）或落入缓冲 I/O 队列，NVMe 尾延迟超过重算 Prefill 耗时即发生负优化</text>
+<rect x="40" y="198" width="1120" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="238.8" font-size="18" fill="#2EA121" font-weight="bold">L1 显存池</text>
+<text x="60" y="260.2" font-size="12" fill="#646A73">＜ 1 μs</text>
+<rect x="210.5" y="214" width="460.7" height="56" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="layer-chip"/>
+<text x="440.9" y="237" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">GPU HBM3e</text>
+<text x="440.9" y="257" font-size="12" fill="#646A73" text-anchor="middle">单卡 80–141 GiB，带宽 3.35–4.8 TB/s</text>
+<rect x="683.3" y="214" width="460.7" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="913.6" y="237" font-size="14" fill="#1F2329" text-anchor="middle">PagedAttention</text>
+<text x="913.6" y="257" font-size="12" fill="#646A73" text-anchor="middle">按 16 Token 块管理活跃上下文</text>
+<polyline points="600,289 600,301" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,301 600,311 606,301" fill="#8F959E"/>
+<rect x="40" y="314" width="1120" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="354.8" font-size="18" fill="#245BDB" font-weight="bold">L2 主机内存</text>
+<text x="60" y="376.2" font-size="12" fill="#646A73">10–50 μs</text>
+<rect x="210.5" y="330" width="460.7" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="440.9" y="353" font-size="14" fill="#1F2329" text-anchor="middle">Host Pinned DRAM</text>
+<text x="440.9" y="373" font-size="12" fill="#646A73" text-anchor="middle">单机 1–2 TiB，PCIe Gen5 x16 双向 126.031 GB/s</text>
+<rect x="683.3" y="330" width="460.7" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="913.6" y="353" font-size="14" fill="#1F2329" text-anchor="middle">零拷贝异步换入</text>
+<text x="913.6" y="373" font-size="12" fill="#646A73" text-anchor="middle">cudaMemcpyAsync 隐藏层级搬移延迟</text>
+<polyline points="600,405 600,417" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,417 600,427 606,417" fill="#8F959E"/>
+<rect x="40" y="430" width="1120" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="470.8" font-size="18" fill="#D46B08" font-weight="bold">L3 本地闪存</text>
+<text x="60" y="492.2" font-size="12" fill="#646A73">0.2–2 ms</text>
+<rect x="210.5" y="446" width="460.7" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="440.9" y="469" font-size="14" fill="#1F2329" text-anchor="middle">8×NVMe RAID0</text>
+<text x="440.9" y="489" font-size="12" fill="#646A73" text-anchor="middle">单机 30–60 TB，聚合读带宽 56.0 GB/s</text>
+<rect x="683.3" y="446" width="460.7" height="56" rx="8" fill="#FFF1E0" stroke="#FF8800" stroke-width="2" data-role="layer-chip"/>
+<text x="913.6" y="469" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">cuFile GDS 直通</text>
+<text x="913.6" y="489" font-size="12" fill="#646A73" text-anchor="middle">绕过 Page Cache 免除主机内存污染</text>
+<polyline points="600,521 600,533" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,533 600,543 606,533" fill="#8F959E"/>
+<rect x="40" y="546" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="586.8" font-size="18" fill="#646A73" font-weight="bold">L4 远端池</text>
+<text x="60" y="608.2" font-size="12" fill="#646A73">1–5 ms</text>
+<rect x="210.5" y="562" width="460.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="440.9" y="585" font-size="14" fill="#1F2329" text-anchor="middle">跨机 RDMA KV 池</text>
+<text x="440.9" y="605" font-size="12" fill="#646A73" text-anchor="middle">Mooncake / 3FS 聚合多机空闲 DRAM 与 SSD</text>
+<rect x="683.3" y="562" width="460.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="913.6" y="585" font-size="14" fill="#1F2329" text-anchor="middle">适用冷前缀命中</text>
+<text x="913.6" y="605" font-size="12" fill="#646A73" text-anchor="middle">重算代价高于毫秒级拉取时启用</text>
+<text x="40" y="674" font-size="12" fill="#646A73" data-role="source">来源：Qin et al. Mooncake (FAST 2025) 与 PCIe Gen5 / NVMe 实测指标</text>
+</svg>

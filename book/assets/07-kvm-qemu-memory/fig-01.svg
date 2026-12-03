@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 564" width="1200" height="564">
+<rect x="0" y="0" width="1200" height="564" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">KVM 把 vCPU 还原为普通线程，靠硬件双模式免除二进制翻译</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下穿透客户机非根模式、QEMU 用户态、KVM 内核模块与宿主机硬件双模式</text>
+<rect x="40" y="128" width="949" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#646A73" font-weight="bold">客户机非根态</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">VMX Non-Root</text>
+<rect x="235" y="144" width="238" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="354" y="177" font-size="14" fill="#1F2329" text-anchor="middle">Guest Ring 3 应用</text>
+<rect x="485" y="144" width="238" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="604" y="177" font-size="14" fill="#1F2329" text-anchor="middle">Guest Ring 0 内核</text>
+<rect x="735" y="144" width="238" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="854" y="167" font-size="14" fill="#1F2329" text-anchor="middle">敏感指令触发陷入</text>
+<text x="854" y="187" font-size="12" fill="#646A73" text-anchor="middle">CPUID / MSR / HLT</text>
+<rect x="40" y="228" width="949" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="268.8" font-size="18" fill="#646A73" font-weight="bold">QEMU 用户态</text>
+<text x="60" y="290.2" font-size="12" fill="#646A73">宿主机 Ring 3</text>
+<rect x="235" y="244" width="238" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="354" y="267" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">vCPU pthread 线程</text>
+<text x="354" y="287" font-size="12" fill="#646A73" text-anchor="middle">ioctl(KVM_RUN)</text>
+<rect x="485" y="244" width="238" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="604" y="277" font-size="14" fill="#1F2329" text-anchor="middle">慢速设备寄存器模拟</text>
+<rect x="735" y="244" width="238" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="854" y="277" font-size="14" fill="#1F2329" text-anchor="middle">热迁移脏页位图同步</text>
+<rect x="40" y="328" width="949" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="360.8" font-size="18" fill="#646A73" font-weight="bold">KVM 内核模块</text>
+<text x="60" y="382.2" font-size="12" fill="#646A73">VMX Root Ring 0</text>
+<rect x="235" y="344" width="238" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="354" y="369" font-size="14" fill="#1F2329" text-anchor="middle">kvm.ko / kvm-intel.ko</text>
+<rect x="485" y="344" width="238" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="604" y="369" font-size="14" fill="#1F2329" text-anchor="middle">轻量 VM-Exit 快路径</text>
+<rect x="735" y="344" width="238" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="854" y="369" font-size="14" fill="#1F2329" text-anchor="middle">EPT 页表与虚拟中断</text>
+<rect x="40" y="412" width="949" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="452.8" font-size="18" fill="#646A73" font-weight="bold">宿主机底盘</text>
+<text x="60" y="474.2" font-size="12" fill="#646A73">CFS / VT-x / EPT</text>
+<rect x="235" y="428" width="238" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="354" y="451" font-size="14" fill="#1F2329" text-anchor="middle">宿主机调度抢占</text>
+<text x="354" y="471" font-size="12" fill="#646A73" text-anchor="middle">制造客户机 %st</text>
+<rect x="485" y="428" width="238" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="604" y="461" font-size="14" fill="#1F2329" text-anchor="middle">VMCS 4 KiB 状态区</text>
+<rect x="735" y="428" width="238" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="854" y="461" font-size="14" fill="#1F2329" text-anchor="middle">cgroups / NUMA 约束</text>
+<rect x="1001" y="128" width="159" height="372" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1080.5" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">观测探针</text>
+<rect x="1017" y="184" width="127" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1080.5" y="211" font-size="14" fill="#1F2329" text-anchor="middle">perf kvm stat</text>
+<rect x="1017" y="238" width="127" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1080.5" y="265" font-size="14" fill="#1F2329" text-anchor="middle">mpstat %steal</text>
+<rect x="1017" y="292" width="127" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1080.5" y="319" font-size="14" fill="#1F2329" text-anchor="middle">virsh vcpuinfo</text>
+<rect x="1017" y="346" width="127" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1080.5" y="373" font-size="14" fill="#1F2329" text-anchor="middle">kvm_stat</text>
+<text x="40" y="540" font-size="12" fill="#646A73" data-role="source">来源：Kivity et al. OLS 2007 与 Linux 6.6 virt/kvm 架构</text>
+</svg>

@@ -1,0 +1,46 @@
+{
+  "type": "flow",
+  "title": "APICv 硬件直投消除收包中断与 EOI 两道 VM-Exit",
+  "subtitle": "物理网卡 MSI-X 中断经 Posted-Interrupt Descriptor 直注运行态 vCPU",
+  "source": "来源：Intel SDM Vol. 3C Chap. 29 APIC Virtualization",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "NIC 发起 MSI-X",
+      "lines": [
+        "DMA 写入收包内存",
+        "IOMMU 中断重映射"
+      ],
+      "metric": "PCIe 写",
+      "tone": "base"
+    },
+    {
+      "title": "置位 PID 位图",
+      "lines": [
+        "原子更新 64 B PID",
+        "写入 PIR 请求位"
+      ],
+      "metric": "无陷入",
+      "tone": "main"
+    },
+    {
+      "title": "核间通知向量",
+      "lines": [
+        "向目标物理核发 IPI",
+        "vCPU 保持 Non-Root"
+      ],
+      "metric": "0 次 Exit",
+      "tone": "good",
+      "emph": true
+    },
+    {
+      "title": "硬件虚拟 EOI",
+      "lines": [
+        "Guest 写虚拟 APIC 页",
+        "CPU 自动清 ISR 位"
+      ],
+      "metric": "0 次 Exit",
+      "tone": "good"
+    }
+  ]
+}

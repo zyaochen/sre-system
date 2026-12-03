@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 729" width="1200" height="729">
+<rect x="0" y="0" width="1200" height="729" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">轻重两类 VM-Exit 耗时差十倍，退回用户态 QEMU 最昂贵</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比 KVM 内核态快路径（0.5–1.5 μs）与退回 QEMU 用户态慢路径（5–20 μs）</text>
+<line x1="180" y1="186" x2="180" y2="665" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">客户机 vCPU</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">VMX Non-Root</text>
+<line x1="460" y1="186" x2="460" y2="665" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">CPU 硬件 VMX</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">VMCS 切换</text>
+<line x1="740" y1="186" x2="740" y2="665" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">KVM 内核态</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">VMX Root Ring 0</text>
+<line x1="1020" y1="186" x2="1020" y2="665" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">QEMU 用户态</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">设备模拟线程</text>
+<rect x="40" y="204" width="344.1" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="212" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">路径 A：Lightweight VM-Exit（内核闭环 0.5–1.5 μs）</text>
+<line x1="392.1" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">执行 CPUID / 写 MSR / 触发 EPT 缺页</text>
+<polyline points="180,263 448,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,257 458,263 448,269" fill="#8F959E"/>
+<text x="470" y="295.6" font-size="13" fill="#1F2329">保存现场至 VMCS，陷入 Root 态</text>
+<polyline points="460,304 728,304" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,298 738,304 728,310" fill="#8F959E"/>
+<text x="750" y="336.6" font-size="13" fill="#1F2329">内核态原地仿真或补填 EPT 页表</text>
+<polyline points="740,345 766,345 766,363 754,363" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="754,357 744,363 754,369" fill="#8F959E"/>
+<text x="730" y="403.6" font-size="13" fill="#1F2329" text-anchor="end">VMRESUME 返回（全程 0.5–1.5 μs）</text>
+<polyline points="740,412 192,412" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,406 182,412 192,418" fill="#8F959E"/>
+<rect x="40" y="428" width="344.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="212.4" y="444.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">路径 B：Heavyweight VM-Exit（往返用户态 5–20 μs）</text>
+<line x1="392.8" y1="440" x2="1160" y2="440" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="478.6" font-size="13" fill="#1F2329">读写传统模拟设备 MMIO / PIO 端口</text>
+<polyline points="180,487 448,487" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,481 458,487 448,493" fill="#8F959E"/>
+<text x="470" y="519.5" font-size="13" fill="#1F2329">捕获 EXIT_REASON_IO / MMIO</text>
+<polyline points="460,528 728,528" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,522 738,528 728,534" fill="#8F959E"/>
+<text x="750" y="560.5" font-size="13" fill="#1F2329">从 ioctl(KVM_RUN) 返回用户态</text>
+<polyline points="740,569 1008,569" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,563 1018,569 1008,575" fill="#8F959E"/>
+<text x="1010" y="601.5" font-size="13" fill="#1F2329" text-anchor="end">持全局锁模拟寄存器后重调 KVM_RUN</text>
+<polyline points="1020,610 752,610" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="752,604 742,610 752,616" fill="#8F959E"/>
+<text x="730" y="642.5" font-size="13" fill="#1F2329" text-anchor="end">重返客户机（全程 5–20 μs）</text>
+<polyline points="740,651 192,651" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,645 182,651 192,657" fill="#8F959E"/>
+<text x="40" y="705" font-size="12" fill="#646A73" data-role="source">来源：Intel SDM Vol. 3C VMX Transitions 与 Linux arch/x86/kvm/x86.c</text>
+</svg>

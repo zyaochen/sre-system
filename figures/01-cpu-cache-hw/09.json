@@ -1,0 +1,55 @@
+{
+  "type": "matrix",
+  "title": "结合 CPU 利用率与 IPC 四象限分流，十分钟锁定微架构真凶",
+  "subtitle": "横轴看 mpstat 非空闲占比，纵轴看 perf stat 退休效率 IPC；右下象限最具欺骗性",
+  "source": "来源：本文第 6 章排障 Runbook 整理",
+  "x": {
+    "label": "OS CPU 非空闲占比 (%usr + %sys)",
+    "low": "低位或抖动 (<50%)",
+    "high": "高位打满 (>80%)"
+  },
+  "y": {
+    "label": "流水线退休效率 IPC",
+    "low": "低效停顿 (<0.80)",
+    "high": "高效退休 (>1.25)"
+  },
+  "quadrants": [
+    {
+      "title": "唤醒与固件毛刺",
+      "items": [
+        "查 C6 唤醒延迟 (turbostat)",
+        "查 SMI 固件冻结 (MSR 0x34)",
+        "查调度器排队 (转 SYS-02)"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "真实算力饱和",
+      "items": [
+        "perf record 抓 CPU 火焰图",
+        "查 AVX-512 降频冲击",
+        "算法裁剪或水平扩容"
+      ],
+      "tone": "good"
+    },
+    {
+      "title": "降频与阻塞等待",
+      "items": [
+        "查温度墙与 P-State 锁低频",
+        "查 EDAC CE 风暴拖慢访存",
+        "查锁睡眠阻塞 (转 SYS-05)"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "访存与伪共享陷阱",
+      "items": [
+        "查 TMAM Backend/Memory Bound",
+        "perf c2c 抓 64 B 伪共享",
+        "查同物理核 SMT 端口争抢"
+      ],
+      "tone": "risk",
+      "highlight": true
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "type": "graph",
+  "title": "cpuset 仅隔离核心，离线仍经共享缓存与内存带宽拖垮在线 P99",
+  "subtitle": "单 Socket 内跨核共享通路；红色为硬件级最隐蔽的两条微架构干扰源",
+  "source": "来源：Lo et al. ISCA 2015 (Heracles) 与 Linux 内核架构整理",
+  "stages": [
+    {
+      "name": "绑核隔离表象",
+      "nodes": [
+        {
+          "id": "ls",
+          "title": "在线服务 (LS)",
+          "sub": "独立物理核 0–15",
+          "tone": "main"
+        },
+        {
+          "id": "be",
+          "title": "离线批处理 (BE)",
+          "sub": "独立物理核 16–31",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "共享微架构与内核通路",
+      "nodes": [
+        {
+          "id": "llc",
+          "title": "共享 L3 缓存",
+          "sub": "64 MiB 热线被冲刷",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "id": "imc",
+          "title": "IMC 与 UPI 总线",
+          "sub": "带宽 > 85% 排队",
+          "tone": "risk"
+        },
+        {
+          "id": "wb",
+          "title": "脏页回写队列",
+          "sub": "超 20% 同步阻塞",
+          "tone": "base"
+        },
+        {
+          "id": "lock",
+          "title": "内核全局锁",
+          "sub": "mmap_lock 争抢",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "SLO 劣化后果",
+      "nodes": [
+        {
+          "id": "p99",
+          "title": "在线 P99 翻 2–4 倍",
+          "sub": "CPI 0.80 → 2.50",
+          "tone": "risk"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "ls", "to": "llc" },
+    { "from": "be", "to": "llc" },
+    { "from": "ls", "to": "imc" },
+    { "from": "be", "to": "imc" },
+    { "from": "ls", "to": "wb" },
+    { "from": "be", "to": "wb" },
+    { "from": "ls", "to": "lock" },
+    { "from": "be", "to": "lock" },
+    { "from": "llc", "to": "p99" },
+    { "from": "imc", "to": "p99" },
+    { "from": "wb", "to": "p99" },
+    { "from": "lock", "to": "p99" }
+  ]
+}

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 632" width="1200" height="632">
+<rect x="0" y="0" width="1200" height="632" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">容器共享同一宿主机内核，八大名字空间仅裁剪进程可见视图</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下穿透容器进程到宿主机全局内核对象；红色区域为默认未隔离的视图与全局配额漏出点</text>
+<rect x="40" y="128" width="931.4" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="160.8" font-size="18" fill="#646A73" font-weight="bold">容器进程层</text>
+<text x="60" y="182.2" font-size="12" fill="#646A73">task_struct</text>
+<rect x="196" y="144" width="245.1" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="318.6" y="169" font-size="14" fill="#1F2329" text-anchor="middle">业务与运行时线程</text>
+<rect x="453.1" y="144" width="245.1" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="575.7" y="169" font-size="14" fill="#1F2329" text-anchor="middle">clone / unshare</text>
+<rect x="710.3" y="144" width="245.1" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="832.8" y="169" font-size="14" fill="#1F2329" text-anchor="middle">setns 跨空间切入</text>
+<rect x="40" y="212" width="931.4" height="72" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="244.8" font-size="18" fill="#245BDB" font-weight="bold">空间指针层</text>
+<text x="60" y="266.2" font-size="12" fill="#646A73">nsproxy 句柄</text>
+<rect x="196" y="228" width="245.1" height="40" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="318.6" y="253" font-size="14" fill="#1F2329" text-anchor="middle">nsproxy 聚合指针</text>
+<rect x="453.1" y="228" width="245.1" height="40" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="575.7" y="253" font-size="14" fill="#1F2329" text-anchor="middle">cred-＞user_ns</text>
+<rect x="710.3" y="228" width="245.1" height="40" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="832.8" y="253" font-size="14" fill="#1F2329" text-anchor="middle">/proc/pid/ns 节点</text>
+<rect x="40" y="296" width="931.4" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="328.8" font-size="18" fill="#646A73" font-weight="bold">八大视图层</text>
+<text x="60" y="350.2" font-size="12" fill="#646A73">8 类局部命名</text>
+<rect x="196" y="312" width="245.1" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="318.6" y="337" font-size="14" fill="#1F2329" text-anchor="middle">mnt / pid / net</text>
+<rect x="453.1" y="312" width="245.1" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="575.7" y="337" font-size="14" fill="#1F2329" text-anchor="middle">ipc / uts / user</text>
+<rect x="710.3" y="312" width="245.1" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="832.8" y="337" font-size="14" fill="#1F2329" text-anchor="middle">cgroup / time</text>
+<rect x="40" y="380" width="931.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="420.8" font-size="18" fill="#646A73" font-weight="bold">伪文件视图</text>
+<text x="60" y="442.2" font-size="12" fill="#646A73">procfs / sysfs</text>
+<rect x="196" y="396" width="245.1" height="56" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="layer-chip"/>
+<text x="318.6" y="419" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">cpuinfo 64 核</text>
+<text x="318.6" y="439" font-size="12" fill="#646A73" text-anchor="middle">未绑 cgroup 配额</text>
+<rect x="453.1" y="396" width="245.1" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="575.7" y="419" font-size="14" fill="#1F2329" text-anchor="middle">meminfo 256 GiB</text>
+<text x="575.7" y="439" font-size="12" fill="#646A73" text-anchor="middle">暴露整机物理内存</text>
+<rect x="710.3" y="396" width="245.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="832.8" y="429" font-size="14" fill="#1F2329" text-anchor="middle">dmesg 全局日志</text>
+<rect x="40" y="480" width="931.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="520.8" font-size="18" fill="#646A73" font-weight="bold">共享内核层</text>
+<text x="60" y="542.2" font-size="12" fill="#646A73">单内核全局池</text>
+<rect x="196" y="496" width="245.1" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="318.6" y="519" font-size="14" fill="#1F2329" text-anchor="middle">pid_max 32768</text>
+<text x="318.6" y="539" font-size="12" fill="#646A73" text-anchor="middle">僵尸跨容器抢占</text>
+<rect x="453.1" y="496" width="245.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="575.7" y="529" font-size="14" fill="#1F2329" text-anchor="middle">VFS namespace_sem</text>
+<rect x="710.3" y="496" width="245.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="832.8" y="529" font-size="14" fill="#1F2329" text-anchor="middle">Slab 与 Percpu 池</text>
+<rect x="983.4" y="128" width="176.6" height="440" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1071.7" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">排障观测栈</text>
+<rect x="999.4" y="184" width="144.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1071.7" y="211" font-size="14" fill="#1F2329" text-anchor="middle">lsns -t all</text>
+<rect x="999.4" y="238" width="144.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1071.7" y="265" font-size="14" fill="#1F2329" text-anchor="middle">nsenter -t</text>
+<rect x="999.4" y="292" width="144.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1071.7" y="319" font-size="14" fill="#1F2329" text-anchor="middle">/proc/pid/status</text>
+<rect x="999.4" y="346" width="144.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1071.7" y="373" font-size="14" fill="#1F2329" text-anchor="middle">lsof / mountinfo</text>
+<text x="40" y="608" font-size="12" fill="#646A73" data-role="source">来源：Linux 6.x struct nsproxy 定义与 man 7 namespaces</text>
+</svg>

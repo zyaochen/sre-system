@@ -1,0 +1,70 @@
+{
+  "type": "sequence",
+  "title": "首次触页塞满 Node 0，余 40% 内存仍爆发换页风暴",
+  "subtitle": "256 GiB 双路主机上单实例预热 110 GiB 缓冲池引发 Swap Insanity 时序",
+  "source": "来源：Jeremy Cole MySQL Swap Insanity 分析与 Linux mm/mempolicy 机制",
+  "actors": [
+    {
+      "name": "主线程",
+      "sub": "运行于 Node 0"
+    },
+    {
+      "name": "Node 0 内存",
+      "sub": "容量 128 GiB",
+      "tone": "risk"
+    },
+    {
+      "name": "Node 1 内存",
+      "sub": "空闲 >100 GiB",
+      "tone": "base"
+    },
+    {
+      "name": "kswapd0",
+      "sub": "页回收与 Swap",
+      "tone": "risk"
+    }
+  ],
+  "messages": [
+    {
+      "from": "主线程",
+      "to": "Node 0 内存",
+      "text": "mmap + 首次触页 110 GiB"
+    },
+    {
+      "from": "Node 0 内存",
+      "to": "Node 0 内存",
+      "text": "MPOL_DEFAULT 全落本地"
+    },
+    {
+      "from": "主线程",
+      "to": "Node 0 内存",
+      "text": "叠加脏页缓存逼近 128 GiB"
+    },
+    {
+      "from": "Node 0 内存",
+      "to": "kswapd0",
+      "text": "跌破 low 水线触发本地回收"
+    },
+    {
+      "from": "kswapd0",
+      "to": "Node 1 内存",
+      "text": "zone_reclaim=1 拒借远端页"
+    },
+    {
+      "from": "kswapd0",
+      "to": "主线程",
+      "text": "狂换匿名页 · 延迟飙百倍",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "单线程预热致物理页 100% 集中于 Node 0"
+    },
+    {
+      "at": 3,
+      "label": "整机空闲逾 40%，Node 0 却独自陷入换页死螺旋"
+    }
+  ]
+}

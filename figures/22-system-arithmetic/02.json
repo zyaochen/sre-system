@@ -1,0 +1,112 @@
+{
+  "type": "timeline",
+  "title": "16 线程 12.50 ms 烧光配额，余下 87.50 ms 全组节流",
+  "subtitle": "CFS 周期 100 ms、配额 200 ms（等效 2.00 核）；4 组共 16 个活跃线程并发消耗时间片",
+  "source": "来源：tools/arith.py cfs 200 100 16 复算输出",
+  "axis": {
+    "min": 0,
+    "max": 100,
+    "ticks": [
+      0,
+      12.5,
+      25,
+      50,
+      75,
+      100
+    ],
+    "unit": "ms"
+  },
+  "lanes": [
+    {
+      "label": "线程 T1–T4",
+      "spans": [
+        {
+          "start": 0,
+          "end": 12.5,
+          "text": "消耗 50 ms",
+          "tone": "good"
+        },
+        {
+          "start": 12.5,
+          "end": 100,
+          "text": "节流等待 87.50 ms",
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "label": "线程 T5–T8",
+      "spans": [
+        {
+          "start": 0,
+          "end": 12.5,
+          "text": "消耗 50 ms",
+          "tone": "good"
+        },
+        {
+          "start": 12.5,
+          "end": 100,
+          "text": "等待下周期补给",
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "label": "线程 T9–T12",
+      "spans": [
+        {
+          "start": 0,
+          "end": 12.5,
+          "text": "消耗 50 ms",
+          "tone": "good"
+        },
+        {
+          "start": 12.5,
+          "end": 100,
+          "text": "等待下周期补给",
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "label": "线程 T13–T16",
+      "spans": [
+        {
+          "start": 0,
+          "end": 12.5,
+          "text": "消耗 50 ms",
+          "tone": "good"
+        },
+        {
+          "start": 12.5,
+          "end": 100,
+          "text": "长尾停顿 87.50 ms",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "at": 12.5,
+      "label": "12.50 ms 配额耗尽",
+      "tone": "risk"
+    }
+  ],
+  "legend": [
+    {
+      "label": "并发运行窗口",
+      "tone": "good"
+    },
+    {
+      "label": "配额耗尽挂起",
+      "tone": "base",
+      "style": "dashed"
+    },
+    {
+      "label": "关键路径节流停顿",
+      "tone": "risk"
+    }
+  ]
+}

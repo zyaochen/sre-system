@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 458" width="1200" height="458">
+<rect x="0" y="0" width="1200" height="458" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">70B 混合精度单次全量状态达 1120.0 GB，慢盘同步写阻塞 44.80 s</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">70B 模型（16 B/param）在不同聚合写带宽下的同步落盘停顿秒数与两阶段异步对比</text>
+<text x="309.7" y="146.9" font-size="14" fill="#1F2329" text-anchor="end">拥塞通用 NAS (10 GB/s 同步写)</text>
+<rect x="323.7" y="128" width="836.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="323.7" y="128" width="496.1" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="827.8" y="146.5" font-size="13" fill="#D83931" font-weight="bold">112 s</text>
+<text x="877.7" y="146.5" font-size="13" fill="#646A73">· 远超常见 30–60 s 集体通信健康探针阈值</text>
+<text x="309.7" y="188.9" font-size="14" fill="#1F2329" text-anchor="end">中型共享存储 (25 GB/s 同步写)</text>
+<rect x="323.7" y="170" width="836.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="323.7" y="170" width="198.4" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="530.1" y="188.5" font-size="13" fill="#D83931" font-weight="bold">44.8 s</text>
+<text x="585.3" y="188.5" font-size="13" fill="#646A73">· 全集群 GPU 每轮保存干等 44.80 s</text>
+<text x="309.7" y="230.9" font-size="14" fill="#1F2329" text-anchor="end">单机 8×NVMe 阵列 (56 GB/s 同步写)</text>
+<rect x="323.7" y="212" width="836.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="323.7" y="212" width="88.6" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="420.3" y="230.5" font-size="13" fill="#D46B08" font-weight="bold">20 s</text>
+<text x="460.3" y="230.5" font-size="13" fill="#646A73">· 单副本高带宽分摊下仍阻塞 20.00 s</text>
+<text x="309.7" y="272.9" font-size="14" fill="#1F2329" text-anchor="end">并行文件系统 (100 GB/s 同步写)</text>
+<rect x="323.7" y="254" width="836.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="323.7" y="254" width="49.6" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="381.3" y="272.5" font-size="13" fill="#245BDB" font-weight="bold">11.2 s</text>
+<text x="436.5" y="272.5" font-size="13" fill="#646A73">· 百 GB 级聚合写吞吐下停顿 11.20 s</text>
+<text x="309.7" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">全闪存 RDMA 集群 (200 GB/s 同步写)</text>
+<rect x="323.7" y="296" width="836.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="323.7" y="296" width="24.8" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="356.5" y="314.5" font-size="13" fill="#646A73">5.6 s</text>
+<text x="393.4" y="314.5" font-size="13" fill="#646A73">· 高速并行直写压缩至 5.60 s</text>
+<text x="309.7" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">两阶段异步快照 (D2H 进 Pinned DRAM)</text>
+<rect x="323.7" y="338" width="836.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="323.7" y="338" width="8" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="339.7" y="356.5" font-size="13" fill="#2EA121" font-weight="bold">1.8 s</text>
+<text x="385" y="356.5" font-size="13" fill="#646A73">· 训练仅停 1.80 s，后台线程异步刷远端盘</text>
+<line x1="332.6" y1="122" x2="332.6" y2="372" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="332.6" y="390" font-size="12" fill="#646A73" text-anchor="middle">2.0 s 秒级无感停顿目标线</text>
+<text x="40" y="434" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py ckpt 70 16 ＜bw＞ 复算与 PyTorch DCP 异步快照架构</text>
+</svg>

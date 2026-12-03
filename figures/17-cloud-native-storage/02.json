@@ -1,0 +1,96 @@
+{
+  "type": "sequence",
+  "title": "CSI 经三阶段挂载进容器，百万文件递归改权会卡死 20 min",
+  "subtitle": "从 VolumeAttachment 宿主机附着到 NodePublishVolume 绑定挂载与 fsGroup 权限变更全链路",
+  "actors": [
+    {
+      "name": "控制面",
+      "sub": "ADController",
+      "tone": "base"
+    },
+    {
+      "name": "云存储 API",
+      "sub": "EBS / RBD",
+      "tone": "contrast"
+    },
+    {
+      "name": "Kubelet",
+      "sub": "VolumeManager",
+      "tone": "main"
+    },
+    {
+      "name": "CSI Node",
+      "sub": "DaemonSet",
+      "tone": "good"
+    },
+    {
+      "name": "宿主 VFS",
+      "sub": "XFS / idmap",
+      "tone": "risk"
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "阶段 1：ControllerPublishVolume（宿主机块设备附着）"
+    },
+    {
+      "at": 2,
+      "label": "阶段 2：NodeStageVolume（宿主机全局格式化与挂载）"
+    },
+    {
+      "at": 4,
+      "label": "阶段 3：NodePublishVolume（容器绑定挂载与 fsGroup 改权）"
+    }
+  ],
+  "messages": [
+    {
+      "from": "控制面",
+      "to": "云存储 API",
+      "text": "AttachVolume（受 16–32 盘槽位与限流约束）"
+    },
+    {
+      "from": "云存储 API",
+      "to": "控制面",
+      "text": "VolumeAttachment 置 attached=true",
+      "reply": true
+    },
+    {
+      "from": "Kubelet",
+      "to": "CSI Node",
+      "text": "NodeStageVolume 请求全局挂载"
+    },
+    {
+      "from": "CSI Node",
+      "to": "宿主 VFS",
+      "text": "首次 mkfs.xfs 并 mount 至 globalmount"
+    },
+    {
+      "from": "Kubelet",
+      "to": "CSI Node",
+      "text": "NodePublishVolume 请求发布至 Pod 目录"
+    },
+    {
+      "from": "CSI Node",
+      "to": "宿主 VFS",
+      "text": "bind mount 至 pods/<UID>/volumes"
+    },
+    {
+      "from": "Kubelet",
+      "to": "宿主 VFS",
+      "text": "默认 Always 递归 chown 200 万文件耗 20 min"
+    },
+    {
+      "from": "宿主 VFS",
+      "to": "Kubelet",
+      "text": "配 OnRootMismatch 校验根目录 < 1 s 放行",
+      "reply": true
+    }
+  ],
+  "callout": {
+    "label": "生产铁律",
+    "text": "含海量小文件的持久卷必须显式声明 fsGroupChangePolicy: OnRootMismatch 或启用 idmapped mounts",
+    "tone": "risk"
+  },
+  "source": "来源：CNCF CSI Specification v1.9 与 Kubernetes KEP-695 (fsGroupChangePolicy)"
+}

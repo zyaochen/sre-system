@@ -1,0 +1,89 @@
+{
+  "type": "sequence",
+  "title": "ioeventfd 与 EVENT_IDX 消除同步陷出与冗余中断",
+  "subtitle": "上半段为纯软件模拟每次寄存器读写同步阻塞 35–50 μs；下半段为 Virtio 异步批处理仅需 3–5 μs",
+  "source": "来源：Russell SIGOPS 2008 与 Linux KVM ioeventfd/irqfd 文档",
+  "actors": [
+    {
+      "name": "Guest vCPU",
+      "sub": "前端驱动",
+      "tone": "main"
+    },
+    {
+      "name": "KVM 内核模块",
+      "sub": "VMX Root",
+      "tone": "base"
+    },
+    {
+      "name": "QEMU 用户态",
+      "sub": "控制/模拟层",
+      "tone": "risk"
+    },
+    {
+      "name": "vhost 后端线程",
+      "sub": "异步数据面",
+      "tone": "good"
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "传统 e1000 全模拟：每次 MMIO 同步穿透至 QEMU（单次 I/O 35–50 μs）"
+    },
+    {
+      "at": 4,
+      "label": "Virtio 半虚拟化：16 B 描述符批处理 + ioeventfd/irqfd（单次 3–5 μs）"
+    }
+  ],
+  "messages": [
+    {
+      "from": "Guest vCPU",
+      "to": "KVM 内核模块",
+      "text": "写 MMIO 寄存器触发 VM-Exit"
+    },
+    {
+      "from": "KVM 内核模块",
+      "to": "QEMU 用户态",
+      "text": "退回用户态模拟硬件状态机"
+    },
+    {
+      "from": "QEMU 用户态",
+      "to": "KVM 内核模块",
+      "text": "发起宿主机系统调用完毕",
+      "reply": true
+    },
+    {
+      "from": "KVM 内核模块",
+      "to": "Guest vCPU",
+      "text": "VM-Entry 恢复客户机执行",
+      "reply": true
+    },
+    {
+      "from": "Guest vCPU",
+      "to": "KVM 内核模块",
+      "text": "填 16 B 描述符后写 Kick 门铃"
+    },
+    {
+      "from": "KVM 内核模块",
+      "to": "vhost 后端线程",
+      "text": "唤醒 ioeventfd（跳过 QEMU）"
+    },
+    {
+      "from": "KVM 内核模块",
+      "to": "Guest vCPU",
+      "text": "轻量级退出立即返回客户机",
+      "reply": true
+    },
+    {
+      "from": "vhost 后端线程",
+      "to": "KVM 内核模块",
+      "text": "批处理收包写 irqfd（EVENT_IDX）"
+    },
+    {
+      "from": "KVM 内核模块",
+      "to": "Guest vCPU",
+      "text": "APICv 虚拟中断无陷出注入",
+      "reply": true
+    }
+  ]
+}

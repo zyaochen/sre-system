@@ -1,0 +1,37 @@
+{
+  "type": "compare",
+  "title": "高并发 NVMe 场景下，XFS 并行分配组扩展性优于 ext4",
+  "subtitle": "对比 ext4 与 XFS 在 inode 分配、目录并发、日志机制与 ENOSPC 故障成因上的核心差异",
+  "cards": [
+    {
+      "id": "①",
+      "title": "ext4 文件系统",
+      "subtitle": "通用中小规模节点与系统根分区常选",
+      "tone": "base",
+      "verdict": "静态 inode 表 + 全局单 JBD2 日志",
+      "rows": [
+        ["inode 分配", "mkfs 静态预留（默认每 16 KiB 分配 1 个）"],
+        ["并发扩展域", "Block Group 块组 + 单 JBD2 串行提交"],
+        ["大目录并发", "HTree 索引，高并发创建易受目录锁限制"],
+        ["典型 ENOSPC", "海量小文件耗尽 df -i 或幽灵文件占块"],
+        ["容量调整", "支持在线扩容与离线缩容"]
+      ]
+    },
+    {
+      "id": "②",
+      "title": "XFS 文件系统",
+      "subtitle": "高 IOPS 数据库与大容量 NVMe 数据盘首选",
+      "tone": "main",
+      "primary": true,
+      "verdict": "多 AG 独立 B+ 树并行扩展",
+      "rows": [
+        ["inode 分配", "按需动态分配 B+ 树（启用 inode64 寻址）"],
+        ["并发扩展域", "4–64 个独立 Allocation Group 并行分配"],
+        ["大目录并发", "AG 级细粒度锁 + CIL 内存日志批量聚合"],
+        ["典型 ENOSPC", "空间重度碎片化无法切出连续 64 个 inode"],
+        ["容量调整", "仅支持 xfs_growfs 在线扩容，不支持缩容"]
+      ]
+    }
+  ],
+  "source": "来源：Linux Kernel ext4 & XFS Filesystem Documentation"
+}

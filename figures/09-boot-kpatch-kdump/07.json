@@ -1,0 +1,68 @@
+{
+  "type": "layers",
+  "title": "四层递进看门狗保证内核全死时仍能在 60 s 内硬复位自愈",
+  "subtitle": "自上而下覆盖控制面摘流、PID 1 喂狗、PMU NMI 锁死检测与主板 BMC 硬件断电复位",
+  "source": "来源：systemd-system.conf(5)、Linux watchdog-api 文档与 IPMI 2.0 规范",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "集群控制面",
+      "note": "Kubelet / LB",
+      "tone": "base",
+      "items": [
+        "Node Ready 探针 40 s",
+        "自动 Cordon 摘流护栏",
+        "并发重启比例熔断"
+      ]
+    },
+    {
+      "name": "PID 1 喂狗层",
+      "note": "systemd",
+      "tone": "main",
+      "items": [
+        {
+          "label": "RuntimeWatchdogSec=30s",
+          "sub": "每 15 s 写 /dev/watchdog",
+          "tone": "main",
+          "emph": true
+        },
+        "RebootWatchdogSec=2min",
+        "防用户态全局死锁"
+      ]
+    },
+    {
+      "name": "内核锁死检测",
+      "note": "hrtimer / NMI",
+      "tone": "contrast",
+      "items": [
+        "Soft Lockup 20 s",
+        "PMU NMI Hard Lockup 10 s",
+        "联动 kdump 秒级转储"
+      ]
+    },
+    {
+      "name": "硬件保底复位",
+      "note": "iTCO / BMC",
+      "tone": "risk",
+      "items": [
+        {
+          "label": "硬件超时 60 s 硬复位",
+          "sub": "PCIe 锁死或全核关中断兜底",
+          "tone": "risk"
+        },
+        "iTCO_wdt 芯片组计时",
+        "BMC SEL 留存复位事件"
+      ]
+    }
+  ],
+  "side": {
+    "title": "失联兜底能力",
+    "items": [
+      "SSH 僵死可摘流",
+      "OOM 假死可自愈",
+      "关中断死锁可抓栈",
+      "总线挂死必复位"
+    ],
+    "tone": "base"
+  }
+}

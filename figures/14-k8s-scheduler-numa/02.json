@@ -1,0 +1,118 @@
+{
+  "type": "graph",
+  "title": "串行调度周期防分配竞态，异步绑定周期靠并发拉升吞吐",
+  "subtitle": "三队列经 QueueingHint 精准唤醒后进入单协程快照决策，Reserve 预占后移交后台协程写入绑定",
+  "source": "来源：Kubernetes Scheduling Framework KEP-624 与 KEP-4247",
+  "stages": [
+    {
+      "name": "滞留与退避",
+      "nodes": [
+        {
+          "id": "unsched",
+          "title": "unschedulable",
+          "sub": "1.28 QueueingHint",
+          "tone": "base"
+        },
+        {
+          "id": "backoff",
+          "title": "backoffQ",
+          "sub": "退避冷却到期",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "就绪出队",
+      "nodes": [
+        {
+          "id": "active",
+          "title": "activeQ",
+          "sub": "优先级堆出队",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "串行筛选抢占",
+      "nodes": [
+        {
+          "id": "filter",
+          "title": "PreFilter / Filter",
+          "sub": "16 协程并发筛节点",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "id": "postfilter",
+          "title": "PostFilter 抢占",
+          "sub": "0 台可行时触发",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "串行打分预占",
+      "nodes": [
+        {
+          "id": "score",
+          "title": "Score / Reserve",
+          "sub": "Assume 乐观预占",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "异步并发绑定",
+      "nodes": [
+        {
+          "id": "permit",
+          "title": "Permit 准入闸",
+          "sub": "最长等 15 min",
+          "tone": "base"
+        },
+        {
+          "id": "bind",
+          "title": "PreBind / Bind",
+          "sub": "写 APIServer 落盘",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "unsched",
+      "to": "active"
+    },
+    {
+      "from": "backoff",
+      "to": "active"
+    },
+    {
+      "from": "active",
+      "to": "filter"
+    },
+    {
+      "from": "filter",
+      "to": "postfilter"
+    },
+    {
+      "from": "filter",
+      "to": "score"
+    },
+    {
+      "from": "score",
+      "to": "permit"
+    },
+    {
+      "from": "permit",
+      "to": "bind"
+    },
+    {
+      "from": "bind",
+      "to": "unsched",
+      "label": "失败 Unreserve",
+      "dashed": true
+    }
+  ]
+}

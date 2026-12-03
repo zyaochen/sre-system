@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 488" width="1200" height="488">
+<rect x="0" y="0" width="1200" height="488" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">512 GiB 内存换用 2 MiB 大页可将末级页表压降 512 倍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">基于 tools/arith.py pagetable 复算（单核 1536 项 TLB）；高亮列为通用服务推荐态</text>
+<rect x="40" y="128" width="1120" height="296" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="432" y="129" width="244.3" height="294" fill="#F0FBEF"/>
+<rect x="432" y="129" width="244.3" height="43" fill="#E4FAE1"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="382" x2="1159" y2="382" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="432" y1="129" x2="432" y2="423" stroke="#8EE085" stroke-width="1"/>
+<line x1="676.3" y1="129" x2="676.3" y2="423" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="296" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">对比维度</text>
+<text x="264.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">4 KiB 标准页</text>
+<text x="450" y="155" font-size="14" fill="#2EA121" font-weight="bold">2 MiB THP (madvise)</text>
+<text x="694.3" y="155" font-size="14" fill="#1F2329" font-weight="bold">2 MiB 静态 Hugetlbfs</text>
+<text x="938.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">1 GiB 静态 Hugetlbfs</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">512 GiB 总页数</text>
+<text x="264.8" y="197.9" font-size="14" fill="#1F2329">134,217,728</text>
+<text x="450" y="197.9" font-size="14" fill="#2EA121" font-weight="bold">262,144</text>
+<text x="694.3" y="197.9" font-size="14" fill="#1F2329">262,144</text>
+<text x="938.9" y="197.9" font-size="14" fill="#1F2329">512</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">末级页表开销</text>
+<text x="264.8" y="239.9" font-size="14" fill="#D83931" font-weight="bold">1024.00 MiB</text>
+<text x="450" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">2.00 MiB</text>
+<text x="694.3" y="239.9" font-size="14" fill="#1F2329">2.00 MiB (可共享)</text>
+<text x="938.9" y="239.9" font-size="14" fill="#1F2329">4.00 KiB</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">1536 项 TLB 覆盖</text>
+<text x="264.8" y="281.9" font-size="14" fill="#D83931" font-weight="bold">6.00 MiB</text>
+<text x="450" y="281.9" font-size="14" fill="#2EA121" font-weight="bold">3072.00 MiB</text>
+<text x="694.3" y="281.9" font-size="14" fill="#1F2329">3072.00 MiB</text>
+<text x="938.9" y="281.9" font-size="14" fill="#1F2329">512 GiB (全覆盖)</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">页表遍历深度</text>
+<text x="264.8" y="323.9" font-size="14" fill="#1F2329">4 级 (至 PTE)</text>
+<text x="450" y="323.9" font-size="14" fill="#2EA121" font-weight="bold">3 级 (PMD 终止)</text>
+<text x="694.3" y="323.9" font-size="14" fill="#1F2329">3 级 (PMD 终止)</text>
+<text x="938.9" y="323.9" font-size="14" fill="#1F2329">2 级 (PUD 终止)</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">在线规整毛刺</text>
+<text x="264.8" y="365.9" font-size="14" fill="#1F2329">无 (order=0)</text>
+<text x="450" y="365.9" font-size="14" fill="#2EA121" font-weight="bold">仅标记区按需承受</text>
+<text x="694.3" y="365.9" font-size="14" fill="#1F2329">无 (预留锁死)</text>
+<text x="938.9" y="365.9" font-size="14" fill="#1F2329">无 (启动期预留)</text>
+<text x="58" y="407.9" font-size="14" fill="#1F2329">回收与 Swap</text>
+<text x="264.8" y="407.9" font-size="14" fill="#1F2329">支持 4 KiB 回收</text>
+<text x="450" y="407.9" font-size="14" fill="#2EA121" font-weight="bold">拆回 4 KiB 后支持</text>
+<text x="694.3" y="407.9" font-size="14" fill="#1F2329">永不换出 (锁死)</text>
+<text x="938.9" y="407.9" font-size="14" fill="#1F2329">永不换出 (锁死)</text>
+<text x="40" y="464" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py pagetable 512 4/2048 1536 与 Linux Hugetlb 文档</text>
+</svg>

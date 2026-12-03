@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 576" width="1200" height="576">
+<rect x="0" y="0" width="1200" height="576" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">结合 CPU 利用率与 IPC 四象限分流，十分钟锁定微架构真凶</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">横轴看 mpstat 非空闲占比，纵轴看 perf stat 退休效率 IPC；右下象限最具欺骗性</text>
+<rect x="182.2" y="152" width="482.9" height="150" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="quadrant"/>
+<text x="202.2" y="192.3" font-size="18" fill="#D46B08" font-weight="bold">唤醒与固件毛刺</text>
+<circle cx="206.2" cy="221" r="3" fill="#FF8800"/>
+<text x="218.2" y="225.9" font-size="14" fill="#1F2329">查 C6 唤醒延迟 (turbostat)</text>
+<circle cx="206.2" cy="243" r="3" fill="#FF8800"/>
+<text x="218.2" y="247.9" font-size="14" fill="#1F2329">查 SMI 固件冻结 (MSR 0x34)</text>
+<circle cx="206.2" cy="265" r="3" fill="#FF8800"/>
+<text x="218.2" y="269.9" font-size="14" fill="#1F2329">查调度器排队 (转 SYS-02)</text>
+<rect x="677.1" y="152" width="482.9" height="150" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="quadrant"/>
+<text x="697.1" y="192.3" font-size="18" fill="#2EA121" font-weight="bold">真实算力饱和</text>
+<circle cx="701.1" cy="221" r="3" fill="#34C724"/>
+<text x="713.1" y="225.9" font-size="14" fill="#1F2329">perf record 抓 CPU 火焰图</text>
+<circle cx="701.1" cy="243" r="3" fill="#34C724"/>
+<text x="713.1" y="247.9" font-size="14" fill="#1F2329">查 AVX-512 降频冲击</text>
+<circle cx="701.1" cy="265" r="3" fill="#34C724"/>
+<text x="713.1" y="269.9" font-size="14" fill="#1F2329">算法裁剪或水平扩容</text>
+<rect x="182.2" y="314" width="482.9" height="150" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="quadrant"/>
+<text x="202.2" y="354.3" font-size="18" fill="#646A73" font-weight="bold">降频与阻塞等待</text>
+<circle cx="206.2" cy="383" r="3" fill="#BBBFC4"/>
+<text x="218.2" y="387.9" font-size="14" fill="#1F2329">查温度墙与 P-State 锁低频</text>
+<circle cx="206.2" cy="405" r="3" fill="#BBBFC4"/>
+<text x="218.2" y="409.9" font-size="14" fill="#1F2329">查 EDAC CE 风暴拖慢访存</text>
+<circle cx="206.2" cy="427" r="3" fill="#BBBFC4"/>
+<text x="218.2" y="431.9" font-size="14" fill="#1F2329">查锁睡眠阻塞 (转 SYS-05)</text>
+<rect x="677.1" y="314" width="482.9" height="150" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="quadrant"/>
+<text x="697.1" y="354.3" font-size="18" fill="#D83931" font-weight="bold">访存与伪共享陷阱</text>
+<circle cx="701.1" cy="383" r="3" fill="#F54A45"/>
+<text x="713.1" y="387.9" font-size="14" fill="#1F2329">查 TMAM Backend/Memory Bound</text>
+<circle cx="701.1" cy="405" r="3" fill="#F54A45"/>
+<text x="713.1" y="409.9" font-size="14" fill="#1F2329">perf c2c 抓 64 B 伪共享</text>
+<circle cx="701.1" cy="427" r="3" fill="#F54A45"/>
+<text x="713.1" y="431.9" font-size="14" fill="#1F2329">查同物理核 SMT 端口争抢</text>
+<polyline points="160.2,464 160.2,162" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="154.2,162 160.2,152 166.2,162" fill="#8F959E"/>
+<text x="160.2" y="142" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">流水线退休效率 IPC</text>
+<text x="150.2" y="176" font-size="13" fill="#646A73" text-anchor="end">高效退休 (＞1.25)</text>
+<text x="150.2" y="456" font-size="13" fill="#646A73" text-anchor="end">低效停顿 (＜0.80)</text>
+<polyline points="182.2,484 1150,484" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1150,478 1160,484 1150,490" fill="#8F959E"/>
+<text x="182.2" y="506" font-size="13" fill="#646A73">低位或抖动 (＜50%)</text>
+<text x="1160" y="506" font-size="13" fill="#646A73" text-anchor="end">高位打满 (＞80%)</text>
+<text x="671.1" y="506" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">OS CPU 非空闲占比 (%usr + %sys)</text>
+<text x="40" y="552" font-size="12" fill="#646A73" data-role="source">来源：本文第 6 章排障 Runbook 整理</text>
+</svg>

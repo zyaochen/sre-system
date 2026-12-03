@@ -1,0 +1,72 @@
+{
+  "type": "sequence",
+  "title": "sched_ext 经 kick_cpu 微秒级踢出离线，看门狗 30 s 超时自动回退",
+  "subtitle": "在线唤醒抢占与 BPF 异常自愈时序；实线为触发调用，虚线为结果返回",
+  "source": "来源：Linux 6.12 kernel/sched/ext.c 源码机制整理",
+  "actors": [
+    "在线线程 (LS)",
+    {
+      "name": "内核调度核心",
+      "sub": "sched_class 派发"
+    },
+    {
+      "name": "BPF 调度器",
+      "sub": "sched_ext ops",
+      "tone": "main"
+    },
+    {
+      "name": "离线线程 (BE)",
+      "sub": "SCX_EXT 低优"
+    }
+  ],
+  "messages": [
+    {
+      "from": "在线线程 (LS)",
+      "to": "内核调度核心",
+      "text": "RPC 到达唤醒 (try_to_wake_up)"
+    },
+    {
+      "from": "内核调度核心",
+      "to": "BPF 调度器",
+      "text": "调用 ops.select_cpu 选核"
+    },
+    {
+      "from": "BPF 调度器",
+      "to": "内核调度核心",
+      "text": "命中同 LLC 核并调 kick_cpu",
+      "reply": true
+    },
+    {
+      "from": "内核调度核心",
+      "to": "离线线程 (BE)",
+      "text": "发 IPI 5–20 μs 内摘除离线"
+    },
+    {
+      "from": "内核调度核心",
+      "to": "在线线程 (LS)",
+      "text": "立即切入物理核执行",
+      "reply": true
+    },
+    {
+      "from": "内核调度核心",
+      "to": "BPF 调度器",
+      "text": "看门狗检出饥饿超 30 s"
+    },
+    {
+      "from": "BPF 调度器",
+      "to": "内核调度核心",
+      "text": "卸载 BPF 并回退 EEVDF",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "微秒级拓扑选核与抢占"
+    },
+    {
+      "at": 5,
+      "label": "硬件看门狗故障兜底"
+    }
+  ]
+}

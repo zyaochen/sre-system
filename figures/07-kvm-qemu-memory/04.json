@@ -1,0 +1,39 @@
+{
+  "type": "bars",
+  "title": "双侧开启大页可将二维页表最坏访存从 35 次压至 8 次",
+  "subtitle": "TLB 未命中时页表遍历内存引用次数对比（tools/arith.py ept 复算）",
+  "source": "来源：Intel SDM Vol. 3C EPT 与本文 tools/arith.py ept 算例",
+  "unit": " 次",
+  "series": [
+    {
+      "name": "物理裸机 (1D 页表)",
+      "tone": "base"
+    },
+    {
+      "name": "KVM 虚机 (2D EPT 页表)",
+      "tone": "risk"
+    }
+  ],
+  "rows": [
+    {
+      "label": "5 级 4 KiB 页 (LA57, 5×5)",
+      "values": [5, 35]
+    },
+    {
+      "label": "4 级 4 KiB 页 (默认, 4×4)",
+      "values": [4, 24]
+    },
+    {
+      "label": "客 4 KiB + 宿 2 MiB (4×3)",
+      "values": [4, 19]
+    },
+    {
+      "label": "双侧 2 MiB 大页 (3×3)",
+      "values": [3, 15]
+    },
+    {
+      "label": "双侧 1 GiB 大页 (2×2)",
+      "values": [2, 8]
+    }
+  ]
+}

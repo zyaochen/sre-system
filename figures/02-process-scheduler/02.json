@@ -1,0 +1,95 @@
+{
+  "type": "graph",
+  "title": "D 态等待 DMA 完成前屏蔽强杀，与 R 态同计入负载",
+  "subtitle": "Linux 任务状态转换与 Load Average 口径；红色 D 态不响应 SIGKILL",
+  "source": "来源：Linux include/linux/sched.h 与 calc_global_load 实现",
+  "stages": [
+    {
+      "name": "创建",
+      "nodes": [
+        {
+          "id": "clone",
+          "title": "clone 创建",
+          "sub": "共享 mm / fd",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "活跃运行",
+      "nodes": [
+        {
+          "id": "run",
+          "title": "R 运行与就绪",
+          "sub": "计入 Load",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "睡眠等待",
+      "nodes": [
+        {
+          "id": "sleep_s",
+          "title": "S 可中断睡眠",
+          "sub": "响应信号唤醒",
+          "tone": "good"
+        },
+        {
+          "id": "sleep_d",
+          "title": "D 不可中断",
+          "sub": "计入 Load · 禁杀",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "退出回收",
+      "nodes": [
+        {
+          "id": "zombie",
+          "title": "Z 僵尸残留",
+          "sub": "占 1 个 PID 槽",
+          "tone": "contrast"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "clone",
+      "to": "run"
+    },
+    {
+      "from": "run",
+      "to": "sleep_s",
+      "label": "等事件"
+    },
+    {
+      "from": "sleep_s",
+      "to": "run",
+      "label": "唤醒"
+    },
+    {
+      "from": "run",
+      "to": "sleep_d",
+      "label": "等 DMA"
+    },
+    {
+      "from": "sleep_d",
+      "to": "run",
+      "label": "I/O 完"
+    },
+    {
+      "from": "run",
+      "to": "zombie",
+      "label": "do_exit"
+    },
+    {
+      "from": "sleep_s",
+      "to": "zombie",
+      "label": "SIGKILL"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "type": "line",
+  "title": "离线并发扫满内存带宽后，在线访存延迟从 88 ns 飙至 533 ns",
+  "subtitle": "在线线程本地 DRAM 读延迟随离线扫描核数变化；绿色为开启 MBA=10% 后的稳态",
+  "source": "来源：Intel Memory Latency Checker 曲线与本文 M/M/1 排队算例",
+  "x": {
+    "labels": ["4 核", "8 核", "16 核", "24 核", "32 核"],
+    "title": "同 Socket 离线流式扫描并发核数"
+  },
+  "y": {
+    "title": "在线 DRAM 读延迟",
+    "unit": " ns",
+    "min": 0
+  },
+  "series": [
+    {
+      "name": "无 MBA 限流",
+      "values": [88, 112, 185, 320, 533],
+      "tone": "risk",
+      "area": true,
+      "labels": true
+    },
+    {
+      "name": "开启 MBA=10% 节流",
+      "values": [82, 84, 86, 88, 90],
+      "tone": "good",
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 0,
+      "index": 3,
+      "text": "超 75% 拐点"
+    }
+  ]
+}

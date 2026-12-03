@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">CXL.mem 延迟 250 ns，填平跨路内存与闪存断层</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对数坐标（log10）对比本地 DDR5、跨跳 DRAM、CXL Type 3 内存池与 NVMe 读延迟</text>
+<text x="295.8" y="176.5" font-size="14" fill="#1F2329" text-anchor="end">本地 Socket DDR5 (Node 0)</text>
+<rect x="309.8" y="157.6" width="850.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="309.8" y="157.6" width="212.2" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="530.1" y="176.1" font-size="13" fill="#2EA121" font-weight="bold">80 ns</text>
+<text x="579.3" y="176.1" font-size="13" fill="#646A73">· 1.00x 基准</text>
+<text x="295.8" y="218.5" font-size="14" fill="#1F2329" text-anchor="end">跨 Socket 远端 DDR5 (Node 1)</text>
+<rect x="309.8" y="199.6" width="850.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="309.8" y="199.6" width="256" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="573.8" y="218.1" font-size="13" fill="#245BDB" font-weight="bold">140 ns</text>
+<text x="633" y="218.1" font-size="13" fill="#646A73">· 1.75x (UPI 1 跳)</text>
+<text x="295.8" y="260.5" font-size="14" fill="#1F2329" text-anchor="end">CXL 2.0 Type 3 扩展内存 (CPU-less)</text>
+<rect x="309.8" y="241.6" width="850.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="309.8" y="241.6" width="301.3" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="619.1" y="260.1" font-size="13" fill="#D46B08" font-weight="bold">250 ns</text>
+<text x="678.3" y="260.1" font-size="13" fill="#646A73">· 3.13x (CXL.mem)</text>
+<text x="295.8" y="302.5" font-size="14" fill="#1F2329" text-anchor="end">本地 PCIe Gen5 NVMe Swap (4 KiB)</text>
+<rect x="309.8" y="283.6" width="850.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="309.8" y="283.6" width="621.3" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="939.1" y="302.1" font-size="13" fill="#D83931" font-weight="bold">15,000 ns</text>
+<text x="1023.4" y="302.1" font-size="13" fill="#646A73">· 187.5x (15 μs)</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Pond (ASPLOS 2023) 与 CXL Consortium 3.0 实测典型值</text>
+</svg>

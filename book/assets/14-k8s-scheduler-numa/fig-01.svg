@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 596" width="1200" height="596">
+<rect x="0" y="0" width="1200" height="596" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">从批处理准入到单机绑核，四层过滤决定调度吞吐与微拓扑</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下贯通成组队列准入、千节点打分流水线、动态负载重平衡与 Kubelet 微拓扑锁核</text>
+<rect x="40" y="128" width="915" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="160.8" font-size="18" fill="#646A73" font-weight="bold">成组准入层</text>
+<text x="60" y="182.2" font-size="12" fill="#646A73">Kueue / Volcano</text>
+<rect x="196" y="144" width="239.7" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="315.8" y="169" font-size="14" fill="#1F2329" text-anchor="middle">ClusterQueue 配额</text>
+<rect x="447.7" y="144" width="239.7" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="567.5" y="169" font-size="14" fill="#1F2329" text-anchor="middle">PodGroup minMember</text>
+<rect x="699.3" y="144" width="239.7" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="819.2" y="169" font-size="14" fill="#1F2329" text-anchor="middle">防半成品死锁</text>
+<polyline points="497.5,203 497.5,215" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="491.5,215 497.5,225 503.5,215" fill="#8F959E"/>
+<rect x="40" y="228" width="915" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="268.8" font-size="18" fill="#646A73" font-weight="bold">集群调度层</text>
+<text x="60" y="290.2" font-size="12" fill="#646A73">kube-scheduler</text>
+<rect x="196" y="244" width="239.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="315.8" y="277" font-size="14" fill="#1F2329" text-anchor="middle">1.28 QueueingHint</text>
+<rect x="447.7" y="244" width="239.7" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="567.5" y="267" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">5,000 节点采样 10%</text>
+<text x="567.5" y="287" font-size="12" fill="#646A73" text-anchor="middle">筛出 500 台打分</text>
+<rect x="699.3" y="244" width="239.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="819.2" y="277" font-size="14" fill="#1F2329" text-anchor="middle">异步并发 Bind</text>
+<polyline points="497.5,319 497.5,331" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="491.5,331 497.5,341 503.5,331" fill="#8F959E"/>
+<rect x="40" y="344" width="915" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="376.8" font-size="18" fill="#646A73" font-weight="bold">动态重平衡</text>
+<text x="60" y="398.2" font-size="12" fill="#646A73">Trimaran / PDB</text>
+<rect x="196" y="360" width="239.7" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="315.8" y="385" font-size="14" fill="#1F2329" text-anchor="middle">Prometheus 真实水位</text>
+<rect x="447.7" y="360" width="239.7" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="567.5" y="385" font-size="14" fill="#1F2329" text-anchor="middle">驱逐 ＞75% 偏斜热机</text>
+<rect x="699.3" y="360" width="239.7" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="819.2" y="385" font-size="14" fill="#1F2329" text-anchor="middle">填补 ＜20% 空闲冷机</text>
+<polyline points="497.5,419 497.5,431" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="491.5,431 497.5,441 503.5,431" fill="#8F959E"/>
+<rect x="40" y="444" width="915" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="484.8" font-size="18" fill="#646A73" font-weight="bold">单机微拓扑</text>
+<text x="60" y="506.2" font-size="12" fill="#646A73">Kubelet + NRT</text>
+<rect x="196" y="460" width="239.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="315.8" y="493" font-size="14" fill="#1F2329" text-anchor="middle">CPU static 独占整核</text>
+<rect x="447.7" y="460" width="239.7" height="56" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="layer-chip"/>
+<text x="567.5" y="483" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">single-numa-node</text>
+<text x="567.5" y="503" font-size="12" fill="#646A73" text-anchor="middle">守 80 ns 避 140 ns</text>
+<rect x="699.3" y="460" width="239.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="819.2" y="493" font-size="14" fill="#1F2329" text-anchor="middle">NRT 回传剩余拓扑</text>
+<rect x="967" y="128" width="193" height="404" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1063.5" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">核心观测点</text>
+<rect x="983" y="184" width="161" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1063.5" y="211" font-size="14" fill="#1F2329" text-anchor="middle">pending_pods</text>
+<rect x="983" y="238" width="161" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1063.5" y="265" font-size="14" fill="#1F2329" text-anchor="middle">attempts_total</text>
+<rect x="983" y="292" width="161" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1063.5" y="319" font-size="14" fill="#1F2329" text-anchor="middle">NRT CRD 对象</text>
+<rect x="983" y="346" width="161" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1063.5" y="373" font-size="14" fill="#1F2329" text-anchor="middle">cpu_manager_state</text>
+<text x="40" y="572" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes 1.28–1.31 SIG-Scheduling 与 SIG-Node 架构规范</text>
+</svg>

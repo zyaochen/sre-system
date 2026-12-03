@@ -1,0 +1,91 @@
+{
+  "type": "sequence",
+  "title": "10 s 异步轮询拦不住 80 ms 内存尖峰直撞内核同步 OOM",
+  "subtitle": "毫秒级堆分配洪峰在两次 housekeeping 采样间隙直接击穿物理页防线",
+  "source": "来源：Kubelet eviction_manager.go 轮询机制与内核 alloc_pages 慢路径时序",
+  "actors": [
+    {
+      "name": "突发容器",
+      "sub": "Burstable 进程",
+      "tone": "risk"
+    },
+    {
+      "name": "Linux 内核 MM",
+      "sub": "alloc_pages / OOM",
+      "tone": "main"
+    },
+    {
+      "name": "cAdvisor",
+      "sub": "cgroup 指标采样",
+      "tone": "base"
+    },
+    {
+      "name": "Kubelet 驱逐器",
+      "sub": "10 s 同步循环",
+      "tone": "contrast"
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "t = 0.0 s：常规轮询见余量充足，放行睡眠 10 s"
+    },
+    {
+      "at": 3,
+      "label": "t = 3.2 s：80 ms 内狂吞 18 GiB 匿名页，越过 Kubelet 直撞内核"
+    },
+    {
+      "at": 7,
+      "label": "t = 10.0 s：Kubelet 醒来仅见到尸体与 Exit Code 137"
+    }
+  ],
+  "messages": [
+    {
+      "from": "Kubelet 驱逐器",
+      "to": "cAdvisor",
+      "text": "拉取节点 WorkingSet 快照"
+    },
+    {
+      "from": "cAdvisor",
+      "to": "Kubelet 驱逐器",
+      "text": "available = 16 GiB > 4 GiB",
+      "reply": true
+    },
+    {
+      "from": "Kubelet 驱逐器",
+      "to": "Kubelet 驱逐器",
+      "text": "未越水线，休眠等下一轮 10 s"
+    },
+    {
+      "from": "突发容器",
+      "to": "Linux 内核 MM",
+      "text": "80 ms 并发缺页申请 18 GiB"
+    },
+    {
+      "from": "Linux 内核 MM",
+      "to": "Linux 内核 MM",
+      "text": "Direct Reclaim 回收文件页耗尽"
+    },
+    {
+      "from": "Linux 内核 MM",
+      "to": "突发容器",
+      "text": "同步触发 OOM 发 SIGKILL (9)",
+      "reply": true
+    },
+    {
+      "from": "突发容器",
+      "to": "cAdvisor",
+      "text": "进程退出，落盘 oom_kill +1"
+    },
+    {
+      "from": "Kubelet 驱逐器",
+      "to": "cAdvisor",
+      "text": "10 s 到期苏醒，感知容器终止"
+    },
+    {
+      "from": "Kubelet 驱逐器",
+      "to": "Kubelet 驱逐器",
+      "text": "回填 OOMKilled 与 Exit 137"
+    }
+  ]
+}

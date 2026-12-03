@@ -1,0 +1,71 @@
+{
+  "type": "table",
+  "title": "Linux 八大 Namespace 演进版本、隔离视图与宿主机漏出风险",
+  "subtitle": "按合入主线内核版本排序；隔离仅作用于名字查找表，底层内核锁与资源池依然全局共享",
+  "source": "来源：Michael Kerrisk LWN Namespaces 系列与 Linux man-pages",
+  "columns": [
+    "名字空间",
+    "合入内核",
+    "隔离的局部内核视图",
+    "典型宿主机泄露与工程盲区"
+  ],
+  "rows": [
+    [
+      "Mount (mnt)",
+      "2.4.19",
+      "挂载点树与根文件系统",
+      {
+        "text": "MS_SHARED 风暴撞穿 fs.mount-max 100000",
+        "tone": "risk"
+      }
+    ],
+    [
+      "UTS (uts)",
+      "2.6.19",
+      "nodename 与 domainname",
+      "uname -r 仍暴露宿主机真实内核版本"
+    ],
+    [
+      "IPC (ipc)",
+      "2.6.19",
+      "POSIX 消息队列与共享内存",
+      {
+        "text": "/dev/shm 默认仅 64 MiB 易触发 SIGBUS",
+        "tone": "risk"
+      }
+    ],
+    [
+      "PID (pid)",
+      "2.6.24",
+      "嵌套进程号与容器 PID 1",
+      {
+        "text": "PID 1 吞信号 + 僵尸耗尽 pid_max 32768",
+        "tone": "risk"
+      }
+    ],
+    [
+      "Network (net)",
+      "2.6.29",
+      "网卡、路由表、端口与连接跟踪",
+      "句柄残留致 Dying Netns 泄漏 Slab 内存"
+    ],
+    [
+      "User (user)",
+      "3.8",
+      "容器内外 UID/GID 与能力映射",
+      "未启用时容器 uid 0 等同宿主机真实 root"
+    ],
+    [
+      "Cgroup (cgroup)",
+      "4.6",
+      "/proc/self/cgroup 相对根路径",
+      "不改变 /proc/cpuinfo 与 /proc/meminfo"
+    ],
+    [
+      "Time (time)",
+      "5.6",
+      "MONOTONIC 与 BOOTTIME 偏移",
+      "CLOCK_REALTIME 墙钟仍与宿主机全局同步"
+    ]
+  ]
+}

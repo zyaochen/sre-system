@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="27" fill="#1F2329" font-weight="bold" data-role="title">makedumpfile -d 31 剔除缓存与用户页，把 512 GiB 转储压至 6.4 GiB</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">512.0 GiB 生产节点在各级过滤掩码下的 vmcore 体积（按 1.6 GB/s NVMe 约 4.3 s 落盘）</text>
+<text x="180.8" y="165.3" font-size="14" fill="#1F2329" text-anchor="end">-d 0 全量物理页</text>
+<rect x="194.8" y="146.4" width="965.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="194.8" y="146.4" width="629.8" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="832.5" y="164.9" font-size="13" fill="#D83931" font-weight="bold">512 GiB</text>
+<text x="900.9" y="164.9" font-size="13" fill="#646A73">· 含全部缓存与用户页（约 343.6 s）</text>
+<text x="180.8" y="207.3" font-size="14" fill="#1F2329" text-anchor="end">-d 17 去零页与空闲</text>
+<rect x="194.8" y="188.4" width="965.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="194.8" y="188.4" width="551" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="753.8" y="206.9" font-size="13" fill="#646A73">448 GiB</text>
+<text x="808.9" y="206.9" font-size="13" fill="#646A73">· 剔除 64.0 GiB 零页与伙伴空闲页</text>
+<text x="180.8" y="249.3" font-size="14" fill="#1F2329" text-anchor="end">-d 23 再去页缓存</text>
+<rect x="194.8" y="230.4" width="965.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="194.8" y="230.4" width="275.5" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="478.3" y="248.9" font-size="13" fill="#D46B08" font-weight="bold">224 GiB</text>
+<text x="546.7" y="248.9" font-size="13" fill="#646A73">· 再剔除 224.0 GiB Page Cache</text>
+<text x="180.8" y="291.3" font-size="14" fill="#1F2329" text-anchor="end">-d 31 仅留内核态</text>
+<rect x="194.8" y="272.4" width="965.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="194.8" y="272.4" width="7.9" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="210.6" y="290.9" font-size="13" fill="#245BDB" font-weight="bold">6.4 GiB</text>
+<text x="274.4" y="290.9" font-size="13" fill="#646A73">· 剔 208.0 GiB 用户页并 zstd 2.5x 压缩</text>
+<line x1="219.4" y1="140.4" x2="219.4" y2="270.4" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="219.4" y1="302.4" x2="219.4" y2="306.4" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="219.4" y="324.4" font-size="12" fill="#646A73" text-anchor="middle">快速落盘红线 20.0 GiB</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：makedumpfile(8) 掩码规范与 512.0 GiB 节点典型内存分布算例</text>
+</svg>

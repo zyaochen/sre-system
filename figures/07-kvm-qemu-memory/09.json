@@ -1,0 +1,70 @@
+{
+  "type": "tree",
+  "title": "虚机性能退化先按 Steal Time 与 VM-Exit 四路定界",
+  "subtitle": "第 6 章 12 步排障 Runbook 分流树；区分客户机内部瓶颈与宿主机侧干扰",
+  "source": "来源：本篇第 6 章云主机与 KVM 排障 Runbook",
+  "root": {
+    "label": "虚机延迟毛刺 / 卡顿",
+    "sub": "对拍 Guest mpstat 与 Host perf kvm",
+    "tone": "main",
+    "children": [
+      {
+        "label": "%st > 2% 持续飙高",
+        "tone": "risk",
+        "emph": true,
+        "children": [
+          {
+            "label": "宿主机超卖争抢",
+            "sub": "查宿主机 load 与绑核"
+          },
+          {
+            "label": "突发实例积分耗尽",
+            "sub": "查 CPU Credit 余额"
+          }
+        ]
+      },
+      {
+        "label": "VM-Exit > 50,000/s",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "PAUSE_INSTRUCTION 高",
+            "sub": "LHP 锁抢占 / 核验 pvspinlock"
+          },
+          {
+            "label": "IO / MMIO 占比高",
+            "sub": "换 Virtio + APICv 直投"
+          }
+        ]
+      },
+      {
+        "label": "IPC 低且 dTLB 高",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "EPT_VIOLATION 激增",
+            "sub": "开启双侧 2 MiB / 1 GiB 大页"
+          },
+          {
+            "label": "balloon / ksmd 活跃",
+            "sub": "停气球回收并关 KSM"
+          }
+        ]
+      },
+      {
+        "label": "热迁移卡死或闪断",
+        "tone": "base",
+        "children": [
+          {
+            "label": "脏页率 > 链路带宽",
+            "sub": "开 multifd 或 Auto-Converge"
+          },
+          {
+            "label": "Stop-Copy 超 300 ms",
+            "sub": "调 downtime 或切业务低峰"
+          }
+        ]
+      }
+    ]
+  }
+}

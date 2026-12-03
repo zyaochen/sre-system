@@ -1,0 +1,50 @@
+{
+  "type": "flow",
+  "title": "超标量乱序流水线经五站推进，后端访存停顿直接拖垮 IPC",
+  "subtitle": "以 3.2 GHz 5-wide 核心为例，单周期 0.3125 ns，健康负载 IPC=1.25 对应 4.00 GIPS",
+  "source": "来源：Intel SDM 与本文 tools/arith.py pipeline 算例",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "取指与译码",
+      "lines": [
+        "L1i 32 KiB + μop 缓存"
+      ],
+      "metric": "取指供给",
+      "tone": "base"
+    },
+    {
+      "title": "重命名分配",
+      "lines": [
+        "消除假依赖 · 派发槽位"
+      ],
+      "metric": "5 wide",
+      "tone": "base"
+    },
+    {
+      "title": "保留站发射",
+      "lines": [
+        "RS 乱序挑就绪微操作"
+      ],
+      "metric": "乱序调度",
+      "tone": "main"
+    },
+    {
+      "title": "执行端口",
+      "lines": [
+        "ALU 运算与 DRAM 加载"
+      ],
+      "metric": "80 ns",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "ROB 退休",
+      "lines": [
+        "按序提交寄存器状态"
+      ],
+      "metric": "4.00 GIPS",
+      "tone": "good"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 576" width="1200" height="576">
+<rect x="0" y="0" width="1200" height="576" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按爆炸半径与自愈难度四象限归档 18 起系统级公开故障</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">右上象限具备跨节点传染或带外自锁特征，须靠硬件遥测与分级灰度熔断</text>
+<rect x="211.6" y="152" width="468.2" height="150" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="quadrant"/>
+<text x="231.6" y="192.3" font-size="18" fill="#D46B08" font-weight="bold">单机隐蔽黑洞（4 起）</text>
+<circle cx="235.6" cy="221" r="3" fill="#FF8800"/>
+<text x="247.6" y="225.9" font-size="14" fill="#1F2329">⑱ oom.group=0 残留主进程黑洞</text>
+<circle cx="235.6" cy="243" r="3" fill="#FF8800"/>
+<text x="247.6" y="247.9" font-size="14" fill="#1F2329">③ CFS 核空转 / ⑬ 缺帧指针盲区</text>
+<circle cx="235.6" cy="265" r="3" fill="#FF8800"/>
+<text x="247.6" y="269.9" font-size="14" fill="#1F2329">② NUMA 局部换页 (Swap Insanity)</text>
+<rect x="691.8" y="152" width="468.2" height="150" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="quadrant"/>
+<text x="711.8" y="192.3" font-size="18" fill="#D83931" font-weight="bold">全局死锁与静默污染（5 起）</text>
+<circle cx="715.8" cy="221" r="3" fill="#F54A45"/>
+<text x="727.8" y="225.9" font-size="14" fill="#1F2329">⑭ CrowdStrike 850 万台启动死锁</text>
+<circle cx="715.8" cy="243" r="3" fill="#F54A45"/>
+<text x="727.8" y="247.9" font-size="14" fill="#1F2329">⑮ 水银核心 SDC / ⑯ 万卡 419 次中断</text>
+<circle cx="715.8" cy="265" r="3" fill="#F54A45"/>
+<text x="727.8" y="269.9" font-size="14" fill="#1F2329">⑩ Roblox 73 h 雪崩 / ⑰ 反亲和堵调度</text>
+<rect x="211.6" y="314" width="468.2" height="150" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="quadrant"/>
+<text x="231.6" y="354.3" font-size="18" fill="#646A73" font-weight="bold">单机配额与逃逸边界（5 起）</text>
+<circle cx="235.6" cy="383" r="3" fill="#BBBFC4"/>
+<text x="247.6" y="387.9" font-size="14" fill="#1F2329">⑤ runc 逃逸 / ⑨ Dirty Pipe 覆写</text>
+<circle cx="235.6" cy="405" r="3" fill="#BBBFC4"/>
+<text x="247.6" y="409.9" font-size="14" fill="#1F2329">⑥ CFS 周期误节流 / ⑧ 脏页冻结</text>
+<circle cx="235.6" cy="427" r="3" fill="#BBBFC4"/>
+<text x="247.6" y="431.9" font-size="14" fill="#1F2329">⑪ PLEG 超时驱逐单节点 NotReady</text>
+<rect x="691.8" y="314" width="468.2" height="150" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="quadrant"/>
+<text x="711.8" y="354.3" font-size="18" fill="#245BDB" font-weight="bold">机群同构脉冲冲击（4 起）</text>
+<circle cx="715.8" cy="383" r="3" fill="#3370FF"/>
+<text x="727.8" y="387.9" font-size="14" fill="#1F2329">① 闰秒 hrtimer 机群同步 100% CPU</text>
+<circle cx="715.8" cy="405" r="3" fill="#3370FF"/>
+<text x="727.8" y="409.9" font-size="14" fill="#1F2329">④ KPTI 补丁集群系统调用税陡增</text>
+<circle cx="715.8" cy="427" r="3" fill="#3370FF"/>
+<text x="727.8" y="431.9" font-size="14" fill="#1F2329">⑦ Slab/conntrack 抖动 / ⑫ 快照演进</text>
+<polyline points="189.6,464 189.6,162" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="183.6,162 189.6,152 195.6,162" fill="#8F959E"/>
+<text x="189.6" y="142" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">现场定位与恢复自愈难度</text>
+<text x="179.6" y="176" font-size="13" fill="#646A73" text-anchor="end">带外锁死或静默污染难查</text>
+<text x="179.6" y="456" font-size="13" fill="#646A73" text-anchor="end">分钟级重启或限流自愈</text>
+<polyline points="211.6,484 1150,484" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1150,478 1160,484 1150,490" fill="#8F959E"/>
+<text x="211.6" y="506" font-size="13" fill="#646A73">单容器 / 单机进程级</text>
+<text x="1160" y="506" font-size="13" fill="#646A73" text-anchor="end">整集群 / 全球同步级</text>
+<text x="685.8" y="506" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">单次触发的故障爆炸半径</text>
+<text x="40" y="552" font-size="12" fill="#646A73" data-role="source">来源：本文第 4 章 18 起公开系统级故障案例库分类统计</text>
+</svg>

@@ -1,0 +1,70 @@
+{
+  "type": "tree",
+  "title": "按机内拓扑、驱动守护与锁页水线三路定界 AI 节点故障",
+  "subtitle": "训练通信掉速、推理冷启动卡死或宿主机无故 OOM 时的十分钟排障决策树",
+  "source": "来源：本文第 6 章 AI 节点排障 Runbook 整理",
+  "root": {
+    "label": "AI 节点系统异常",
+    "sub": "P2P 掉速 / 初始化超时 / 宿主 OOM",
+    "tone": "main",
+    "children": [
+      {
+        "label": "PCIe 与 NVLink 拓扑",
+        "sub": "nvidia-smi topo / lspci",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "ACSCtl SrcValid+",
+            "sub": "关 Switch ACS 恢复 PIX"
+          },
+          {
+            "label": "跨路落入 SYS 路径",
+            "sub": "对齐 GPU-NIC-CPU 亲和"
+          },
+          {
+            "label": "BAR1 仅 256 MiB",
+            "sub": "BIOS 开 Resizable BAR"
+          }
+        ]
+      },
+      {
+        "label": "内核驱动与守护进程",
+        "sub": "systemctl / dmesg",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "cudaInit 卡 2–5 s",
+            "sub": "启用 nvidia-persistenced"
+          },
+          {
+            "label": "报 Error 802 未就绪",
+            "sub": "拉起 nvidia-fabricmanager"
+          },
+          {
+            "label": "GSP 或 peermem 异常",
+            "sub": "核查模块与内核符号匹配"
+          }
+        ]
+      },
+      {
+        "label": "锁页与统一内存风暴",
+        "sub": "/proc/meminfo / ulimit",
+        "tone": "good",
+        "children": [
+          {
+            "label": "Mlocked 逼近物理上限",
+            "sub": "收敛 num_workers 与预取"
+          },
+          {
+            "label": "报 MemoryAllocation",
+            "sub": "调高 memlock 限制值"
+          },
+          {
+            "label": "UVM 缺页跌破 5 GB/s",
+            "sub": "加 MemAdvise 消除乒乓"
+          }
+        ]
+      }
+    ]
+  }
+}

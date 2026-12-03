@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 468.5" width="1200" height="468.5">
+<rect x="0" y="0" width="1200" height="468.5" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Kata 借 virtio-fs DAX 直映宿主页缓存，消除 820 MiB 双份缓存</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">DAX 窗口通过 EPT 二阶段页表直连宿主物理页；漏开 DAX 会令客户机缓存退化为宿主不可回收匿名页</text>
+<text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">客户机容器层</text>
+<text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">微虚机地址映射</text>
+<text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">宿主机沙箱守护</text>
+<text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">宿主机存储层</text>
+<polyline points="252,190.5 330,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,184.5 340,190.5 330,196.5" fill="#8F959E"/>
+<polyline points="252,311.5 330,311.5" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="330,305.5 340,311.5 330,317.5" fill="#8F959E"/>
+<polyline points="556,190.5 597,190.5 597,251 634,251" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,245 644,251 634,257" fill="#8F959E"/>
+<polyline points="556,311.5 597,311.5 597,251 634,251" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,245 644,251 634,257" fill="#8F959E"/>
+<polyline points="860,251 901,251 901,311.5 938,311.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,305.5 948,311.5 938,317.5" fill="#8F959E"/>
+<polyline points="860,372 901,372 901,311.5 938,311.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,305.5 948,311.5 938,317.5" fill="#8F959E"/>
+<polyline points="144,227 144,265" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="138,265 144,275 150,265" fill="#8F959E"/>
+<rect x="40" y="158" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="144" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">业务容器进程</text>
+<text x="144" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">RSS 1,150 MiB</text>
+<rect x="40" y="279" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="144" y="306.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Guest 页缓存</text>
+<text x="144" y="326.7" font-size="12" fill="#646A73" text-anchor="middle">漏开 DAX 多占 820 MiB</text>
+<rect x="344" y="158" width="208" height="65" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="node"/>
+<text x="448" y="185.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">DAX 映射窗口</text>
+<text x="448" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">2 MiB 切片直连 EPT</text>
+<rect x="344" y="279" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="448" y="306.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">virtio-fs 队列</text>
+<text x="448" y="326.7" font-size="12" fill="#646A73" text-anchor="middle">vhost-user 元数据请求</text>
+<rect x="648" y="218.5" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="752" y="246.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">virtiofsd 进程</text>
+<text x="752" y="266.2" font-size="12" fill="#646A73" text-anchor="middle">Rust 守护 mmap 映射</text>
+<rect x="648" y="339.5" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="752" y="367.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">VMM 与父 cgroup</text>
+<text x="752" y="387.2" font-size="12" fill="#646A73" text-anchor="middle">EPT 映射 · Overhead 256 MiB</text>
+<rect x="952" y="279" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="306.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">宿主 Page Cache</text>
+<text x="1056" y="326.7" font-size="12" fill="#646A73" text-anchor="middle">单份 820 MiB 跨虚机共享</text>
+<text x="291" y="181.5" font-size="12" fill="#646A73" text-anchor="middle">原地读写</text>
+<text x="152" y="250" font-size="12" fill="#646A73">无 DAX 拷贝</text>
+<text x="291" y="302.5" font-size="12" fill="#646A73" text-anchor="middle">FUSE 读块</text>
+<text x="576.5" y="181.5" font-size="12" fill="#646A73" text-anchor="middle">建映射</text>
+<text x="40" y="444.5" font-size="12" fill="#646A73" data-role="source">来源：Kata Containers 3.x virtio-fs DAX 架构规范与本文第 5.3 节复盘</text>
+</svg>

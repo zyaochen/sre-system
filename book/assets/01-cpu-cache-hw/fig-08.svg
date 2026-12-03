@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 542" width="1200" height="542">
+<rect x="0" y="0" width="1200" height="542" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">单比特纠错风暴诱发固件全核冻结，静默损坏则直接逃逸校验</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从硅片物理故障到固件/OS 处置的四条路径；红色为隐蔽毛刺与数据损坏风险</text>
+<text x="180" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">物理故障源</text>
+<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">硬件与固件拦截</text>
+<text x="1020" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">内核与业务后果</text>
+<polyline points="294,233 387,233 387,190.5 476,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,184.5 486,190.5 476,196.5" fill="#8F959E"/>
+<polyline points="294,233 387,233 387,275.5 476,275.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,269.5 486,275.5 476,281.5" fill="#8F959E"/>
+<polyline points="294,360.5 476,360.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,354.5 486,360.5 476,366.5" fill="#8F959E"/>
+<polyline points="294,445.5 476,445.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,439.5 486,445.5 476,451.5" fill="#8F959E"/>
+<polyline points="714,190.5 807,190.5 807,233 896,233" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="896,227 906,233 896,239" fill="#8F959E"/>
+<polyline points="714,275.5 807,275.5 807,233 896,233" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,227 906,233 896,239" fill="#8F959E"/>
+<polyline points="714,360.5 896,360.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,354.5 906,360.5 896,366.5" fill="#8F959E"/>
+<polyline points="714,445.5 896,445.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,439.5 906,445.5 896,451.5" fill="#8F959E"/>
+<rect x="70" y="200.5" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="180" y="228.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">DRAM 单比特 CE</text>
+<text x="180" y="248.2" font-size="12" fill="#646A73" text-anchor="middle">ECC 可自动纠错</text>
+<rect x="70" y="328" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="180" y="355.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">多比特 UCE</text>
+<text x="180" y="375.7" font-size="12" fill="#646A73" text-anchor="middle">超出 ECC 纠错力</text>
+<rect x="70" y="413" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="180" y="440.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">计算核老化缺陷</text>
+<text x="180" y="460.7" font-size="12" fill="#646A73" text-anchor="middle">Mercurial Core</text>
+<rect x="490" y="158" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="600" y="185.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">BIOS SMI 中断</text>
+<text x="600" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">全核冻结数毫秒</text>
+<rect x="490" y="243" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="600" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">CMCI 阈值中断</text>
+<text x="600" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">OS 原生通知</text>
+<rect x="490" y="328" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="600" y="355.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">MCE #MC 异常</text>
+<text x="600" y="375.7" font-size="12" fill="#646A73" text-anchor="middle">硬件机器检查</text>
+<rect x="490" y="413" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="600" y="440.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">无异常触发</text>
+<text x="600" y="460.7" font-size="12" fill="#646A73" text-anchor="middle">绕过 ALU 校验</text>
+<rect x="910" y="200.5" width="220" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="228.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">EDAC 计数告警</text>
+<text x="1020" y="248.2" font-size="12" fill="#646A73" text-anchor="middle">rasdaemon 采集</text>
+<rect x="910" y="328" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="355.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Poison 页隔离</text>
+<text x="1020" y="375.7" font-size="12" fill="#646A73" text-anchor="middle">SIGBUS 或 Panic</text>
+<rect x="910" y="413" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="440.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">静默数据损坏</text>
+<text x="1020" y="460.7" font-size="12" fill="#646A73" text-anchor="middle">脏密文 / 错哈希</text>
+<text x="340.5" y="224" font-size="12" fill="#646A73" text-anchor="middle">固件优先</text>
+<text x="340.5" y="251" font-size="12" fill="#646A73" text-anchor="middle">OS 优先</text>
+<text x="40" y="518" font-size="12" fill="#646A73" data-role="source">来源：Linux EDAC/hwpoison 文档与 Hochschild HotOS 2021</text>
+</svg>

@@ -1,0 +1,43 @@
+{
+  "type": "bars",
+  "title": "容器启动平均仅读 6% 镜像数据，EROFS 内核态懒加载将 20 GiB 冷启动压至 3.2 s",
+  "subtitle": "20 GiB AI 推理镜像在 500 MB/s 仓库带宽与 NVMe 节点上的首包就绪耗时对比（示意基准）",
+  "source": "来源：Harter et al. FAST 2016 Slacker、LWN 886985 EROFS+fscache 与本文第 2 章算例",
+  "unit": " s",
+  "rows": [
+    {
+      "label": "传统 OCI tar.gz 全量拉取解压",
+      "value": 78.0,
+      "tone": "risk",
+      "note": "全量拉取 + 单流 gzip 解压，94% 字节在启动期白拉"
+    },
+    {
+      "label": "zstd:chunked 全量并发解压",
+      "value": 46.5,
+      "tone": "contrast",
+      "note": "解压提速但仍须等整层下载完毕才能挂载"
+    },
+    {
+      "label": "AWS SOCI 外置索引懒加载",
+      "value": 11.4,
+      "tone": "base",
+      "note": "原镜像免转换，FUSE 按 4 MiB Span 拉取所需块"
+    },
+    {
+      "label": "eStargz 分块流式懒加载",
+      "value": 8.6,
+      "tone": "base",
+      "note": "兼容 gzip 格式，FUSE 凭 TOC 发起 HTTP Range"
+    },
+    {
+      "label": "Dragonfly Nydus (EROFS + fscache)",
+      "value": 3.2,
+      "tone": "good",
+      "note": "内核态 EROFS 零 FUSE 切换 + 1 MiB 块级 P2P 拉取"
+    }
+  ],
+  "ref": {
+    "value": 5.0,
+    "label": "在线推理弹性扩容 5.0 s 目标线"
+  }
+}

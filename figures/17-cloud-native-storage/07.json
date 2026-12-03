@@ -1,0 +1,126 @@
+{
+  "type": "graph",
+  "title": "FUSE 断连即抛 ENOTCONN，平滑升级须经套接字移交句柄",
+  "subtitle": "元数据与数据分离文件系统的数据流，以及经 Unix 域套接字 SCM_RIGHTS 无损移交 /dev/fuse 句柄",
+  "stages": [
+    {
+      "name": "业务与内核 VFS",
+      "nodes": [
+        {
+          "id": "app",
+          "title": "业务容器进程",
+          "sub": "open / stat / read",
+          "tone": "base"
+        },
+        {
+          "id": "vfs",
+          "title": "宿主 /dev/fuse",
+          "sub": "维护请求队列与 dcache",
+          "tone": "main",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "用户态 FUSE 守护",
+      "nodes": [
+        {
+          "id": "old_pod",
+          "title": "旧 Mount 进程",
+          "sub": "若异常退出即触发 ENOTCONN",
+          "tone": "risk"
+        },
+        {
+          "id": "new_pod",
+          "title": "新 Mount 进程",
+          "sub": "SCM_RIGHTS 继承同一 fd",
+          "tone": "good",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "本地缓存加速",
+      "nodes": [
+        {
+          "id": "meta_mem",
+          "title": "客户端属性缓存",
+          "sub": "attr-timeout=60 s 挡 stat",
+          "tone": "main"
+        },
+        {
+          "id": "nvme_cache",
+          "title": "本地 NVMe 缓存",
+          "sub": "缓存 4 MiB 数据 Block",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "远端持久化引擎",
+      "nodes": [
+        {
+          "id": "meta_db",
+          "title": "元数据引擎",
+          "sub": "Redis / TiKV 存 inode 树",
+          "tone": "main"
+        },
+        {
+          "id": "s3_obj",
+          "title": "对象存储 S3",
+          "sub": "持久化 64 MiB Chunk 分片",
+          "tone": "base"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "app",
+      "to": "vfs",
+      "label": "系统调用"
+    },
+    {
+      "from": "vfs",
+      "to": "old_pod",
+      "label": "升级前帧",
+      "dashed": true
+    },
+    {
+      "from": "old_pod",
+      "to": "new_pod",
+      "label": "移交 fd"
+    },
+    {
+      "from": "vfs",
+      "to": "new_pod",
+      "label": "无缝接管"
+    },
+    {
+      "from": "new_pod",
+      "to": "meta_mem",
+      "label": "查元数据"
+    },
+    {
+      "from": "meta_mem",
+      "to": "meta_db",
+      "label": "未命中查询"
+    },
+    {
+      "from": "new_pod",
+      "to": "nvme_cache",
+      "label": "读数据块"
+    },
+    {
+      "from": "nvme_cache",
+      "to": "s3_obj",
+      "label": "回源拉取"
+    }
+  ],
+  "callout": {
+    "label": "工程生死线",
+    "text": "严禁直接 kill -9 或 OOM 杀掉 FUSE 容器；一旦最后一个 /dev/fuse fd 关闭，业务挂载点必须重挂才能恢复",
+    "tone": "risk"
+  },
+  "source": "来源：Vangoor et al. FAST 2017 (FUSE) 与 JuiceFS Smooth Upgrade 架构文档"
+}

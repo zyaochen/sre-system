@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">8 卡各开 8 个 Worker 预取 512 MiB，锁死 32.00 GiB 物理页</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单机 8 × GPU 训练节点随单卡 DataLoader num_workers 增长的 Mlocked 不可回收内存占用</text>
+<text x="304" y="148.5" font-size="14" fill="#1F2329" text-anchor="end">num_workers = 1 (全机 8 子进程)</text>
+<rect x="318" y="129.6" width="842" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="318" y="129.6" width="38.9" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="364.9" y="148.1" font-size="13" fill="#2EA121" font-weight="bold">4 GiB</text>
+<text x="413.5" y="148.1" font-size="13" fill="#646A73">· 4.00 GiB 锁页</text>
+<text x="304" y="190.5" font-size="14" fill="#1F2329" text-anchor="end">num_workers = 2 (全机 16 子进程)</text>
+<rect x="318" y="171.6" width="842" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="318" y="171.6" width="77.8" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="403.8" y="190.1" font-size="13" fill="#2EA121" font-weight="bold">8 GiB</text>
+<text x="452.4" y="190.1" font-size="13" fill="#646A73">· 8.00 GiB 锁页</text>
+<text x="304" y="232.5" font-size="14" fill="#1F2329" text-anchor="end">num_workers = 4 (全机 32 子进程)</text>
+<rect x="318" y="213.6" width="842" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="318" y="213.6" width="155.7" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="481.6" y="232.1" font-size="13" fill="#245BDB" font-weight="bold">16 GiB</text>
+<text x="540.1" y="232.1" font-size="13" fill="#646A73">· 16.00 GiB 锁页</text>
+<text x="304" y="274.5" font-size="14" fill="#1F2329" text-anchor="end">num_workers = 8 (全机 64 子进程)</text>
+<rect x="318" y="255.6" width="842" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="318" y="255.6" width="311.3" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="637.3" y="274.1" font-size="13" fill="#D46B08" font-weight="bold">32 GiB</text>
+<text x="695.8" y="274.1" font-size="13" fill="#646A73">· 32.00 GiB 典型上限</text>
+<text x="304" y="316.5" font-size="14" fill="#1F2329" text-anchor="end">num_workers = 16 (全机 128 子进程)</text>
+<rect x="318" y="297.6" width="842" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="318" y="297.6" width="622.7" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="948.6" y="316.1" font-size="13" fill="#D83931" font-weight="bold">64 GiB</text>
+<text x="1007.1" y="316.1" font-size="13" fill="#646A73">· 64.00 GiB 易爆 OOM</text>
+<line x1="629.3" y1="123.6" x2="629.3" y2="211.6" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="629.3" y1="243.6" x2="629.3" y2="331.6" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="629.3" y="349.6" font-size="12" fill="#646A73" text-anchor="middle">32.00 GiB 警戒线</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本文 tools/arith.py pinned 算例（每 Worker 锁页缓冲 512 MiB）</text>
+</svg>

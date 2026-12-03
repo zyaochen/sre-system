@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 606" width="1200" height="606">
+<rect x="0" y="0" width="1200" height="606" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">首次触页塞满 Node 0，余 40% 内存仍爆发换页风暴</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">256 GiB 双路主机上单实例预热 110 GiB 缓冲池引发 Swap Insanity 时序</text>
+<line x1="180" y1="186" x2="180" y2="542" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">主线程</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">运行于 Node 0</text>
+<line x1="460" y1="186" x2="460" y2="542" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">Node 0 内存</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">容量 128 GiB</text>
+<line x1="740" y1="186" x2="740" y2="542" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Node 1 内存</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">空闲 ＞100 GiB</text>
+<line x1="1020" y1="186" x2="1020" y2="542" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">kswapd0</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">页回收与 Swap</text>
+<rect x="40" y="204" width="258" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="169" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">单线程预热致物理页 100% 集中于 Node 0</text>
+<line x1="306" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">mmap + 首次触页 110 GiB</text>
+<polyline points="180,263 448,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,257 458,263 448,269" fill="#8F959E"/>
+<text x="470" y="295.6" font-size="13" fill="#1F2329">MPOL_DEFAULT 全落本地</text>
+<polyline points="460,304 486,304 486,322 474,322" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="474,316 464,322 474,328" fill="#8F959E"/>
+<text x="190" y="362.6" font-size="13" fill="#1F2329">叠加脏页缓存逼近 128 GiB</text>
+<polyline points="180,371 448,371" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,365 458,371 448,377" fill="#8F959E"/>
+<rect x="40" y="387" width="298.1" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="189.1" y="403.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">整机空闲逾 40%，Node 0 却独自陷入换页死螺旋</text>
+<line x1="346.1" y1="399" x2="1160" y2="399" stroke="#EFF0F1" stroke-width="1"/>
+<text x="470" y="437.6" font-size="13" fill="#1F2329">跌破 low 水线触发本地回收</text>
+<polyline points="460,446 1008,446" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,440 1018,446 1008,452" fill="#8F959E"/>
+<text x="1010" y="478.6" font-size="13" fill="#1F2329" text-anchor="end">zone_reclaim=1 拒借远端页</text>
+<polyline points="1020,487 752,487" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="752,481 742,487 752,493" fill="#8F959E"/>
+<text x="1010" y="519.5" font-size="13" fill="#1F2329" text-anchor="end">狂换匿名页 · 延迟飙百倍</text>
+<polyline points="1020,528 192,528" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,522 182,528 192,534" fill="#8F959E"/>
+<text x="40" y="582" font-size="12" fill="#646A73" data-role="source">来源：Jeremy Cole MySQL Swap Insanity 分析与 Linux mm/mempolicy 机制</text>
+</svg>

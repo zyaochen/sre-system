@@ -1,0 +1,49 @@
+{
+  "type": "tree",
+  "title": "按线上症状五分钟定位到对应篇目与排障清单",
+  "subtitle": "先分清是计算毛刺、内存 OOM、存储卡盘、容器异常还是 GPU 节点故障，再翻对应篇目",
+  "source": "来源：SRE-System 阅读路径与 SYS-21 清单总表",
+  "root": {
+    "label": "线上系统症状",
+    "sub": "22 篇 · 265 项检查",
+    "tone": "main",
+    "children": [
+      {
+        "label": "CPU 慢 / Load 飙高",
+        "sub": "执行与调度",
+        "tone": "base",
+        "children": [
+          { "label": "CPU 低却长尾飙升", "sub": "SYS-02 / SYS-11 节流" },
+          { "label": "Load 破百但核空闲", "sub": "SYS-02 / SYS-04 D 态" }
+        ]
+      },
+      {
+        "label": "内存抖动 / OOM",
+        "sub": "地址与容量",
+        "tone": "base",
+        "children": [
+          { "label": "Direct Reclaim 卡顿", "sub": "SYS-03 / SYS-06 NUMA" },
+          { "label": "Exit 137 与误驱逐", "sub": "SYS-15 WorkingSet" }
+        ]
+      },
+      {
+        "label": "存储满 / 节点失联",
+        "sub": "持久化与运行时",
+        "tone": "base",
+        "children": [
+          { "label": "脏页冻结与写放大", "sub": "SYS-04 / SYS-17 NVMe" },
+          { "label": "PLEG 与挂载卡死", "sub": "SYS-10 / SYS-12 CRI" }
+        ]
+      },
+      {
+        "label": "AI 训推挂死 / 慢卡",
+        "sub": "AI 系统层",
+        "tone": "risk",
+        "children": [
+          { "label": "锁页 OOM 与卡盘", "sub": "SYS-18 / SYS-19 GDS" },
+          { "label": "Xid 掉卡与静默算错", "sub": "SYS-20 降频与 SDC" }
+        ]
+      }
+    ]
+  }
+}

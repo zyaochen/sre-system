@@ -1,0 +1,87 @@
+{
+  "type": "graph",
+  "title": "跨 Socket 错配使 DMA 横穿 UPI 并丢掉 DDIO 加速",
+  "subtitle": "网卡挂在 Socket 0 根复合体下，本地消费命中 L3，跨路消费则穿透互联写远端 DRAM",
+  "source": "来源：Intel DDIO 技术白皮书与 Neugebauer SIGCOMM 2018",
+  "stages": [
+    {
+      "name": "PCIe 外设层",
+      "nodes": [
+        {
+          "id": "nic0",
+          "title": "200G 网卡",
+          "sub": "挂 Socket 0 RC",
+          "tone": "main"
+        },
+        {
+          "id": "nvme1",
+          "title": "NVMe 盘阵",
+          "sub": "挂 Socket 1 RC",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "根复合体与互联",
+      "nodes": [
+        {
+          "id": "rc0",
+          "title": "Socket 0 RC",
+          "sub": "DDIO 直写本地 L3",
+          "tone": "good"
+        },
+        {
+          "id": "upi",
+          "title": "UPI / IF 互联",
+          "sub": "跨跳 140 ns 瓶颈",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "计算与消费端",
+      "nodes": [
+        {
+          "id": "app0",
+          "title": "本地核进程",
+          "sub": "Node 0 · L3 命中",
+          "tone": "good"
+        },
+        {
+          "id": "app1",
+          "title": "远端核 / GPU",
+          "sub": "Node 1 · 丢 DDIO",
+          "tone": "risk"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "nic0",
+      "to": "rc0",
+      "label": "Gen5 DMA"
+    },
+    {
+      "from": "rc0",
+      "to": "app0",
+      "label": "直读本地 L3"
+    },
+    {
+      "from": "rc0",
+      "to": "upi",
+      "label": "跨路转发"
+    },
+    {
+      "from": "upi",
+      "to": "app1",
+      "label": "落远端 DRAM"
+    },
+    {
+      "from": "nvme1",
+      "to": "upi",
+      "label": "反向跨跳"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 549.2" width="1200" height="549.2">
+<rect x="0" y="0" width="1200" height="549.2" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">104.0 GiB WorkingSet 把热页缓存全算作不可回收负载</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">128.0 GiB 节点已用 118.0 GiB 时的 WorkingSet 推导与 +20.0 GiB 驱逐余量</text>
+<text x="180" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">已用 118.0 GiB</text>
+<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">Kubelet 折算</text>
+<text x="1020" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">水线判定</text>
+<polyline points="294,190.5 417.5,190.5 417.5,271.2 476,271.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,265.2 486,271.2 476,277.2" fill="#8F959E"/>
+<polyline points="294,311.5 417.5,311.5 417.5,271.2 476,271.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,265.2 486,271.2 476,277.2" fill="#8F959E"/>
+<polyline points="294,432.5 356.5,432.5 356.5,392.2 476,392.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,386.2 486,392.2 476,398.2" fill="#8F959E"/>
+<polyline points="714,271.2 807,271.2 807,331.7 896,331.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,325.7 906,331.7 896,337.7" fill="#8F959E"/>
+<polyline points="714,392.2 807,392.2 807,331.7 896,331.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,325.7 906,331.7 896,337.7" fill="#8F959E"/>
+<polyline points="1020,368.2 1020,406.2" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="1014,406.2 1020,416.2 1026,406.2" fill="#8F959E"/>
+<rect x="70" y="158" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="180" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">anon + slab</text>
+<text x="180" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">64.0 GiB 匿名堆与内核项</text>
+<rect x="70" y="279" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="180" y="306.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">active_file</text>
+<text x="180" y="326.7" font-size="12" fill="#646A73" text-anchor="middle">40.0 GiB 热页缓存 · 不扣减</text>
+<rect x="70" y="400" width="220" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="180" y="427.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">inactive_file</text>
+<text x="180" y="447.7" font-size="12" fill="#646A73" text-anchor="middle">14.0 GiB 冷页缓存 · 可瞬丢</text>
+<rect x="490" y="238.7" width="220" height="65" rx="8" fill="#FFF1E0" stroke="#FF8800" stroke-width="2" data-role="node"/>
+<text x="600" y="266.6" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">WorkingSet</text>
+<text x="600" y="286.4" font-size="12" fill="#646A73" text-anchor="middle">118.0 - 14.0 = 104.0 GiB</text>
+<rect x="490" y="359.7" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="600" y="387.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">空闲 + 冷缓存</text>
+<text x="600" y="407.4" font-size="12" fill="#646A73" text-anchor="middle">10.0 + 14.0 = 24.0 GiB</text>
+<rect x="910" y="299.2" width="220" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="327.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">memory.available</text>
+<text x="1020" y="346.9" font-size="12" fill="#646A73" text-anchor="middle">128.0 - 104.0 = 24.0 GiB</text>
+<rect x="910" y="420.2" width="220" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="448.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">硬驱逐线 4.0 GiB</text>
+<text x="1020" y="467.9" font-size="12" fill="#646A73" text-anchor="middle">安全余量 +20.0 GiB</text>
+<text x="355.8" y="181.5" font-size="12" fill="#646A73" text-anchor="middle">计入</text>
+<text x="355.8" y="302.5" font-size="12" fill="#646A73" text-anchor="middle">全额计入</text>
+<text x="416.2" y="383.2" font-size="12" fill="#646A73" text-anchor="middle">扣除释放</text>
+<text x="760.5" y="262.2" font-size="12" fill="#646A73" text-anchor="middle">容量扣减</text>
+<text x="1028" y="391.2" font-size="12" fill="#646A73">对比硬线</text>
+<text x="40" y="525.2" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py evict 128 118 14 4 与 cAdvisor memory.stat 口径</text>
+</svg>

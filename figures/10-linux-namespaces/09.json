@@ -1,0 +1,61 @@
+{
+  "type": "tree",
+  "title": "容器视图失真、僵尸堆积与名字空间泄露四分支排障决策树",
+  "subtitle": "遇到非资源水位诱发的容器诡异停顿、退出码 135 或整机 fork/ENOMEM 报错时按四路快速定界",
+  "source": "来源：本文第 6 章 12 项容器 Namespace 排障 Runbook",
+  "root": {
+    "label": "容器隔离与视图异常",
+    "sub": "宿主机全局视角切入",
+    "tone": "main",
+    "children": [
+      {
+        "label": "线程暴涨节流",
+        "sub": "单周期停顿 96.88 ms",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "核对运行时并发度",
+            "sub": "开 automaxprocs / JDK17+",
+            "tone": "good"
+          }
+        ]
+      },
+      {
+        "label": "停机慢或 fork 失败",
+        "sub": "卡 30 s 或触顶 32768",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "查 NSpid=1 与 Z 态",
+            "sub": "换 tini 并锁 pids.max",
+            "tone": "good"
+          }
+        ]
+      },
+      {
+        "label": "PLEG 超时卡死",
+        "sub": "mountinfo 超 1000 行",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "查 MS_SHARED 扩散",
+            "sub": "禁双向传播并懒卸载",
+            "tone": "good"
+          }
+        ]
+      },
+      {
+        "label": "退出码 135 或 ENOMEM",
+        "sub": "shm 满或 Netns 泄露",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "查 64 MiB shm 与 lsns",
+            "sub": "挂内存卷并清残留挂载",
+            "tone": "good"
+          }
+        ]
+      }
+    ]
+  }
+}

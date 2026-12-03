@@ -1,0 +1,33 @@
+{
+  "type": "tree",
+  "title": "六大高频线上症状按可观测信号二分，两步锁定根因篇目",
+  "subtitle": "从告警表征切入内核计数器与运行时事件，避免盲目重启掩盖现场",
+  "source": "来源：本文第 3 章六大实战场景反向检索树",
+  "root": {
+    "label": "节点异常告警",
+    "sub": "60 s 只读初筛",
+    "children": [
+      {
+        "label": "延迟与负载异常",
+        "children": [
+          {"label": "CPU < 35% 但 P99 飙 10x", "sub": "节流 / %soft / %st", "tone": "risk"},
+          {"label": "Load > 100 但 CPU < 10%", "sub": "D 态栈 / 20% 脏页墙", "tone": "risk"}
+        ]
+      },
+      {
+        "label": "内存与存储越界",
+        "children": [
+          {"label": "Pod Exit 137 或 Evicted", "sub": "OOM / 驱逐 / 探针杀"},
+          {"label": "满盘或 Read-only 保护", "sub": "inode / +L1 / remount"}
+        ]
+      },
+      {
+        "label": "编排与万卡挂死",
+        "children": [
+          {"label": "NotReady 或卡生命周期", "sub": "PLEG / 卷残留 / PID 1"},
+          {"label": "NCCL 600 s 超时掉底", "sub": "Xid / 降频 / PCIe 降速", "tone": "main", "emph": true}
+        ]
+      }
+    ]
+  }
+}

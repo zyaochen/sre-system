@@ -1,0 +1,59 @@
+{
+  "type": "tree",
+  "title": "混部后在线 P99 劣化，先看调度排队再按 CPI 拆微架构瓶颈",
+  "subtitle": "单节点十分钟排障分流树；红色分支为最易漏诊的硅片级共享干扰",
+  "source": "来源：本文第 6 章 12 项量化 Runbook 提炼",
+  "root": {
+    "label": "在线 P99 飙升 2–4 倍",
+    "sub": "混部节点告警触发",
+    "tone": "main",
+    "children": [
+      {
+        "label": "CPU 调度层延迟",
+        "sub": "runqlat > 1 ms",
+        "tone": "base",
+        "children": [
+          {
+            "label": "CFS 周期节流",
+            "sub": "throttled_usec 增长"
+          },
+          {
+            "label": "同核 SMT 抢占慢",
+            "sub": "切 sched_ext / 核隔离"
+          }
+        ]
+      },
+      {
+        "label": "硅片微架构停顿",
+        "sub": "在线 CPI > 1.5x 基线",
+        "tone": "risk",
+        "emph": true,
+        "children": [
+          {
+            "label": "L3 缓存被冲刷",
+            "sub": "CMT 核查 + CAT 0x003"
+          },
+          {
+            "label": "内存带宽超 75%",
+            "sub": "MBM 核查 + MBA 10%"
+          }
+        ]
+      },
+      {
+        "label": "内核与回写阻塞",
+        "sub": "PSI some > 10%",
+        "tone": "base",
+        "children": [
+          {
+            "label": "脏页触 20% 同步墙",
+            "sub": "压离线 io.max"
+          },
+          {
+            "label": "CLOSID 耗尽 ENOSPC",
+            "sub": "收敛 resctrl 至 ≤8 组"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "type": "graph",
+  "title": "OCI 镜像以 SHA-256 寻址构建 Merkle DAG，解包后按 ChainID 落盘复用",
+  "subtitle": "从多架构索引到压缩层下载与快照解包：网络传输校验压缩态 Digest，宿主机缓存复用解压态 DiffID",
+  "source": "来源：OCI Image Specification v1.1 与 containerd Snapshotter 设计规范",
+  "stages": [
+    {
+      "name": "寻址入口",
+      "nodes": [
+        {
+          "id": "idx",
+          "title": "Image Index",
+          "sub": "多架构 SHA-256 路由",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "清单与配置",
+      "nodes": [
+        {
+          "id": "mf",
+          "title": "OCI Manifest",
+          "sub": "层压缩 Digest 列表",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "id": "cfg",
+          "title": "Image Config",
+          "sub": "CMD 与解压 DiffID",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "内容库与快照",
+      "nodes": [
+        {
+          "id": "blob",
+          "title": "Content Store",
+          "sub": "tar+gzip / zstd 块",
+          "tone": "base"
+        },
+        {
+          "id": "snap",
+          "title": "Snapshotter",
+          "sub": "按 ChainID 解压只读层",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "联合根视图",
+      "nodes": [
+        {
+          "id": "ovl",
+          "title": "OverlayFS 挂载",
+          "sub": "lowerdir 叠 upperdir",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "idx",
+      "to": "mf",
+      "label": "架构匹配"
+    },
+    {
+      "from": "mf",
+      "to": "cfg",
+      "label": "读配置"
+    },
+    {
+      "from": "mf",
+      "to": "blob",
+      "label": "拉压缩层"
+    },
+    {
+      "from": "cfg",
+      "to": "snap",
+      "label": "算 ChainID"
+    },
+    {
+      "from": "blob",
+      "to": "snap",
+      "label": "校验解压"
+    },
+    {
+      "from": "snap",
+      "to": "ovl",
+      "label": "联合挂载"
+    }
+  ]
+}

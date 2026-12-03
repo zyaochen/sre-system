@@ -1,0 +1,63 @@
+{
+  "type": "line",
+  "title": "无界 PodAntiAffinity 令 5,000 节点调度吞吐跌至 5 pods/s",
+  "subtitle": "三种调度配置在 500 至 5,000 节点规模下的有效调度吞吐（SchedulerPerf 基准示意）",
+  "source": "来源：Kubernetes SIG-Scheduling SchedulerPerf 模型与本文 1.3–1.4 节复算",
+  "x": {
+    "labels": [
+      "500",
+      "1,000",
+      "2,500",
+      "5,000"
+    ],
+    "title": "集群节点规模（台）"
+  },
+  "y": {
+    "title": "调度吞吐",
+    "unit": " pods/s",
+    "min": 0,
+    "max": 250
+  },
+  "series": [
+    {
+      "name": "自适应采样 + TopologySpread",
+      "values": [
+        220,
+        205,
+        180,
+        155
+      ],
+      "tone": "good",
+      "labels": true
+    },
+    {
+      "name": "100% 全量节点打分",
+      "values": [
+        200,
+        120,
+        55,
+        28
+      ],
+      "tone": "contrast",
+      "labels": true
+    },
+    {
+      "name": "全命名空间无界 PodAntiAffinity",
+      "values": [
+        85,
+        32,
+        11,
+        5
+      ],
+      "tone": "risk",
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 2,
+      "index": 3,
+      "text": "对称扫描雪崩"
+    }
+  ]
+}

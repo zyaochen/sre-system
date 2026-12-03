@@ -1,0 +1,35 @@
+{
+  "type": "compare",
+  "title": "高危命令会二次引爆雪崩，须换用只读或 eBPF 探针",
+  "subtitle": "对比四类典型值班误操作与对应的零副作用观测动作",
+  "source": "来源：Linux ptrace / vm / VFS 内核机制与生产值班红线整理",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "严禁误敲的高危动作",
+      "tone": "base",
+      "verdict": "触发二次雪崩",
+      "rows": [
+        ["系统调用剖析", "裸敲 strace -fp 吞吐跌超 90%"],
+        ["页缓存治理", "echo 3 > drop_caches 击穿后端"],
+        ["内存超卖调整", "在线盲设 overcommit_memory=2"],
+        ["D 态与脏页处置", "狂敲 kill -9 或高脏页强拔盘"]
+      ]
+    },
+    {
+      "id": "②",
+      "icon": "✓",
+      "title": "无副作用的值班动作",
+      "primary": true,
+      "tone": "main",
+      "verdict": "生产标准规范",
+      "rows": [
+        ["系统调用剖析", "perf trace / syscount 开销 < 1%"],
+        ["页缓存治理", "fadvise 按文件释放或 cgroup 限额"],
+        ["内存超卖调整", "设 memory.high 缓冲与 QoS 分级"],
+        ["D 态与脏页处置", "读 /proc/<pid>/stack 等 nr_dirty 回落"]
+      ]
+    }
+  ]
+}

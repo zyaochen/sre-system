@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 748" width="1200" height="748">
+<rect x="0" y="0" width="1200" height="748" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按线上症状五分钟定位到对应篇目与排障清单</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">先分清是计算毛刺、内存 OOM、存储卡盘、容器异常还是 GPU 节点故障，再翻对应篇目</text>
+<rect x="135.6" y="376.5" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="235.6" y="401.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">线上系统症状</text>
+<text x="235.6" y="421.2" font-size="12" fill="#646A73" text-anchor="middle">22 篇 · 265 项检查</text>
+<polyline points="335.6,406 415.6,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="415.6,193 415.6,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="415.6,193 495.6,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="495.6" y="163.5" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="595.6" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">CPU 慢 / Load 飙高</text>
+<text x="595.6" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">执行与调度</text>
+<polyline points="695.6,193 775.6,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.6,157.5 775.6,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.6,157.5 855.6,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.6" y="128" width="208.8" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">CPU 低却长尾飙升</text>
+<text x="960" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">SYS-02 / SYS-11 节流</text>
+<polyline points="775.6,228.5 855.6,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.6" y="199" width="208.8" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">Load 破百但核空闲</text>
+<text x="960" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">SYS-02 / SYS-04 D 态</text>
+<polyline points="415.6,335 495.6,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="495.6" y="305.5" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="595.6" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">内存抖动 / OOM</text>
+<text x="595.6" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">地址与容量</text>
+<polyline points="695.6,335 775.6,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.6,299.5 775.6,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.6,299.5 855.6,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.6" y="270" width="208.8" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">Direct Reclaim 卡顿</text>
+<text x="960" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">SYS-03 / SYS-06 NUMA</text>
+<polyline points="775.6,370.5 855.6,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.6" y="341" width="208.8" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">Exit 137 与误驱逐</text>
+<text x="960" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">SYS-15 WorkingSet</text>
+<polyline points="415.6,477 495.6,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="495.6" y="447.5" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="595.6" y="472.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">存储满 / 节点失联</text>
+<text x="595.6" y="492.2" font-size="12" fill="#646A73" text-anchor="middle">持久化与运行时</text>
+<polyline points="695.6,477 775.6,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.6,441.5 775.6,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.6,441.5 855.6,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.6" y="412" width="208.8" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">脏页冻结与写放大</text>
+<text x="960" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">SYS-04 / SYS-17 NVMe</text>
+<polyline points="775.6,512.5 855.6,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.6" y="483" width="208.8" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">PLEG 与挂载卡死</text>
+<text x="960" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">SYS-10 / SYS-12 CRI</text>
+<polyline points="415.6,619 495.6,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="495.6" y="589.5" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="595.6" y="614.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">AI 训推挂死 / 慢卡</text>
+<text x="595.6" y="634.2" font-size="12" fill="#646A73" text-anchor="middle">AI 系统层</text>
+<polyline points="695.6,619 775.6,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.6,583.5 775.6,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.6,583.5 855.6,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.6" y="554" width="208.8" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">锁页 OOM 与卡盘</text>
+<text x="960" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">SYS-18 / SYS-19 GDS</text>
+<polyline points="775.6,654.5 855.6,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.6" y="625" width="208.8" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">Xid 掉卡与静默算错</text>
+<text x="960" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">SYS-20 降频与 SDC</text>
+<text x="40" y="724" font-size="12" fill="#646A73" data-role="source">来源：SRE-System 阅读路径与 SYS-21 清单总表</text>
+</svg>

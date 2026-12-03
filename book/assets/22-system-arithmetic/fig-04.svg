@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1300 420" width="1300" height="420">
+<rect x="0" y="0" width="1300" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">2.5 倍写放大把标称 5 年的企业级 SSD 磨损压短到 0.64 年</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">3.84 TB（1.0 DWPD 质保 5 年）NVMe 盘承接每日 12 TB 随机落盘的寿命传导链</text>
+<rect x="40" y="164.8" width="251.5" height="136" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="267.5" cy="190.8" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="267.5" y="195.3" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="205.1" font-size="18" fill="#1F2329" font-weight="bold">主机日写入量</text>
+<text x="60" y="241.9" font-size="26" fill="#646A73" font-weight="bold">12 TB</text>
+<text x="60" y="274.7" font-size="14" fill="#646A73">12 TB/day 随机落盘</text>
+<rect x="362.8" y="164.8" width="251.5" height="136" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="590.4" cy="190.8" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="590.4" y="195.3" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">2</text>
+<text x="382.8" y="205.1" font-size="18" fill="#1F2329" font-weight="bold">FTL 垃圾回收</text>
+<text x="382.8" y="241.9" font-size="26" fill="#D46B08" font-weight="bold">30.00 TB</text>
+<text x="382.8" y="274.7" font-size="14" fill="#646A73">闪存日写 30.00 TB/day</text>
+<rect x="685.6" y="164.8" width="251.5" height="136" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="step"/>
+<circle cx="913.2" cy="190.8" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="913.2" y="195.3" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">3</text>
+<text x="705.6" y="205.1" font-size="18" fill="#1F2329" font-weight="bold">等效日全盘写</text>
+<text x="705.6" y="241.9" font-size="26" fill="#D83931" font-weight="bold">7.81x</text>
+<text x="705.6" y="274.7" font-size="14" fill="#646A73">30.00 ÷ 3.84 TB 盘容</text>
+<rect x="1008.5" y="164.8" width="251.5" height="136" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
+<circle cx="1236" cy="190.8" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="1236" y="195.3" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">4</text>
+<text x="1028.5" y="205.1" font-size="18" fill="#1F2329" font-weight="bold">闪存理论寿命</text>
+<text x="1028.5" y="241.9" font-size="26" fill="#D83931" font-weight="bold">0.64 年</text>
+<text x="1028.5" y="274.7" font-size="14" fill="#646A73">对比 1.0 DWPD 质保 5 年</text>
+<polyline points="297.5,232.8 346.8,232.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="346.8,226.8 356.8,232.8 346.8,238.8" fill="#8F959E"/>
+<text x="327.2" y="223.8" font-size="12" fill="#646A73" text-anchor="middle">× 2.5</text>
+<polyline points="620.4,232.8 669.6,232.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="669.6,226.8 679.6,232.8 669.6,238.8" fill="#8F959E"/>
+<text x="650" y="223.8" font-size="12" fill="#646A73" text-anchor="middle">÷ 3.84</text>
+<polyline points="943.2,232.8 992.5,232.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="992.5,226.8 1002.5,232.8 992.5,238.8" fill="#8F959E"/>
+<text x="972.8" y="223.8" font-size="12" fill="#646A73" text-anchor="middle">5 ÷ 7.81</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py waf 12 2.5 3.84 1.0 复算输出</text>
+</svg>

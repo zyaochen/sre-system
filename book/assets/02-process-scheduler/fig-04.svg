@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 744" width="1200" height="744">
+<rect x="0" y="0" width="1200" height="744" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">五级调度类严格按序抢占，RT 限流 95% 为普通任务留生路</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下遍历 pick_next_task；上层有就绪任务时下层零时间片</text>
+<rect x="40" y="128" width="936.7" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#646A73" font-weight="bold">Stop 类</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">最高抢占</text>
+<rect x="210.6" y="144" width="369" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="395.2" y="177" font-size="14" fill="#1F2329" text-anchor="middle">stop_sched_class</text>
+<rect x="591.7" y="144" width="369" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="776.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">migration/N</text>
+<text x="776.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">跨核强迁 · 热插拔</text>
+<polyline points="508.4,219 508.4,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="502.4,231 508.4,241 514.4,231" fill="#8F959E"/>
+<rect x="40" y="244" width="936.7" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#646A73" font-weight="bold">Deadline 类</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">硬实时 EDF</text>
+<rect x="210.6" y="260" width="369" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="395.2" y="293" font-size="14" fill="#1F2329" text-anchor="middle">dl_sched_class</text>
+<rect x="591.7" y="260" width="369" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="776.2" y="283" font-size="14" fill="#1F2329" text-anchor="middle">SCHED_DEADLINE</text>
+<text x="776.2" y="303" font-size="12" fill="#646A73" text-anchor="middle">runtime / period 准入</text>
+<polyline points="508.4,335 508.4,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="502.4,347 508.4,357 514.4,347" fill="#8F959E"/>
+<rect x="40" y="360" width="936.7" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#646A73" font-weight="bold">RT 实时类</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">优先级 1–99</text>
+<rect x="210.6" y="376" width="369" height="56" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="layer-chip"/>
+<text x="395.2" y="399" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">SCHED_FIFO / RR</text>
+<text x="395.2" y="419" font-size="12" fill="#646A73" text-anchor="middle">失控易饿死 SSH</text>
+<rect x="591.7" y="376" width="369" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="776.2" y="399" font-size="14" fill="#1F2329" text-anchor="middle">RT 带宽护栏</text>
+<text x="776.2" y="419" font-size="12" fill="#646A73" text-anchor="middle">950000 / 1000000 μs</text>
+<polyline points="508.4,451 508.4,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="502.4,463 508.4,473 514.4,463" fill="#8F959E"/>
+<rect x="40" y="476" width="936.7" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#245BDB" font-weight="bold">Fair 公平类</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">nice -20..19</text>
+<rect x="210.6" y="492" width="369" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="395.2" y="515" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">EEVDF (6.6+)</text>
+<text x="395.2" y="535" font-size="12" fill="#646A73" text-anchor="middle">lag 资格 + 最早 ve</text>
+<rect x="591.7" y="492" width="369" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="776.2" y="515" font-size="14" fill="#1F2329" text-anchor="middle">PELT 负载追踪</text>
+<text x="776.2" y="535" font-size="12" fill="#646A73" text-anchor="middle">1024 μs 窗 · 32 ms 半衰</text>
+<polyline points="508.4,567 508.4,579" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="502.4,579 508.4,589 514.4,579" fill="#8F959E"/>
+<rect x="40" y="592" width="936.7" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="632.8" font-size="18" fill="#646A73" font-weight="bold">Idle 空闲类</text>
+<text x="60" y="654.2" font-size="12" fill="#646A73">兜底省电</text>
+<rect x="210.6" y="608" width="369" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="395.2" y="641" font-size="14" fill="#1F2329" text-anchor="middle">idle_sched_class</text>
+<rect x="591.7" y="608" width="369" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="776.2" y="631" font-size="14" fill="#1F2329" text-anchor="middle">swapper/N</text>
+<text x="776.2" y="651" font-size="12" fill="#646A73" text-anchor="middle">进入 C-State 休眠</text>
+<rect x="988.7" y="128" width="171.3" height="552" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="side"/>
+<text x="1074.4" y="162" font-size="18" fill="#646A73" font-weight="bold" text-anchor="middle">观测入口</text>
+<rect x="1004.7" y="184" width="139.3" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1074.4" y="211" font-size="14" fill="#1F2329" text-anchor="middle">chrt -p</text>
+<rect x="1004.7" y="238" width="139.3" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1074.4" y="265" font-size="14" fill="#1F2329" text-anchor="middle">/proc/schedstat</text>
+<rect x="1004.7" y="292" width="139.3" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1074.4" y="319" font-size="14" fill="#1F2329" text-anchor="middle">perf sched</text>
+<rect x="1004.7" y="346" width="139.3" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1074.4" y="373" font-size="14" fill="#1F2329" text-anchor="middle">runqlat</text>
+<text x="40" y="720" font-size="12" fill="#646A73" data-role="source">来源：Linux 6.6 kernel/sched/ 调度类链表实现</text>
+</svg>

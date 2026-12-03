@@ -1,0 +1,107 @@
+{
+  "type": "graph",
+  "title": "gVisor 用 Sentry 拦截系统调用，借 Gofer 隔离宿主文件访问",
+  "subtitle": "Sentry 自身禁调 openat 且仅放行 68 个宿主调用；冷文件打开需经 LISAFS 跨进程往返",
+  "source": "来源：Google gVisor Architecture Guide 与 LISAFS 设计文档",
+  "stages": [
+    {
+      "name": "不可信应用层",
+      "nodes": [
+        {
+          "id": "app",
+          "title": "容器应用进程",
+          "sub": "网络与文件请求",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "用户态应用内核",
+      "nodes": [
+        {
+          "id": "sentry",
+          "title": "Sentry 进程",
+          "sub": "Go 实现 270+ 调用",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "id": "netstack",
+          "title": "Netstack 协议栈",
+          "sub": "用户态 TCP/IP 报文收发",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "文件代理与防线",
+      "nodes": [
+        {
+          "id": "gofer",
+          "title": "Gofer 代理进程",
+          "sub": "LISAFS 批量查找",
+          "tone": "contrast"
+        },
+        {
+          "id": "sec",
+          "title": "宿主 seccomp",
+          "sub": "仅放行 68 个调用",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "宿主机内核层",
+      "nodes": [
+        {
+          "id": "vfs",
+          "title": "宿主 VFS 镜像",
+          "sub": "冷打开单次 35 us",
+          "tone": "risk"
+        },
+        {
+          "id": "nic",
+          "title": "veth 与 epoll",
+          "sub": "收发原始网络帧",
+          "tone": "base"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "app",
+      "to": "sentry",
+      "label": "Systrap 劫持"
+    },
+    {
+      "from": "sentry",
+      "to": "netstack",
+      "label": "socket 处理"
+    },
+    {
+      "from": "sentry",
+      "to": "gofer",
+      "label": "AF_UNIX"
+    },
+    {
+      "from": "sentry",
+      "to": "sec",
+      "label": "受限调用"
+    },
+    {
+      "from": "netstack",
+      "to": "sec"
+    },
+    {
+      "from": "gofer",
+      "to": "vfs",
+      "label": "传回 fd"
+    },
+    {
+      "from": "sec",
+      "to": "nic",
+      "label": "受限透传"
+    }
+  ]
+}

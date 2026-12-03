@@ -1,0 +1,74 @@
+{
+  "type": "tree",
+  "title": "容器延迟毛刺与异常退出：按四类控制面指标十分钟定界",
+  "subtitle": "第 6 章排障决策树：先验 cgroup2fs 底座，再查 CPU、Memory、I/O 与内核泄漏",
+  "source": "来源：本篇第 6 章 12 项量化 Runbook",
+  "root": {
+    "label": "容器毛刺 / 崩溃",
+    "sub": "先查 stat -fc %T",
+    "tone": "main",
+    "children": [
+      {
+        "label": "CPU 节流毛刺",
+        "sub": "cpu.stat",
+        "tone": "risk",
+        "emph": true,
+        "children": [
+          {
+            "label": "节流率 > 5%",
+            "sub": "放宽 cpu.max 或绑核"
+          },
+          {
+            "label": "线程数虚高",
+            "sub": "对齐 GOMAXPROCS"
+          }
+        ]
+      },
+      {
+        "label": "内存回收 / OOM",
+        "sub": "memory.events",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "high 计数激增",
+            "sub": "调高 high 留缓冲"
+          },
+          {
+            "label": "oom_kill > 0",
+            "sub": "查 anon 与 shm 暴涨"
+          }
+        ]
+      },
+      {
+        "label": "磁盘 I/O 停顿",
+        "sub": "io.pressure",
+        "tone": "base",
+        "children": [
+          {
+            "label": "io full > 10%",
+            "sub": "配 io.cost 压批处理"
+          },
+          {
+            "label": "v1 脏页失控",
+            "sub": "迁移至统一树 v2"
+          }
+        ]
+      },
+      {
+        "label": "节点 sys 飙高",
+        "sub": "/proc/cgroups",
+        "tone": "good",
+        "children": [
+          {
+            "label": "memcg > 10,000",
+            "sub": "升 5.9+ 内核止漏"
+          },
+          {
+            "label": "PSI CPU > 20%",
+            "sub": "限流混部离线池"
+          }
+        ]
+      }
+    ]
+  }
+}

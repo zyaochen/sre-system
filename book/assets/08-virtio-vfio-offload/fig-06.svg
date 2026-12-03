@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 526" width="1200" height="526">
+<rect x="0" y="0" width="1200" height="526" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">五类虚拟化 I/O 路径在延迟、核开销与热迁移上的取舍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">vDPA 与 DPU 硬件卸载同时保住微秒级 DMA 性能、0 宿主机轮询核占用与标准接口热迁移能力</text>
+<rect x="40" y="128" width="1120" height="334" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="400" width="1118" height="61" rx="11" fill="#F0FBEF"/>
+<rect x="41" y="400" width="11" height="11" fill="#F0FBEF"/>
+<rect x="1148" y="400" width="11" height="11" fill="#F0FBEF"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="234" x2="1159" y2="234" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="276" x2="1159" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="338" x2="1159" y2="338" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="400" x2="1159" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="400" x2="1159" y2="400" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="334" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">I/O 虚拟化路径</text>
+<text x="354.1" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">4 KiB 均值延迟</text>
+<text x="445.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">单卡峰值 IOPS</text>
+<text x="588.6" y="155" font-size="14" fill="#1F2329" font-weight="bold">宿主机核开销</text>
+<text x="773.6" y="155" font-size="14" fill="#1F2329" font-weight="bold">热迁移支持</text>
+<text x="947.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">隔离与部署约束</text>
+<text x="58" y="196.9" font-size="14" fill="#1F2329">QEMU 全模拟</text>
+<text x="58" y="218.9" font-size="14" fill="#1F2329">(e1000/IDE)</text>
+<text x="354.1" y="207.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">35–50 μs</text>
+<text x="445.5" y="207.9" font-size="14" fill="#1F2329">80k–180k</text>
+<text x="588.6" y="207.9" font-size="14" fill="#1F2329">4–6 核 (重型陷出)</text>
+<text x="773.6" y="207.9" font-size="14" fill="#1F2329">原生无感支持</text>
+<text x="947.8" y="207.9" font-size="14" fill="#1F2329">纯软件零硬件依赖</text>
+<text x="58" y="259.9" font-size="14" fill="#1F2329">内核 vhost (net/blk)</text>
+<text x="354.1" y="259.9" font-size="14" fill="#1F2329" text-anchor="middle">10–15 μs</text>
+<text x="445.5" y="259.9" font-size="14" fill="#1F2329">400k–600k</text>
+<text x="588.6" y="259.9" font-size="14" fill="#1F2329">2–4 核 (内核线程)</text>
+<text x="773.6" y="259.9" font-size="14" fill="#1F2329">原生无感支持</text>
+<text x="947.8" y="259.9" font-size="14" fill="#1F2329">客户机装 Virtio 驱动</text>
+<text x="58" y="311.9" font-size="14" fill="#1F2329">用户态 vhost-user</text>
+<text x="354.1" y="311.9" font-size="14" fill="#1F2329" text-anchor="middle">3.0–4.0 μs</text>
+<text x="445.5" y="311.9" font-size="14" fill="#1F2329">2.0M–2.4M</text>
+<text x="588.6" y="300.9" font-size="14" fill="#D46B08" font-weight="bold">2–8 核 (100%</text>
+<text x="588.6" y="322.9" font-size="14" fill="#D46B08" font-weight="bold">轮询)</text>
+<text x="773.6" y="311.9" font-size="14" fill="#1F2329">需共享脏页位图</text>
+<text x="947.8" y="300.9" font-size="14" fill="#1F2329">2 MiB/1 GiB 大页 +</text>
+<text x="947.8" y="322.9" font-size="14" fill="#1F2329">重连</text>
+<text x="58" y="373.9" font-size="14" fill="#1F2329">SR-IOV + VFIO 直通</text>
+<text x="354.1" y="373.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">1.5–2.0 μs</text>
+<text x="445.5" y="373.9" font-size="14" fill="#1F2329">4.5M–5.5M</text>
+<text x="588.6" y="373.9" font-size="14" fill="#1F2329">0 核 (硬件直通)</text>
+<text x="773.6" y="362.9" font-size="14" fill="#D83931" font-weight="bold">受限 (绑厂商</text>
+<text x="773.6" y="384.9" font-size="14" fill="#D83931" font-weight="bold">驱动)</text>
+<text x="947.8" y="362.9" font-size="14" fill="#1F2329">IOMMU Group 独占</text>
+<text x="947.8" y="384.9" font-size="14" fill="#1F2329">锁页</text>
+<text x="58" y="435.9" font-size="14" fill="#2EA121" font-weight="bold">vDPA / DPU 硬件卸载</text>
+<text x="354.1" y="435.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">1.8–2.5 μs</text>
+<text x="445.5" y="435.9" font-size="14" fill="#2EA121" font-weight="bold">4.0M–5.0M</text>
+<text x="588.6" y="435.9" font-size="14" fill="#2EA121" font-weight="bold">0 核 (卸载至 DPU)</text>
+<text x="773.6" y="424.9" font-size="14" fill="#2EA121" font-weight="bold">标准 Virtio 热</text>
+<text x="773.6" y="446.9" font-size="14" fill="#2EA121" font-weight="bold">迁移</text>
+<text x="947.8" y="424.9" font-size="14" fill="#2EA121" font-weight="bold">定制 SmartNIC /</text>
+<text x="947.8" y="446.9" font-size="14" fill="#2EA121" font-weight="bold">DPU 卡</text>
+<text x="40" y="502" font-size="12" fill="#646A73" data-role="source">来源：Linux Kernel vDPA/VFIO 文档、AWS Nitro 白皮书与本文综合对比</text>
+</svg>

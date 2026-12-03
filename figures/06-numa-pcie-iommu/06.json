@@ -1,0 +1,94 @@
+{
+  "type": "compare",
+  "title": "裸金属开 passthrough=1 消除 15%–30% IOMMU 损耗",
+  "subtitle": "Linux 内核三种 IOMMU DMA 映射策略的 IOTLB 刷新代价与隔离边界",
+  "source": "来源：Linux Kernel IOMMU 文档与 Peleg USENIX ATC 2015",
+  "cards": [
+    {
+      "title": "Strict 严格模式",
+      "subtitle": "iommu.strict=1",
+      "id": "①",
+      "icon": "✗",
+      "verdict": "高吞吐慎用",
+      "rows": [
+        [
+          "IOTLB 刷新",
+          {
+            "v": "每次 unmap 同步刷",
+            "tone": "risk"
+          }
+        ],
+        [
+          "100G 网卡损耗",
+          {
+            "v": "15%–30% CPU",
+            "tone": "risk"
+          }
+        ],
+        [
+          "越界防护窗口",
+          "即时回收零残留"
+        ],
+        [
+          "VFIO 虚机直通",
+          "硬件隔离完整可用"
+        ]
+      ]
+    },
+    {
+      "title": "Lazy 延迟批量",
+      "subtitle": "iommu.strict=0",
+      "id": "②",
+      "icon": "✓",
+      "verdict": "安全折中",
+      "rows": [
+        [
+          "IOTLB 刷新",
+          "最长 10 ms 批量刷"
+        ],
+        [
+          "100G 网卡损耗",
+          "3%–7% CPU"
+        ],
+        [
+          "越界防护窗口",
+          "10 ms 延迟释放窗"
+        ],
+        [
+          "VFIO 虚机直通",
+          "硬件隔离完整可用"
+        ]
+      ]
+    },
+    {
+      "title": "Passthrough 旁路",
+      "subtitle": "iommu.passthrough=1",
+      "id": "③",
+      "icon": "✓",
+      "primary": true,
+      "tone": "good",
+      "verdict": "裸金属推荐",
+      "rows": [
+        [
+          "IOTLB 刷新",
+          "宿主机 DMA 零页表"
+        ],
+        [
+          "100G 网卡损耗",
+          {
+            "v": "<1% CPU",
+            "tone": "good"
+          }
+        ],
+        [
+          "越界防护窗口",
+          "宿主机信外设固件"
+        ],
+        [
+          "VFIO 虚机直通",
+          "直通设备仍建页表"
+        ]
+      ]
+    }
+  ]
+}

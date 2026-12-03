@@ -1,0 +1,55 @@
+{
+  "type": "table",
+  "title": "仅 single-numa-node 强制 CPU、内存与设备同处单一 NUMA 域",
+  "subtitle": "Kubelet Topology Manager 四种策略在双路（如单路 32 核 / 4 卡）节点上的准入边界",
+  "source": "来源：Kubernetes SIG-Node Topology Manager 官方文档（v1.31）",
+  "columns": [
+    "Topology 策略",
+    "跨 NUMA 容忍度",
+    "无法对齐时动作",
+    "单 Pod 分配上限",
+    "典型适用负载"
+  ],
+  "rows": [
+    [
+      "none（默认）",
+      "完全不感知拓扑",
+      "直接放行启动",
+      "整机 2 路总容量",
+      "普通无状态微服务"
+    ],
+    [
+      "best-effort",
+      "优先单域，允许跨跳",
+      "退化跨域放行不报错",
+      "整机 2 路总容量",
+      "通用混部与弹性池"
+    ],
+    [
+      "restricted",
+      "锁最小可满足域集合",
+      {
+        "text": "超最小域数则拒收",
+        "tone": "contrast"
+      },
+      "单域或跨 2 域拼合",
+      "超单路规模大模型训练"
+    ],
+    [
+      {
+        "text": "single-numa-node",
+        "tone": "good",
+        "bold": true
+      },
+      "严格锁定 1 个 NUMA 域",
+      {
+        "text": "拒收报 TopologyAffinityError",
+        "tone": "risk"
+      },
+      "单域（如 32 核 / 4 卡）",
+      "SR-IOV / DPDK / 低延迟推理"
+    ]
+  ],
+  "highlight_row": 3,
+  "tone": "good"
+}

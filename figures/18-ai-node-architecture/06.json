@@ -1,0 +1,43 @@
+{
+  "type": "bars",
+  "title": "8 卡各开 8 个 Worker 预取 512 MiB，锁死 32.00 GiB 物理页",
+  "subtitle": "单机 8 × GPU 训练节点随单卡 DataLoader num_workers 增长的 Mlocked 不可回收内存占用",
+  "source": "来源：本文 tools/arith.py pinned 算例（每 Worker 锁页缓冲 512 MiB）",
+  "unit": " GiB",
+  "ref": {
+    "value": 32.0,
+    "label": "32.00 GiB 警戒线"
+  },
+  "rows": [
+    {
+      "label": "num_workers = 1 (全机 8 子进程)",
+      "value": 4.0,
+      "tone": "good",
+      "note": "4.00 GiB 锁页"
+    },
+    {
+      "label": "num_workers = 2 (全机 16 子进程)",
+      "value": 8.0,
+      "tone": "good",
+      "note": "8.00 GiB 锁页"
+    },
+    {
+      "label": "num_workers = 4 (全机 32 子进程)",
+      "value": 16.0,
+      "tone": "main",
+      "note": "16.00 GiB 锁页"
+    },
+    {
+      "label": "num_workers = 8 (全机 64 子进程)",
+      "value": 32.0,
+      "tone": "contrast",
+      "note": "32.00 GiB 典型上限"
+    },
+    {
+      "label": "num_workers = 16 (全机 128 子进程)",
+      "value": 64.0,
+      "tone": "risk",
+      "note": "64.00 GiB 易爆 OOM"
+    }
+  ]
+}

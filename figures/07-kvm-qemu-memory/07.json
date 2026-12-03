@@ -1,0 +1,49 @@
+{
+  "type": "line",
+  "title": "写脏速率逼近迁移带宽时，Pre-Copy 脏页将拒绝收敛",
+  "subtitle": "128 GiB 虚机在 25 Gbps 专线下各轮待传数据量（GiB）；停机窗口上限 894.1 MiB",
+  "source": "来源：Clark et al. NSDI 2005 与 tools/arith.py livemig 复算",
+  "x": {
+    "labels": [
+      "第 1 轮",
+      "第 2 轮",
+      "第 3 轮",
+      "第 4 轮",
+      "第 5 轮"
+    ],
+    "title": "Pre-Copy 迭代轮次"
+  },
+  "y": {
+    "title": "单轮待传内存量",
+    "unit": " GiB",
+    "min": 0,
+    "max": 140
+  },
+  "series": [
+    {
+      "name": "低写脏 4 Gbps (占链路 16.0%)",
+      "values": [128.0, 20.48, 3.28, 0.52, 0.08],
+      "tone": "good",
+      "labels": true
+    },
+    {
+      "name": "高写脏 20 Gbps (占链路 80.0%)",
+      "values": [128.0, 102.4, 81.92, 65.54, 52.43],
+      "tone": "contrast",
+      "labels": true
+    },
+    {
+      "name": "超限写脏 28 Gbps (占链路 112.0%)",
+      "values": [128.0, 128.0, 128.0, 128.0, 128.0],
+      "tone": "risk",
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 0,
+      "index": 3,
+      "text": "低于 894.1 MiB 切流"
+    }
+  ]
+}

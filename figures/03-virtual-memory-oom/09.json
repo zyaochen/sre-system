@@ -1,0 +1,74 @@
+{
+  "type": "tree",
+  "title": "内存故障排障先分清延迟毛刺与真假枯竭四条路径",
+  "subtitle": "第 6 章 12 步 Runbook 自顶向下分流树；橙红色为高频生产根因",
+  "source": "来源：本篇第 6 章排障 Runbook",
+  "root": {
+    "label": "内存告警 / 毛刺",
+    "sub": "先看 dmesg 与 sar -B",
+    "tone": "main",
+    "children": [
+      {
+        "label": "无 OOM 但毛刺",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "pgscand/s > 0",
+            "sub": "扩 watermark_scale_factor"
+          },
+          {
+            "label": "compact_stall 涨",
+            "sub": "THP 切 madvise"
+          },
+          {
+            "label": "mmap_lock 排队",
+            "sub": "改读 smaps_rollup"
+          }
+        ]
+      },
+      {
+        "label": "进程真超限 OOM",
+        "tone": "risk",
+        "emph": true,
+        "children": [
+          {
+            "label": "Anon RSS 暴涨",
+            "sub": "查泄漏与 fork CoW"
+          },
+          {
+            "label": "fork 报 ENOMEM",
+            "sub": "核查 CommitLimit"
+          }
+        ]
+      },
+      {
+        "label": "free 足却报 OOM",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "order=2..3 失败",
+            "sub": "查 buddyinfo 外碎片"
+          },
+          {
+            "label": "cgroup 局部满",
+            "sub": "查 memory.max (SYS-11)"
+          }
+        ]
+      },
+      {
+        "label": "ps 远小于已用",
+        "tone": "base",
+        "children": [
+          {
+            "label": "Slab 突破 10 GiB",
+            "sub": "slabtop 查负 dentry"
+          },
+          {
+            "label": "Shmem / 锁页高",
+            "sub": "查 /dev/shm 与 Mlocked"
+          }
+        ]
+      }
+    ]
+  }
+}

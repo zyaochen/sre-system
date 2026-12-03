@@ -1,0 +1,59 @@
+{
+  "type": "layers",
+  "title": "104.0 GiB 工作集决定驱逐线，32.00 GiB 锁页焊死底盘",
+  "subtitle": "128 GiB 节点已用 118 GiB 时的 Kubelet 驱逐余量与 AI 锁页内存分层",
+  "source": "来源：tools/arith.py evict 128 118 14 4 与 pinned 8 512 8",
+  "layers": [
+    {
+      "name": "可用缓冲带",
+      "note": "available 24.0 GiB",
+      "tone": "good",
+      "items": [
+        {
+          "label": "未分配空闲页",
+          "sub": "10.0 GiB (128 - 118)"
+        },
+        {
+          "label": "冷文件缓存",
+          "sub": "inactive_file 14.0 GiB"
+        },
+        {
+          "label": "硬驱逐阈值 4.0 GiB",
+          "sub": "安全边际 +20.0 GiB",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "活跃工作集",
+      "note": "WorkingSet 104.0 GiB",
+      "items": [
+        {
+          "label": "匿名页与堆",
+          "sub": "禁 Swap 下无法换出"
+        },
+        {
+          "label": "热文件缓存",
+          "sub": "active_file 计入工作集"
+        }
+      ]
+    },
+    {
+      "name": "锁页硬底盘",
+      "note": "Pinned 32.00 GiB",
+      "tone": "risk",
+      "items": [
+        {
+          "label": "8 卡 DataLoader 池",
+          "sub": "8 进程/卡 × 512 MiB",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "label": "RDMA 与驱动 DMA",
+          "sub": "内核回收器禁止触碰"
+        }
+      ]
+    }
+  ]
+}

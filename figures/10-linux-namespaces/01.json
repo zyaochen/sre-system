@@ -1,0 +1,80 @@
+{
+  "type": "layers",
+  "title": "容器共享同一宿主机内核，八大名字空间仅裁剪进程可见视图",
+  "subtitle": "自上而下穿透容器进程到宿主机全局内核对象；红色区域为默认未隔离的视图与全局配额漏出点",
+  "source": "来源：Linux 6.x struct nsproxy 定义与 man 7 namespaces",
+  "layers": [
+    {
+      "name": "容器进程层",
+      "note": "task_struct",
+      "tone": "base",
+      "items": [
+        "业务与运行时线程",
+        "clone / unshare",
+        "setns 跨空间切入"
+      ]
+    },
+    {
+      "name": "空间指针层",
+      "note": "nsproxy 句柄",
+      "tone": "main",
+      "items": [
+        "nsproxy 聚合指针",
+        "cred->user_ns",
+        "/proc/pid/ns 节点"
+      ]
+    },
+    {
+      "name": "八大视图层",
+      "note": "8 类局部命名",
+      "tone": "base",
+      "items": [
+        "mnt / pid / net",
+        "ipc / uts / user",
+        "cgroup / time"
+      ]
+    },
+    {
+      "name": "伪文件视图",
+      "note": "procfs / sysfs",
+      "items": [
+        {
+          "label": "cpuinfo 64 核",
+          "sub": "未绑 cgroup 配额",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "label": "meminfo 256 GiB",
+          "sub": "暴露整机物理内存",
+          "tone": "risk"
+        },
+        "dmesg 全局日志"
+      ]
+    },
+    {
+      "name": "共享内核层",
+      "note": "单内核全局池",
+      "tone": "base",
+      "items": [
+        {
+          "label": "pid_max 32768",
+          "sub": "僵尸跨容器抢占",
+          "tone": "risk"
+        },
+        "VFS namespace_sem",
+        "Slab 与 Percpu 池"
+      ]
+    }
+  ],
+  "side": {
+    "title": "排障观测栈",
+    "items": [
+      "lsns -t all",
+      "nsenter -t",
+      "/proc/pid/status",
+      "lsof / mountinfo"
+    ],
+    "tone": "main"
+  }
+}

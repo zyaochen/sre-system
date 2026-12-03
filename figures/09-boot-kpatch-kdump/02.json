@@ -1,0 +1,107 @@
+{
+  "type": "timeline",
+  "title": "fstab 漏写 nofail 会阻塞 90 s 并把节点打入救援失联",
+  "subtitle": "对比正常 12 s 并行进 multi-user 与坏数据盘 90 s 超时跌入 emergency",
+  "source": "来源：systemd.mount(5) DefaultTimeoutStartSec=90s 与启动关键链实测",
+  "axis": {
+    "min": 0,
+    "max": 110,
+    "ticks": [0, 12, 30, 60, 94, 110],
+    "unit": "s"
+  },
+  "lanes": [
+    {
+      "label": "vmlinuz + switch_root",
+      "spans": [
+        {
+          "start": 0,
+          "end": 4,
+          "text": "4 s",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "label": "local-fs.target (正常)",
+      "spans": [
+        {
+          "start": 4,
+          "end": 6,
+          "text": "2 s",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "label": "sshd.service (正常)",
+      "spans": [
+        {
+          "start": 6,
+          "end": 12,
+          "text": "6 s",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "label": "坏数据盘 (无 nofail)",
+      "spans": [
+        {
+          "start": 4,
+          "end": 94,
+          "text": "dev-nvme1n1.device 阻塞 90 s",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "label": "emergency.target",
+      "spans": [
+        {
+          "start": 94,
+          "end": 110,
+          "text": "SSH 失联",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "label": "补加 nofail 护栏",
+      "spans": [
+        {
+          "start": 4,
+          "end": 12,
+          "text": "8 s",
+          "tone": "main"
+        }
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "at": 12,
+      "label": "正常 12 s 就绪",
+      "tone": "good"
+    },
+    {
+      "at": 94,
+      "label": "94 s 进救援",
+      "tone": "risk"
+    }
+  ],
+  "legend": [
+    {
+      "label": "正常收敛",
+      "tone": "good"
+    },
+    {
+      "label": "超时失联",
+      "tone": "risk"
+    },
+    {
+      "label": "nofail 护栏",
+      "tone": "main"
+    }
+  ]
+}

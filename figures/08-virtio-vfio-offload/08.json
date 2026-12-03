@@ -1,0 +1,126 @@
+{
+  "type": "timeline",
+  "title": "未配 reconnect 致 vhost-user 重启后虚机超过 30 s 永久只读",
+  "subtitle": "对比未开重连（第 2–3 泳道）与开启 reconnect=3 + inflight 保持（第 4 泳道）的秒级恢复时序",
+  "source": "来源：QEMU vhost-user 重连机制文档与第 5.1 节故障复盘",
+  "axis": {
+    "min": 0,
+    "max": 35,
+    "ticks": [0, 5, 10, 15, 20, 25, 30, 35],
+    "unit": "s"
+  },
+  "markers": [
+    {
+      "at": 30,
+      "label": "块设备 30 s 超时红线",
+      "tone": "risk"
+    }
+  ],
+  "lanes": [
+    {
+      "label": "SPDK 后端进程",
+      "spans": [
+        {
+          "start": 0,
+          "end": 2,
+          "text": "热升级退出",
+          "tone": "risk"
+        },
+        {
+          "start": 2,
+          "end": 5,
+          "text": "重启扫大页",
+          "tone": "contrast"
+        },
+        {
+          "start": 5,
+          "end": 35,
+          "text": "新进程就绪监听",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "label": "无重连 QEMU 端",
+      "spans": [
+        {
+          "start": 0,
+          "end": 2,
+          "text": "正常",
+          "tone": "base"
+        },
+        {
+          "start": 2,
+          "end": 35,
+          "text": "AF_UNIX 断连未重拨 · Virtqueue 永久停摆",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "label": "无重连客户机",
+      "spans": [
+        {
+          "start": 0,
+          "end": 2,
+          "text": "读写",
+          "tone": "base"
+        },
+        {
+          "start": 2,
+          "end": 30,
+          "text": "进程卡 D 状态等 I/O 返回",
+          "tone": "contrast"
+        },
+        {
+          "start": 30,
+          "end": 35,
+          "text": "超时只读",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "label": "开 reconnect=3",
+      "spans": [
+        {
+          "start": 0,
+          "end": 2,
+          "text": "读写",
+          "tone": "base"
+        },
+        {
+          "start": 2,
+          "end": 6,
+          "text": "inflight 保现场",
+          "tone": "main"
+        },
+        {
+          "start": 6,
+          "end": 35,
+          "text": "4 s 重握手无损恢复读写",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "legend": [
+    {
+      "label": "断连与超时故障",
+      "tone": "risk"
+    },
+    {
+      "label": "短暂阻塞等待",
+      "tone": "contrast"
+    },
+    {
+      "label": "inflight 续传",
+      "tone": "main"
+    },
+    {
+      "label": "服务正常就绪",
+      "tone": "good"
+    }
+  ]
+}

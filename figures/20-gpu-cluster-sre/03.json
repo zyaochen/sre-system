@@ -1,0 +1,100 @@
+{
+  "type": "compare",
+  "title": "Time-Slicing 零显存隔离，MIG 切出 7 个独立硬件故障域",
+  "subtitle": "Kubernetes 多容器共享单张 H100 (80 GiB) 三条技术路线的隔离边界与故障爆炸半径",
+  "source": "来源：NVIDIA MIG 用户指南、GPU Operator 文档与 CNCF HAMi 架构规范",
+  "cards": [
+    {
+      "title": "Time-Slicing 轮转",
+      "subtitle": "Device Plugin 虚拟副本",
+      "id": "①",
+      "icon": "✗",
+      "verdict": "零显存隔离",
+      "rows": [
+        [
+          "切分粒度",
+          "整卡伪造 4–8 份配额"
+        ],
+        [
+          "显存边界",
+          {
+            "v": "零隔离 · 一崩全崩",
+            "tone": "risk"
+          }
+        ],
+        [
+          "算力隔离",
+          "100–300 μs 切换气泡"
+        ],
+        [
+          "爆炸半径",
+          {
+            "v": "打满显存全员连坐",
+            "tone": "risk"
+          }
+        ]
+      ]
+    },
+    {
+      "title": "HAMi / vcuda 拦截",
+      "subtitle": "用户态 LD_PRELOAD 劫持",
+      "id": "②",
+      "icon": "✓",
+      "verdict": "细粒度软隔离",
+      "rows": [
+        [
+          "切分粒度",
+          "1 MiB 显存软配额"
+        ],
+        [
+          "显存边界",
+          "劫持 cuMemAlloc 校验"
+        ],
+        [
+          "算力隔离",
+          "时间片限流 · 共享缓存"
+        ],
+        [
+          "爆炸半径",
+          "防超分 · 难防整卡重置"
+        ]
+      ]
+    },
+    {
+      "title": "硬件 MIG 实例",
+      "subtitle": "硅片物理通道硬切分",
+      "id": "③",
+      "icon": "✓",
+      "primary": true,
+      "tone": "good",
+      "verdict": "多租户强隔离首选",
+      "rows": [
+        [
+          "切分粒度",
+          "最多 7 个物理实例"
+        ],
+        [
+          "显存边界",
+          {
+            "v": "独立内存控制器隔离",
+            "tone": "good"
+          }
+        ],
+        [
+          "算力隔离",
+          {
+            "v": "独立 SM 与 L2 切片",
+            "tone": "good"
+          }
+        ],
+        [
+          "爆炸半径",
+          {
+            "v": "独立故障域零连坐",
+            "tone": "good"
+          }
+        ]
+      ]
+    }
+  ]
+}

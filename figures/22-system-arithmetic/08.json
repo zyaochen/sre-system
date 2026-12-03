@@ -1,0 +1,70 @@
+{
+  "type": "bars",
+  "title": "从主存访问到微虚机启动，系统关键延迟横跨 6 个数量级",
+  "subtitle": "2026 服务器典型操作耗时对比（对数坐标 log10，单位统一折算为 μs）",
+  "source": "来源：Intel SDM、NVMe 实测与 tools/arith.py 算例汇总",
+  "unit": " μs",
+  "log": true,
+  "rows": [
+    {
+      "label": "本地 DRAM 随机读",
+      "value": 0.08,
+      "tone": "good",
+      "note": "80.0 ns"
+    },
+    {
+      "label": "跨路 NUMA 远端读",
+      "value": 0.14,
+      "tone": "base",
+      "note": "140.0 ns"
+    },
+    {
+      "label": "OverlayFS 单层冷查",
+      "value": 2.5,
+      "tone": "base",
+      "note": "stat 2.5 μs"
+    },
+    {
+      "label": "企业级 NVMe 4K 裸读",
+      "value": 15,
+      "tone": "main",
+      "note": "QD=1 15 μs"
+    },
+    {
+      "label": "40 层联合挂载负查找",
+      "value": 100,
+      "tone": "contrast",
+      "note": "100.0 μs"
+    },
+    {
+      "label": "NVMe QD=32 均值时延",
+      "value": 128,
+      "tone": "main",
+      "note": "250k IOPS"
+    },
+    {
+      "label": "85% 负载 M/M/1 驻留",
+      "value": 333.3,
+      "tone": "contrast",
+      "note": "等待 283.3 μs"
+    },
+    {
+      "label": "16 线程 CFS 配额耗尽",
+      "value": 12500,
+      "tone": "risk",
+      "note": "12.50 ms"
+    },
+    {
+      "label": "CFS 单周期节流停顿",
+      "value": 87500,
+      "tone": "risk",
+      "note": "87.50 ms"
+    },
+    {
+      "label": "微虚机冷启动就绪",
+      "value": 125000,
+      "tone": "base",
+      "note": "125 ms"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "type": "table",
+  "title": "三代 OCI 低层运行时实测特征：crun 凭纯 C 实现把单容器启动压到 15 ms 内",
+  "subtitle": "遵循同一份 OCI config.json 规范，可通过 containerd RuntimeClass 按工作负载无感切换",
+  "source": "来源：opencontainers/runc、containers/crun 与 youki 公开基准测试汇总",
+  "columns": [
+    "运行时与语言",
+    "二进制体积",
+    "瞬态峰值 RSS",
+    "空容器启动 (p50)",
+    "核心机制与生产适用场景"
+  ],
+  "highlight_row": 2,
+  "tone": "good",
+  "rows": [
+    [
+      "runc (Go + C)",
+      "约 11~15 MiB",
+      "约 12~18 MiB",
+      "42 ms",
+      "CNCF 标准参考实现，依赖 libcontainer 与 nsexec C 跳板处理多线程切空间"
+    ],
+    [
+      "youki (Rust)",
+      "约 5~7 MiB",
+      "约 4~6 MiB",
+      "21 ms",
+      "零 GC 停顿且编译期保障内存安全，适合大规模定制扩展与高并发拉起节点"
+    ],
+    [
+      "crun (纯 C)",
+      {
+        "text": "约 0.4~0.8 MiB",
+        "tone": "good",
+        "bold": true
+      },
+      {
+        "text": "约 1~2 MiB",
+        "tone": "good",
+        "bold": true
+      },
+      {
+        "text": "12 ms",
+        "tone": "good",
+        "bold": true
+      },
+      "零语言运行时冷启负担，高密 Serverless 函数与边缘低内存节点极速拉起首选"
+    ]
+  ]
+}

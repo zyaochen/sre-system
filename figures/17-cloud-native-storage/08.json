@@ -1,0 +1,51 @@
+{
+  "type": "flow",
+  "title": "XFS 目录配额与 cgroups v2 iocost 构建节点存储双重护栏",
+  "subtitle": "防止单容器写爆宿主机磁盘容量或耗尽云盘突发 IOPS 令牌桶连坐同机在线业务",
+  "source": "来源：Linux XFS Project Quota 文档与 cgroups v2 blk-iocost 规范",
+  "numbered": true,
+  "per_row": 3,
+  "steps": [
+    {
+      "title": "容器写临时目录",
+      "lines": [
+        "写入 emptyDir 或可写层"
+      ],
+      "metric": "write()",
+      "tone": "base"
+    },
+    {
+      "title": "XFS prjquota 硬拦",
+      "lines": [
+        "按项目 ID 同步核减块数"
+      ],
+      "metric": "20 GiB",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "脏页绑定 cgroup",
+      "lines": [
+        "页缓存归属写入方内存组"
+      ],
+      "metric": "防逃逸",
+      "tone": "good"
+    },
+    {
+      "title": "io.max 令牌保护",
+      "lines": [
+        "钳制单容器峰值读写上限"
+      ],
+      "metric": "3,000 IOPS",
+      "tone": "contrast"
+    },
+    {
+      "title": "iocost 权重调控",
+      "lines": [
+        "读 p99 超标自动压发包率"
+      ],
+      "metric": "1000:50",
+      "tone": "good"
+    }
+  ]
+}

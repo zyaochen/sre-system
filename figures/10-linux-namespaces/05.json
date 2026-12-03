@@ -1,0 +1,112 @@
+{
+  "type": "graph",
+  "title": "共享子树四态传播决定挂载边界，双向共享极易反向污染宿主机",
+  "subtitle": "OCI 默认将容器根设为 MS_SLAVE；开启 Bidirectional 等同接入宿主机 MS_SHARED 对等组",
+  "source": "来源：Linux Documentation/filesystems/sharedsubtree.rst 与 OCI Runtime Spec",
+  "stages": [
+    {
+      "name": "宿主机根挂载",
+      "nodes": [
+        {
+          "id": "host_root",
+          "title": "systemd 根挂载",
+          "sub": "默认 MS_SHARED",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "挂载传播属性",
+      "nodes": [
+        {
+          "id": "shared",
+          "title": "MS_SHARED",
+          "sub": "Bidirectional 双向",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "id": "slave",
+          "title": "MS_SLAVE",
+          "sub": "HostToContainer",
+          "tone": "good"
+        },
+        {
+          "id": "private",
+          "title": "MS_PRIVATE",
+          "sub": "K8s 默认 None",
+          "tone": "base"
+        },
+        {
+          "id": "unbind",
+          "title": "MS_UNBINDABLE",
+          "sub": "私有且禁 bind",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "宿主机运行后果",
+      "nodes": [
+        {
+          "id": "storm",
+          "title": "对等组交叉倍增",
+          "sub": "冲破上限 100000",
+          "tone": "risk"
+        },
+        {
+          "id": "oneway",
+          "title": "仅单向承接宿主",
+          "sub": "容器内挂载不外泄",
+          "tone": "good"
+        },
+        {
+          "id": "iso",
+          "title": "完全切断传播",
+          "sub": "防循环复制死锁",
+          "tone": "base"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "host_root",
+      "to": "shared",
+      "label": "共享对等组"
+    },
+    {
+      "from": "host_root",
+      "to": "slave",
+      "label": "主从下发"
+    },
+    {
+      "from": "host_root",
+      "to": "private",
+      "label": "解绑隔离"
+    },
+    {
+      "from": "host_root",
+      "to": "unbind",
+      "label": "防递归绑定"
+    },
+    {
+      "from": "shared",
+      "to": "storm",
+      "label": "反向广播"
+    },
+    {
+      "from": "slave",
+      "to": "oneway",
+      "label": "安全默认"
+    },
+    {
+      "from": "private",
+      "to": "iso"
+    },
+    {
+      "from": "unbind",
+      "to": "iso"
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "type": "timeline",
+  "title": "开启内核全抢占后，40 ms 页表回收不再堵死同核 RPC 线程",
+  "subtitle": "t=2 ms 时网络唤醒同核 RPC 线程（需跑 1 ms）；对比 preempt=none 与 preempt=full",
+  "source": "来源：PREEMPT_DYNAMIC 抢占延迟模型示意",
+  "axis": {
+    "min": 0,
+    "max": 45,
+    "ticks": [
+      0,
+      5,
+      10,
+      20,
+      30,
+      40,
+      45
+    ],
+    "unit": "ms"
+  },
+  "lanes": [
+    {
+      "label": "none 回收线程",
+      "spans": [
+        {
+          "start": 0,
+          "end": 40,
+          "text": "内核态 munmap 40 ms 不可抢占",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "label": "none RPC 线程",
+      "spans": [
+        {
+          "start": 2,
+          "end": 40,
+          "text": "rq 干等 38 ms",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "start": 40,
+          "end": 41,
+          "text": "执行",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "label": "full 回收线程",
+      "spans": [
+        {
+          "start": 0,
+          "end": 2.2,
+          "text": "跑",
+          "tone": "contrast"
+        },
+        {
+          "start": 3.2,
+          "end": 41,
+          "text": "让核后继续回收页表",
+          "tone": "contrast",
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "label": "full RPC 线程",
+      "spans": [
+        {
+          "start": 2.2,
+          "end": 3.2,
+          "text": "抢占 1 ms",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "at": 2,
+      "label": "t=2 ms 唤醒 RPC",
+      "tone": "main"
+    },
+    {
+      "at": 40,
+      "label": "none 下 38 ms 毛刺",
+      "tone": "risk"
+    }
+  ],
+  "legend": [
+    {
+      "label": "内核长路径执行",
+      "tone": "contrast"
+    },
+    {
+      "label": "Runqueue 排队阻塞",
+      "tone": "risk"
+    },
+    {
+      "label": "RPC 业务上核执行",
+      "tone": "good"
+    }
+  ]
+}

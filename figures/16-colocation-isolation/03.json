@@ -1,0 +1,75 @@
+{
+  "type": "layers",
+  "title": "resctrl 将 QoS 映射为 CLOSID，在硅片层硬隔离缓存与带宽",
+  "subtitle": "自上而下为容器控制面到微架构硬件执行链路；CLOSID 硬件槽位仅 8–16 个",
+  "source": "来源：Intel 64 SDM Vol. 3B (RDT) 与 Linux resctrl 文档",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "容器编排层",
+      "note": "聚合分组",
+      "tone": "base",
+      "items": [
+        {
+          "label": "LS 延迟敏感组",
+          "sub": "核心 RPC / Redis"
+        },
+        {
+          "label": "BE 离线尽力组",
+          "sub": "编译 / 转码 / 特征"
+        }
+      ]
+    },
+    {
+      "name": "resctrl 接口",
+      "note": "MSR 映射",
+      "tone": "main",
+      "items": [
+        {
+          "label": "CLOSID 控制组",
+          "sub": "整机上限 8–16 个",
+          "emph": true,
+          "tone": "main"
+        },
+        {
+          "label": "RMID 监控标号",
+          "sub": "每核 PQR_ASSOC 绑定"
+        },
+        {
+          "label": "schemata 配置",
+          "sub": "写入 L3 掩码与 MB 比例"
+        }
+      ]
+    },
+    {
+      "name": "RDT 硬件引擎",
+      "note": "硅片护栏",
+      "items": [
+        {
+          "label": "CAT 缓存分配",
+          "sub": "LS 0x7ff (11 路) / BE 0x003 (2 路)",
+          "tone": "good"
+        },
+        {
+          "label": "MBA 带宽节流",
+          "sub": "BE 限流 10% 延迟注入",
+          "tone": "good"
+        },
+        {
+          "label": "CMT / MBM 探针",
+          "sub": "实时统计 LLC 与 GB/s"
+        }
+      ]
+    },
+    {
+      "name": "物理共享资源",
+      "note": "单 Socket",
+      "tone": "base",
+      "items": [
+        "12 路组相联 L3 LLC",
+        "IMC 本地内存控制器",
+        "UPI 跨 Socket 互连"
+      ]
+    }
+  ]
+}

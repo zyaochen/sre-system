@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 748" width="1200" height="748">
+<rect x="0" y="0" width="1200" height="748" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按内存偏斜、链路速率与页表热点三路定界拓扑故障</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">线上怀疑跨跳退化、局部换页或软中断异常飙高时的十分钟排障决策树</text>
+<rect x="117.8" y="394.2" width="240" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="237.8" y="419.1" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">服务器拓扑异常</text>
+<text x="237.8" y="438.9" font-size="12" fill="#646A73" text-anchor="middle">吞吐折损 / 局部 Swap / 软中断冲高</text>
+<polyline points="357.8,423.8 437.8,423.8" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="437.8,228.5 437.8,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="437.8,228.5 517.8,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="517.8" y="199" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="617.8" y="223.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">NUMA 访存偏斜</text>
+<text x="617.8" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">numastat / perf UPI</text>
+<polyline points="717.8,228.5 797.8,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="797.8,157.5 797.8,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="797.8,157.5 877.8,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="877.8" y="128" width="204.4" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="980" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">Node 0 独立换页</text>
+<text x="980" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">interleave=all 止损</text>
+<polyline points="797.8,228.5 877.8,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="877.8" y="199" width="204.4" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="980" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">remote 占比 ＞20%</text>
+<text x="980" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">绑对齐 CPU 与内存</text>
+<polyline points="797.8,299.5 877.8,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="877.8" y="270" width="204.4" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="980" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">AutoNUMA 扫页毛刺</text>
+<text x="980" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">大库关 balancing</text>
+<polyline points="437.8,441.5 517.8,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="517.8" y="412" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="617.8" y="436.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">PCIe 链路与亲和</text>
+<text x="617.8" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">lspci -vvv / lstopo</text>
+<polyline points="717.8,441.5 797.8,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="797.8,370.5 797.8,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="797.8,370.5 877.8,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="877.8" y="341" width="204.4" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="980" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">LnkSta 降速降宽</text>
+<text x="980" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">清金手指重插槽位</text>
+<polyline points="797.8,441.5 877.8,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="877.8" y="412" width="204.4" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="980" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">跨 Socket DMA</text>
+<text x="980" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">IRQ 绑本地保 DDIO</text>
+<polyline points="797.8,512.5 877.8,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="877.8" y="483" width="204.4" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="980" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">ACS 拦 P2P 直通</text>
+<text x="980" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">按拓扑关 Switch ACS</text>
+<polyline points="437.8,619 517.8,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="517.8" y="589.5" width="200" height="59" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="617.8" y="614.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">IOMMU 页表争用</text>
+<text x="617.8" y="634.2" font-size="12" fill="#646A73" text-anchor="middle">perf top / dmesg</text>
+<polyline points="717.8,619 797.8,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="797.8,583.5 797.8,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="797.8,583.5 877.8,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="877.8" y="554" width="204.4" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="980" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">iotlb_sync ＞15%</text>
+<text x="980" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">裸金属开 passthrough</text>
+<polyline points="797.8,654.5 877.8,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="877.8" y="625" width="204.4" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="980" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">不可信外设共存</text>
+<text x="980" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">切 iommu.strict=0</text>
+<text x="40" y="724" font-size="12" fill="#646A73" data-role="source">来源：本文第 6 章排障 Runbook 整理</text>
+</svg>

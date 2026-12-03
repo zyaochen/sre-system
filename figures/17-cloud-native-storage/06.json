@@ -1,0 +1,49 @@
+{
+  "type": "table",
+  "title": "块存储赢在单写低延迟，元数据分离架构兼顾多机共享与低成本",
+  "subtitle": "云原生四类主流远程持久化存储形态在访问语义、随机延迟、元数据扩展与适用场景上的对照",
+  "columns": [
+    "存储形态与代表",
+    "K8s 访问模式",
+    "4 KiB 随机延迟",
+    "元数据扩展机制",
+    "典型生产定位"
+  ],
+  "rows": [
+    [
+      "云盘 / Ceph RBD",
+      "RWO / RWOP（块）",
+      "0.2–1.0 ms",
+      "无远端文件树，宿主 XFS 自管",
+      "MySQL / PG / Etcd 事务主库"
+    ],
+    [
+      "NFS v4 / 云文件 EFS",
+      "RWX（共享文件）",
+      "1.0–5.0 ms",
+      "集中网关锁管理，海量 stat 易塞",
+      "通用配置共享与低并发归档"
+    ],
+    [
+      "CephFS 多活 MDS",
+      "RWX（POSIX 文件）",
+      "0.5–2.0 ms",
+      "动态子树分区跨多 MDS 分摊",
+      "多 Pod 并发读写与制品仓库"
+    ],
+    [
+      {
+        "text": "JuiceFS（元数据分离）",
+        "bold": true,
+        "tone": "main"
+      },
+      "RWX（FUSE 挂载）",
+      "本地缓存命中 < 0.2 ms",
+      "Redis / TiKV 独立引擎弹性扩展",
+      "AI 海量样本集、Checkpoint 与共享池"
+    ]
+  ],
+  "highlight_row": 3,
+  "tone": "main",
+  "source": "来源：Weil et al. OSDI 2006 (Ceph)、JuiceFS Architecture Docs 与云厂商块存储白皮书"
+}

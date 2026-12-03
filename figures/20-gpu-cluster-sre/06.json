@@ -1,0 +1,53 @@
+{
+  "type": "flow",
+  "title": "HBM 行重映射处于 Pending 时漏做 GPU Reset 易恶化为 Xid 95",
+  "subtitle": "Ampere/Hopper 硬件 Row Remapper 从检出双比特 ECC 到替换生效的状态流转",
+  "source": "来源：NVIDIA A100/H100 GPU Memory Error Management 白皮书",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "检出双比特 ECC",
+      "lines": [
+        "触发 Xid 48 / 94"
+      ],
+      "metric": "DBE ≥ 1",
+      "tone": "base"
+    },
+    {
+      "title": "记录 InfoROM",
+      "lines": [
+        "写入待替换坏行表"
+      ],
+      "metric": "Xid 63",
+      "tone": "contrast"
+    },
+    {
+      "title": "Pending 危险窗",
+      "lines": [
+        "Pending: Yes 仍服役"
+      ],
+      "metric": "待重置",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "执行 GPU Reset",
+      "lines": [
+        "空闲跑 nvidia-smi -r"
+      ],
+      "metric": "3–8 s",
+      "tone": "main"
+    },
+    {
+      "title": "冗余行接管",
+      "lines": [
+        "Pending: No 恢复健康"
+      ],
+      "metric": "≤8 行",
+      "tone": "good"
+    }
+  ],
+  "callout": {
+    "text": "若跳过第 4 步续跑新作业，坏行二次翻转易扩散为 Xid 95 全局崩溃；单 Bank 耗尽 8 行冗余则报 Xid 64 送 RMA"
+  }
+}

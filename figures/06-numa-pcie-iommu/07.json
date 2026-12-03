@@ -1,0 +1,44 @@
+{
+  "type": "flow",
+  "title": "开启 ACS 迫使同 Switch P2P DMA 绕回根复合体",
+  "subtitle": "ACS Upstream Forwarding 置位时，同颗 PCIe Switch 下网卡到 GPU 的折返路径",
+  "source": "来源：PCIe Base Spec ACS 章节与 NVIDIA GPUDirect RDMA 指南",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "200G RDMA 卡",
+      "lines": [
+        "发起 GPUDirect 写 GPU BAR1"
+      ],
+      "tone": "main"
+    },
+    {
+      "title": "PCIe Switch",
+      "lines": [
+        "ACS 置位拦截下行直转"
+      ],
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "CPU 根复合体",
+      "lines": [
+        "上行经 IOMMU 翻译再折返"
+      ],
+      "metric": "-55%",
+      "tone": "risk"
+    },
+    {
+      "title": "同侧训练 GPU",
+      "lines": [
+        "二次穿越 Switch 写入 HBM"
+      ],
+      "tone": "base"
+    }
+  ],
+  "labels": [
+    "TLP 请求",
+    "强制上送",
+    "折返下行"
+  ]
+}

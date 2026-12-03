@@ -1,0 +1,62 @@
+{
+  "type": "flow",
+  "title": "NAND 异地更新触发后台 GC，把微秒级读请求拖成毫秒毛刺",
+  "subtitle": "闪存页无法原地覆写，必须在擦除块级（数 MiB）先搬移有效页再整块高电压擦除",
+  "direction": "right",
+  "per_row": 3,
+  "numbered": true,
+  "steps": [
+    {
+      "title": "主机随机覆写",
+      "lines": [
+        "下发 4 KiB 逻辑块覆写",
+        "QD=32 均值仅 128.0 μs"
+      ],
+      "metric": "4 KiB",
+      "tone": "base"
+    },
+    {
+      "title": "FTL 异地写入",
+      "lines": [
+        "写入新物理空闲页更新映射",
+        "旧物理页标记为 Invalid"
+      ],
+      "metric": "L2P 映射",
+      "tone": "main"
+    },
+    {
+      "title": "空闲块跌破水位",
+      "lines": [
+        "未开 fstrim 致无效页堆积",
+        "空闲擦除块低于 GC 阈值"
+      ],
+      "metric": "触发 GC",
+      "tone": "contrast"
+    },
+    {
+      "title": "有效页搬移擦除",
+      "lines": [
+        "读出旧块残留有效页重写",
+        "整块擦除耗时 2–5 ms"
+      ],
+      "metric": "WAF > 1",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "前台读通道阻塞",
+      "lines": [
+        "业务读撞上同 Die 擦写锁",
+        "读 p999 飙至 20–80 ms"
+      ],
+      "metric": "80 ms",
+      "tone": "risk"
+    }
+  ],
+  "callout": {
+    "label": "缓解三板斧",
+    "text": "开启周期性 fstrim.timer、保留 20% 预留空间（OP），并将 WAL 顺序流与随机覆盖流分盘隔离",
+    "tone": "main"
+  },
+  "source": "来源：Hao et al., The Tail at Store (FAST 2016) 与企业级 NVMe SSD 实测特征"
+}

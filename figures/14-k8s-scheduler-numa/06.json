@@ -1,0 +1,66 @@
+{
+  "type": "compare",
+  "title": "CPU、内存与外设同属 Node 0，消除跨跳惩罚与重建风暴",
+  "subtitle": "双路 NUMA / 8 卡节点上盲目调度默认绑核与 NRT 协同 single-numa-node 对比",
+  "source": "来源：Kubernetes Topology Manager KEP-693 与 NRT KEP-2644",
+  "cards": [
+    {
+      "title": "盲调度 + 默认分配",
+      "subtitle": "无 NRT 回传 · 随机落位",
+      "id": "①",
+      "icon": "✗",
+      "verdict": "跨跳或死循环",
+      "rows": [
+        [
+          "CPU 绑核",
+          "跨核争抢同核超线程"
+        ],
+        [
+          "内存访存",
+          {
+            "v": "远端 Node 1 达 140 ns",
+            "tone": "risk"
+          }
+        ],
+        [
+          "PCIe 外设",
+          "跨 UPI 丢本地 L3 DDIO"
+        ],
+        [
+          "准入后果",
+          {
+            "v": "狂刷失败 Pod 压垮 etcd",
+            "tone": "risk"
+          }
+        ]
+      ]
+    },
+    {
+      "title": "NRT + single-numa-node",
+      "subtitle": "full-pcpus-only · Node 0 闭环",
+      "id": "②",
+      "icon": "✓",
+      "primary": true,
+      "tone": "good",
+      "verdict": "零跨跳推荐",
+      "rows": [
+        [
+          "CPU 绑核",
+          "独占整颗物理核双线程"
+        ],
+        [
+          "内存访存",
+          "100% 本地 DDR5 80 ns"
+        ],
+        [
+          "PCIe 外设",
+          "同 Root Complex 直通"
+        ],
+        [
+          "准入后果",
+          "Filter 预筛，0 次盲重试"
+        ]
+      ]
+    }
+  ]
+}

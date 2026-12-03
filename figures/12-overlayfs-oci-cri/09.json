@@ -1,0 +1,61 @@
+{
+  "type": "tree",
+  "title": "节点磁盘打满、容器卡 D 态与 PLEG NotReady 四路排障定界树",
+  "subtitle": "线上突发节点失联或容器启动/读写挂死时，按 CRI 响应延迟、磁盘水位、cgroup 驱动与守护进程四路收敛",
+  "source": "来源：本文第 6 章 12 项容器存储与运行时排障 Runbook",
+  "root": {
+    "label": "容器存储与运行时异常",
+    "sub": "先查 crictl info 与 kubelet 日志",
+    "tone": "main",
+    "children": [
+      {
+        "label": "PLEG NotReady 失联",
+        "sub": "Relist 停滞超 180 s",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "测 crictl ps 延迟",
+            "sub": ">2 s 查磁盘 await 与 CNI",
+            "tone": "good"
+          }
+        ]
+      },
+      {
+        "label": "OverlayFS 空间告警",
+        "sub": "根分区或镜像盘超 85%",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "扫 upperdir 膨胀目录",
+            "sub": "清未轮转日志并改挂 Volume",
+            "tone": "good"
+          }
+        ]
+      },
+      {
+        "label": "统计归零与驱逐风暴",
+        "sub": "cgroup 树现双轨目录",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "核验 SystemdCgroup",
+            "sub": "对齐为 true 并重启排空",
+            "tone": "good"
+          }
+        ]
+      },
+      {
+        "label": "容器卡 D 态或报 EIO",
+        "sub": "懒加载读页超时挂死",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "查 nydusd / FUSE 进程",
+            "sub": "热拉起守护进程或回退全量拉",
+            "tone": "good"
+          }
+        ]
+      }
+    ]
+  }
+}

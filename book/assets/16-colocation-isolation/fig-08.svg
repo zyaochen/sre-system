@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
+<rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">五维共享通路须配齐硬件与内核护栏，单靠 cgroups 无法防干扰</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">混部节点干扰维度、观测计数器与隔离阈值对照；高亮行为最隐蔽的内存带宽瓶颈</text>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="214" width="1118" height="42" fill="#F0F4FF"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#82A7FC" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#82A7FC" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">干扰维度</text>
+<text x="271" y="155" font-size="14" fill="#1F2329" font-weight="bold">核心观测指标</text>
+<text x="555.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">危险阈值</text>
+<text x="802.3" y="155" font-size="14" fill="#1F2329" font-weight="bold">硬件 / 内核隔离护栏</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">L3 LLC 缓存冲刷</text>
+<text x="271" y="197.9" font-size="14" fill="#1F2329">LLC-load-misses / CMT</text>
+<text x="555.1" y="197.9" font-size="14" fill="#1F2329">未命中率突增 ＞ 2x</text>
+<text x="802.3" y="197.9" font-size="14" fill="#1F2329">resctrl CAT 离线锁低 2 路 (0x003)</text>
+<text x="58" y="239.9" font-size="14" fill="#245BDB" font-weight="bold">IMC 内存带宽饱和</text>
+<text x="271" y="239.9" font-size="14" fill="#245BDB" font-weight="bold">MBM / offcore_response</text>
+<text x="555.1" y="239.9" font-size="14" fill="#D83931" font-weight="bold">单路带宽 ＞ 75%</text>
+<text x="802.3" y="239.9" font-size="14" fill="#245BDB" font-weight="bold">resctrl MBA 离线限流 10%–20%</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">同核 SMT 端口争抢</text>
+<text x="271" y="281.9" font-size="14" fill="#1F2329">CPI / CPU_CLK_UNHALTED</text>
+<text x="555.1" y="281.9" font-size="14" fill="#1F2329">在线 CPI 飙升 ＞ 1.5x</text>
+<text x="802.3" y="281.9" font-size="14" fill="#1F2329">Core Scheduling 或禁跨级同核 SMT</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">Page Cache 脏页阻塞</text>
+<text x="271" y="323.9" font-size="14" fill="#1F2329">nr_dirty / memory.stat</text>
+<text x="555.1" y="323.9" font-size="14" fill="#1F2329">脏页达可用内存 20%</text>
+<text x="802.3" y="323.9" font-size="14" fill="#1F2329">离线独立 cgroup memory.high + io.max</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">内核全局锁争抢</text>
+<text x="271" y="365.9" font-size="14" fill="#1F2329">offcputime / lock_stat</text>
+<text x="555.1" y="365.9" font-size="14" fill="#1F2329">mmap_lock 等待 ＞ 5 ms</text>
+<text x="802.3" y="365.9" font-size="14" fill="#1F2329">限制离线并发 fork/munmap 速率</text>
+<text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：Zhang et al. SOSP 2013 (CPI2) 与 Linux resctrl / cgroups v2 规范</text>
+</svg>

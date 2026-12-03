@@ -1,0 +1,43 @@
+{
+  "type": "line",
+  "title": "256 GiB 节点沿用默认脏页比例会触发 34.95 s 冻结",
+  "subtitle": "对比默认 10%/20% 比例水线与 dirty_bytes=1.00 GiB 硬上限在突发写入下的脏页积压曲线",
+  "x": {
+    "labels": ["0 s", "5 s", "10 s", "15 s", "20 s", "30 s", "45 s", "55 s"],
+    "title": "突发大流量写入与回写排空时间轴"
+  },
+  "y": {
+    "title": "Page Cache 脏页积压量",
+    "min": 0,
+    "max": 60,
+    "unit": " GiB"
+  },
+  "series": [
+    {
+      "name": "默认比例 (10% / 20%)",
+      "values": [0, 15.0, 25.60, 38.40, 51.20, 36.55, 14.58, 0],
+      "tone": "risk",
+      "area": true,
+      "labels": true
+    },
+    {
+      "name": "字节硬上限 (256 MiB / 1.00 GiB)",
+      "values": [0, 0.50, 0.85, 1.00, 1.00, 0.80, 0.25, 0],
+      "tone": "good",
+      "labels": false
+    }
+  ],
+  "notes": [
+    {
+      "series": 0,
+      "index": 2,
+      "text": "25.60 GiB 才唤醒后台刷盘"
+    },
+    {
+      "series": 0,
+      "index": 4,
+      "text": "51.20 GiB 撞同步墙，按 1500 MiB/s 排空需 34.95 s"
+    }
+  ],
+  "source": "来源：Linux vm/writeback 机制与 tools/arith.py dirty 256 10 20 1500 复算"
+}

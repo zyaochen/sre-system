@@ -1,0 +1,57 @@
+{
+  "type": "milestones",
+  "title": "十六年演进终结双轨制，K8s 1.31 起 v1 退入维护模式",
+  "subtitle": "从 Linux 2.6.24 合入 v1 到 Kubernetes 全面切换 cgroups v2 的关键节点",
+  "source": "来源：Linux Kernel Release Notes 与 Kubernetes SIG-Node KEP-3104",
+  "items": [
+    {
+      "when": "2008 · 2.6.24",
+      "title": "cgroups v1 合入",
+      "lines": [
+        "多树正交挂载"
+      ],
+      "tone": "base"
+    },
+    {
+      "when": "2016 · 4.5",
+      "title": "cgroups v2 正式版",
+      "lines": [
+        "统一树 + 叶子约束"
+      ],
+      "tone": "good"
+    },
+    {
+      "when": "2018 · 4.20",
+      "title": "PSI 压力指标合入",
+      "lines": [
+        "some / full 停顿采样"
+      ],
+      "tone": "good"
+    },
+    {
+      "when": "2019 · 5.4",
+      "title": "修复 CFS 节流漏洞",
+      "lines": [
+        "消除 5 ms 过期片漏扣"
+      ],
+      "tone": "good"
+    },
+    {
+      "when": "2021 · 5.14",
+      "title": "合入 cpu.max.burst",
+      "lines": [
+        "允许攒闲时突发配额"
+      ],
+      "tone": "good"
+    },
+    {
+      "when": "2024 · K8s 1.31",
+      "title": "v1 退入维护模式",
+      "lines": [
+        "v2 成为云原生默认底座"
+      ],
+      "tone": "main",
+      "now": true
+    }
+  ]
+}

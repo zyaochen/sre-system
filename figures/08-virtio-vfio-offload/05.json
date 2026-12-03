@@ -1,0 +1,93 @@
+{
+  "type": "graph",
+  "title": "vhost-user 借 Unix 套接字传 memfd 直读客户机大页",
+  "subtitle": "控制面经 SCM_RIGHTS 一次性移交大页文件描述符，数据面以 0 次拷贝在共享环上全速轮询",
+  "source": "来源：QEMU Interoperability vhost-user 协议规范与 SPDK 架构文档",
+  "stages": [
+    {
+      "name": "客户机与控制面",
+      "nodes": [
+        {
+          "id": "guest",
+          "title": "客户机驱动",
+          "sub": "virtio-blk / net",
+          "tone": "main"
+        },
+        {
+          "id": "qemu",
+          "title": "QEMU 控制进程",
+          "sub": "AF_UNIX · reconnect",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "共享大页内存池",
+      "nodes": [
+        {
+          "id": "vring",
+          "title": "共享 Virtqueue",
+          "sub": "0 次拷贝原地读写",
+          "tone": "good",
+          "emph": true
+        },
+        {
+          "id": "huge",
+          "title": "客户机物理内存",
+          "sub": "2 MiB / 1 GiB 大页",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "用户态轮询与外设",
+      "nodes": [
+        {
+          "id": "pmd",
+          "title": "SPDK / OVS-DPDK",
+          "sub": "专核 100% 轮询",
+          "tone": "contrast"
+        },
+        {
+          "id": "hw",
+          "title": "NVMe / 高速网卡",
+          "sub": "用户态 UIO/VFIO DMA",
+          "tone": "base"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "guest",
+      "to": "vring",
+      "label": "填环写 GPA"
+    },
+    {
+      "from": "qemu",
+      "to": "huge",
+      "label": "memfd 映射"
+    },
+    {
+      "from": "qemu",
+      "to": "pmd",
+      "label": "传 fd 与映射表",
+      "dashed": true
+    },
+    {
+      "from": "vring",
+      "to": "pmd",
+      "label": "无锁轮询取指"
+    },
+    {
+      "from": "huge",
+      "to": "pmd",
+      "label": "GPA 转 HVA"
+    },
+    {
+      "from": "pmd",
+      "to": "hw",
+      "label": "零拷贝 DMA"
+    }
+  ]
+}

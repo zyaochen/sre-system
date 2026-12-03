@@ -1,0 +1,85 @@
+{
+  "type": "table",
+  "title": "Xid 13/31 归因业务算子越界，Xid 64/79/95 须立即隔离节点",
+  "subtitle": "dmesg NVRM Xid 核心错误码的物理诱因、爆炸半径与自动化 SRE 处置矩阵",
+  "source": "来源：NVIDIA Xid Errors 官方排障手册与 Hopper RAS 架构白皮书",
+  "columns": [
+    "Xid 代码",
+    "内核报错摘要",
+    "物理或软件根因",
+    "故障爆炸半径",
+    "自动化 SRE 处置动作"
+  ],
+  "rows": [
+    [
+      "Xid 13 / 43",
+      "Graphics Engine / Stopped",
+      "算子非法指令或主动终止",
+      "单个进程上下文",
+      {
+        "text": "免换卡 · 通知研发修算子",
+        "tone": "good",
+        "bold": true
+      }
+    ],
+    [
+      "Xid 31",
+      "GPU Memory Page Fault",
+      "GPU 页表缺页或指针越界",
+      "单进程 (MPS 全卡连坐)",
+      "免换卡 · 排查张量地址越界"
+    ],
+    [
+      "Xid 48 / 63",
+      "DBE ECC / Remap Pending",
+      "HBM 双比特翻转写入待重映射",
+      "污染当前训练作业",
+      "Cordon + nvidia-smi -r 重置"
+    ],
+    [
+      "Xid 64",
+      "Row Remapping Failure",
+      "单 Bank 8 行冗余耗尽",
+      "整张 GPU 显存失保",
+      {
+        "text": "永久隔离 · 直转硬件 RMA",
+        "tone": "risk",
+        "bold": true
+      }
+    ],
+    [
+      "Xid 74",
+      "NVLink Error",
+      "NVLink / NVSwitch 链路误码",
+      "机内多卡集合通信挂死",
+      "Cordon + 链路压测 / 换模组"
+    ],
+    [
+      "Xid 79",
+      "Fallen off the bus",
+      "PCIe 掉卡 (配置空间全 0xFF)",
+      "整机进程阻塞或崩溃",
+      {
+        "text": "IPMI 冷重启 1 次 · 复现转 RMA",
+        "tone": "risk",
+        "bold": true
+      }
+    ],
+    [
+      "Xid 94 / 95",
+      "Contained / Uncontained",
+      "ECC 毒化遏制 vs 全局扩散",
+      "单上下文 vs 整卡全挂",
+      "Xid 95 立即排空并重置整卡"
+    ],
+    [
+      "Xid 119 / 120",
+      "GSP RPC Timeout / Error",
+      "板载 RISC-V GSP 固件死锁",
+      "nvidia-smi 挂死 D 状态",
+      "重置 GPU 或冷重启宿主节点"
+    ]
+  ],
+  "highlight_row": 5,
+  "tone": "risk"
+}

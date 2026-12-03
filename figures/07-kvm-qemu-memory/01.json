@@ -1,0 +1,70 @@
+{
+  "type": "layers",
+  "title": "KVM 把 vCPU 还原为普通线程，靠硬件双模式免除二进制翻译",
+  "subtitle": "自上而下穿透客户机非根模式、QEMU 用户态、KVM 内核模块与宿主机硬件双模式",
+  "source": "来源：Kivity et al. OLS 2007 与 Linux 6.6 virt/kvm 架构",
+  "layers": [
+    {
+      "name": "客户机非根态",
+      "note": "VMX Non-Root",
+      "tone": "base",
+      "items": [
+        "Guest Ring 3 应用",
+        "Guest Ring 0 内核",
+        {
+          "label": "敏感指令触发陷入",
+          "sub": "CPUID / MSR / HLT",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "QEMU 用户态",
+      "note": "宿主机 Ring 3",
+      "tone": "base",
+      "items": [
+        {
+          "label": "vCPU pthread 线程",
+          "sub": "ioctl(KVM_RUN)",
+          "tone": "main",
+          "emph": true
+        },
+        "慢速设备寄存器模拟",
+        "热迁移脏页位图同步"
+      ]
+    },
+    {
+      "name": "KVM 内核模块",
+      "note": "VMX Root Ring 0",
+      "items": [
+        "kvm.ko / kvm-intel.ko",
+        "轻量 VM-Exit 快路径",
+        "EPT 页表与虚拟中断"
+      ]
+    },
+    {
+      "name": "宿主机底盘",
+      "note": "CFS / VT-x / EPT",
+      "tone": "base",
+      "items": [
+        {
+          "label": "宿主机调度抢占",
+          "sub": "制造客户机 %st",
+          "tone": "risk"
+        },
+        "VMCS 4 KiB 状态区",
+        "cgroups / NUMA 约束"
+      ]
+    }
+  ],
+  "side": {
+    "title": "观测探针",
+    "items": [
+      "perf kvm stat",
+      "mpstat %steal",
+      "virsh vcpuinfo",
+      "kvm_stat"
+    ],
+    "tone": "main"
+  }
+}

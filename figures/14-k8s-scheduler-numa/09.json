@@ -1,0 +1,58 @@
+{
+  "type": "tree",
+  "title": "先查 Pending 子队列归属，再分流集群缺口与单机拓扑拒收",
+  "subtitle": "遭遇 Pod 大面积卡 Pending、算力空转死锁或失败 Pod 暴增时的十分钟定位决策树",
+  "source": "来源：本文第 6 章排障 Runbook 整理",
+  "root": {
+    "label": "Pod 卡 Pending 或风暴",
+    "sub": "pending_pods / Events",
+    "tone": "main",
+    "children": [
+      {
+        "label": "activeQ 积压慢",
+        "sub": "吞吐 <20 pods/s",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "无界 AntiAffinity",
+            "sub": "改 TopologySpread"
+          },
+          {
+            "label": "异步 Bind 阻塞",
+            "sub": "查 APIServer 限流与卷"
+          }
+        ]
+      },
+      {
+        "label": "unschedulable 驻留",
+        "sub": "Filter 全节点淘汰",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "静态资源碎片",
+            "sub": "开 Descheduler 装箱"
+          },
+          {
+            "label": "WaitOnPermit 超时",
+            "sub": "查 Kueue 配额与抢占"
+          }
+        ]
+      },
+      {
+        "label": "Kubelet 准入拒收",
+        "sub": "TopologyAffinityError",
+        "tone": "good",
+        "children": [
+          {
+            "label": "盲调度缺 NRT",
+            "sub": "装 NFD + NRT 插件"
+          },
+          {
+            "label": "物理核池碎片",
+            "sub": "核查 cpu_manager_state"
+          }
+        ]
+      }
+    ]
+  }
+}

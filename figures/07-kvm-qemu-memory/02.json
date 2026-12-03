@@ -1,0 +1,86 @@
+{
+  "type": "sequence",
+  "title": "轻重两类 VM-Exit 耗时差十倍，退回用户态 QEMU 最昂贵",
+  "subtitle": "对比 KVM 内核态快路径（0.5–1.5 μs）与退回 QEMU 用户态慢路径（5–20 μs）",
+  "source": "来源：Intel SDM Vol. 3C VMX Transitions 与 Linux arch/x86/kvm/x86.c",
+  "actors": [
+    {
+      "name": "客户机 vCPU",
+      "sub": "VMX Non-Root"
+    },
+    {
+      "name": "CPU 硬件 VMX",
+      "sub": "VMCS 切换"
+    },
+    {
+      "name": "KVM 内核态",
+      "sub": "VMX Root Ring 0",
+      "tone": "main"
+    },
+    {
+      "name": "QEMU 用户态",
+      "sub": "设备模拟线程",
+      "tone": "contrast"
+    }
+  ],
+  "messages": [
+    {
+      "from": "客户机 vCPU",
+      "to": "CPU 硬件 VMX",
+      "text": "执行 CPUID / 写 MSR / 触发 EPT 缺页"
+    },
+    {
+      "from": "CPU 硬件 VMX",
+      "to": "KVM 内核态",
+      "text": "保存现场至 VMCS，陷入 Root 态"
+    },
+    {
+      "from": "KVM 内核态",
+      "to": "KVM 内核态",
+      "text": "内核态原地仿真或补填 EPT 页表"
+    },
+    {
+      "from": "KVM 内核态",
+      "to": "客户机 vCPU",
+      "text": "VMRESUME 返回（全程 0.5–1.5 μs）",
+      "reply": true
+    },
+    {
+      "from": "客户机 vCPU",
+      "to": "CPU 硬件 VMX",
+      "text": "读写传统模拟设备 MMIO / PIO 端口"
+    },
+    {
+      "from": "CPU 硬件 VMX",
+      "to": "KVM 内核态",
+      "text": "捕获 EXIT_REASON_IO / MMIO"
+    },
+    {
+      "from": "KVM 内核态",
+      "to": "QEMU 用户态",
+      "text": "从 ioctl(KVM_RUN) 返回用户态"
+    },
+    {
+      "from": "QEMU 用户态",
+      "to": "KVM 内核态",
+      "text": "持全局锁模拟寄存器后重调 KVM_RUN",
+      "reply": true
+    },
+    {
+      "from": "KVM 内核态",
+      "to": "客户机 vCPU",
+      "text": "重返客户机（全程 5–20 μs）",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "路径 A：Lightweight VM-Exit（内核闭环 0.5–1.5 μs）"
+    },
+    {
+      "at": 4,
+      "label": "路径 B：Heavyweight VM-Exit（往返用户态 5–20 μs）"
+    }
+  ]
+}

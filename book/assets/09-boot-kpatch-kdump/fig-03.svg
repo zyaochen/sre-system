@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 662" width="1200" height="662">
+<rect x="0" y="0" width="1200" height="662" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">livepatch 靠 ftrace 5 B 跳板与逐任务栈检查实现无锁热替换</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">函数入口 __fentry__ 原子改为 call，但卡在旧函数栈的 D 状态线程会阻塞收敛</text>
+<line x1="152" y1="186" x2="152" y2="598" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="52" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="152" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">kpatch 工具</text>
+<text x="152" y="172" font-size="12" fill="#646A73" text-anchor="middle">装载补丁模块</text>
+<line x1="376" y1="186" x2="376" y2="598" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="276" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="376" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">klp 核心</text>
+<text x="376" y="172" font-size="12" fill="#646A73" text-anchor="middle">一致性状态机</text>
+<line x1="600" y1="186" x2="600" y2="598" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="500" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="600" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">ftrace 跳板</text>
+<text x="600" y="172" font-size="12" fill="#646A73" text-anchor="middle">5 B NOP 改写</text>
+<line x1="824" y1="186" x2="824" y2="598" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="724" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="824" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">普通线程</text>
+<text x="824" y="172" font-size="12" fill="#646A73" text-anchor="middle">Syscall 边界</text>
+<line x1="1048" y1="186" x2="1048" y2="598" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="948" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="1048" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">D 状态线程</text>
+<text x="1048" y="172" font-size="12" fill="#646A73" text-anchor="middle">卡在旧函数栈</text>
+<rect x="40" y="204" width="185.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="132.7" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段 1：注册跳板与标记任务</text>
+<line x1="233.4" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="162" y="254.6" font-size="13" fill="#1F2329">insmod 注册新函数</text>
+<polyline points="152,263 364,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="364,257 374,263 364,269" fill="#8F959E"/>
+<text x="386" y="295.6" font-size="13" fill="#1F2329">5 B NOP 改为 call</text>
+<polyline points="376,304 588,304" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="588,298 598,304 588,310" fill="#8F959E"/>
+<text x="386" y="336.6" font-size="13" fill="#1F2329">置位 TIF_PATCH_PENDING</text>
+<polyline points="376,345 812,345" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="812,339 822,345 812,351" fill="#8F959E"/>
+<text x="386" y="377.6" font-size="13" fill="#1F2329">置位 TIF_PATCH_PENDING</text>
+<polyline points="376,386 1036,386" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1036,380 1046,386 1036,392" fill="#8F959E"/>
+<rect x="40" y="402" width="198.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="139.1" y="418.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段 2：逐任务静默收敛与阻塞</text>
+<line x1="246.2" y1="414" x2="1160" y2="414" stroke="#EFF0F1" stroke-width="1"/>
+<text x="814" y="452.6" font-size="13" fill="#1F2329" text-anchor="end">出内核态核验栈无旧函数</text>
+<polyline points="824,461 388,461" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="388,455 378,461 388,467" fill="#8F959E"/>
+<text x="386" y="493.6" font-size="13" fill="#1F2329">切至 PATCHED 新版</text>
+<polyline points="376,502 812,502" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="812,496 822,502 812,508" fill="#8F959E"/>
+<text x="1038" y="534.5" font-size="13" fill="#1F2329" text-anchor="end">睡眠栈含旧函数拒切</text>
+<polyline points="1048,543 388,543" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="388,537 378,543 388,549" fill="#8F959E"/>
+<text x="366" y="575.5" font-size="13" fill="#1F2329" text-anchor="end">transition=1 挂起等待</text>
+<polyline points="376,584 164,584" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="164,578 154,584 164,590" fill="#8F959E"/>
+<text x="40" y="638" font-size="12" fill="#646A73" data-role="source">来源：Linux Documentation/livepatch/livepatch.rst</text>
+</svg>

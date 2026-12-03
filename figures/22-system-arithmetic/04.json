@@ -1,0 +1,48 @@
+{
+  "type": "flow",
+  "title": "2.5 倍写放大把标称 5 年的企业级 SSD 磨损压短到 0.64 年",
+  "subtitle": "3.84 TB（1.0 DWPD 质保 5 年）NVMe 盘承接每日 12 TB 随机落盘的寿命传导链",
+  "source": "来源：tools/arith.py waf 12 2.5 3.84 1.0 复算输出",
+  "aspect": "wide",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "主机日写入量",
+      "lines": [
+        "12 TB/day 随机落盘"
+      ],
+      "metric": "12 TB",
+      "tone": "base"
+    },
+    {
+      "title": "FTL 垃圾回收",
+      "lines": [
+        "闪存日写 30.00 TB/day"
+      ],
+      "metric": "30.00 TB",
+      "tone": "contrast"
+    },
+    {
+      "title": "等效日全盘写",
+      "lines": [
+        "30.00 ÷ 3.84 TB 盘容"
+      ],
+      "metric": "7.81x",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "闪存理论寿命",
+      "lines": [
+        "对比 1.0 DWPD 质保 5 年"
+      ],
+      "metric": "0.64 年",
+      "tone": "risk"
+    }
+  ],
+  "labels": [
+    "× 2.5",
+    "÷ 3.84",
+    "5 ÷ 7.81"
+  ]
+}

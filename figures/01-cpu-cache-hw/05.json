@@ -1,0 +1,64 @@
+{
+  "type": "sequence",
+  "title": "同属 64 B 缓存行的独立变量并发写，触发跨核乒乓失效",
+  "subtitle": "双核各自修改相邻 8 B 计数器，MESI 协议被迫反复作废整条 64 B 缓存行",
+  "source": "来源：Intel SDM Cache Coherency 与 Linux perf c2c 文档",
+  "actors": [
+    {
+      "name": "Core 0",
+      "sub": "写 offset 0 (8 B)"
+    },
+    {
+      "name": "一致性互联",
+      "sub": "MESI 目录 / 总线",
+      "tone": "risk"
+    },
+    {
+      "name": "Core 1",
+      "sub": "写 offset 8 (8 B)"
+    }
+  ],
+  "messages": [
+    {
+      "from": "Core 0",
+      "to": "一致性互联",
+      "text": "RFO 独占请求 (64 B)"
+    },
+    {
+      "from": "一致性互联",
+      "to": "Core 1",
+      "text": "作废副本 → Invalid"
+    },
+    {
+      "from": "Core 0",
+      "to": "Core 0",
+      "text": "置 Modified 写入"
+    },
+    {
+      "from": "Core 1",
+      "to": "一致性互联",
+      "text": "RFO 反抢同 64 B 行"
+    },
+    {
+      "from": "一致性互联",
+      "to": "Core 0",
+      "text": "远程窥探 · 耗 50 ns"
+    },
+    {
+      "from": "一致性互联",
+      "to": "Core 1",
+      "text": "移交脏行 → HITM",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "Core 0 获取缓存行独占权"
+    },
+    {
+      "at": 3,
+      "label": "Core 1 反抢触发远程 HITM"
+    }
+  ]
+}

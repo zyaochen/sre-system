@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">热迁移不收敛时按吞吐瓶颈与故障半径选定兜底策略</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">QEMU / Libvirt 四种热迁移模式在带宽、vCPU 降速与源端宕机风险上的工程权衡</text>
+<rect x="40" y="134.4" width="1120" height="212" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="135.4" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="166.4" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="220.4" width="1118" height="42" fill="#F0FBEF"/>
+<line x1="40" y1="178.4" x2="1160" y2="178.4" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="220.4" x2="1159" y2="220.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="262.4" x2="1159" y2="262.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="304.4" x2="1159" y2="304.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="220.4" x2="1159" y2="220.4" stroke="#8EE085" stroke-width="1"/>
+<line x1="41" y1="262.4" x2="1159" y2="262.4" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="134.4" width="1120" height="212" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">迁移策略</text>
+<text x="272.8" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">核心机制</text>
+<text x="477.9" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">网络带宽上限</text>
+<text x="681.3" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">迁移期业务冲击</text>
+<text x="929" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">源宿主机掉电风险</text>
+<text x="58" y="204.3" font-size="14" fill="#1F2329">标准单流 Pre-Copy</text>
+<text x="272.8" y="204.3" font-size="14" fill="#1F2329">单线程迭代扫脏页</text>
+<text x="477.9" y="204.3" font-size="14" fill="#1F2329">单核约 8–12 Gbps</text>
+<text x="681.3" y="204.3" font-size="14" fill="#1F2329">仅脏页追踪微弱开销</text>
+<text x="929" y="204.3" font-size="14" fill="#1F2329">零丢失（可随时取消回退）</text>
+<text x="58" y="246.3" font-size="14" fill="#2EA121" font-weight="bold">Multifd 多通道</text>
+<text x="272.8" y="246.3" font-size="14" fill="#2EA121" font-weight="bold">4–16 线程并行发页</text>
+<text x="477.9" y="246.3" font-size="14" fill="#2EA121" font-weight="bold">打满 25–100 Gbps</text>
+<text x="681.3" y="246.3" font-size="14" fill="#2EA121" font-weight="bold">源端消耗额外发送核</text>
+<text x="929" y="246.3" font-size="14" fill="#2EA121" font-weight="bold">零丢失（状态仍在源端）</text>
+<text x="58" y="288.3" font-size="14" fill="#1F2329">Auto-Converge</text>
+<text x="272.8" y="288.3" font-size="14" fill="#1F2329">周期冻结 vCPU 线程</text>
+<text x="477.9" y="288.3" font-size="14" fill="#1F2329">同底层传输通道</text>
+<text x="681.3" y="288.3" font-size="14" fill="#D46B08" font-weight="bold">节流 20%–99% 主动降速</text>
+<text x="929" y="288.3" font-size="14" fill="#1F2329">零丢失（以吞吐换收敛）</text>
+<text x="58" y="330.3" font-size="14" fill="#1F2329">Post-Copy 切后拉页</text>
+<text x="272.8" y="330.3" font-size="14" fill="#1F2329">先切执行再远程缺页</text>
+<text x="477.9" y="330.3" font-size="14" fill="#1F2329">按需拉取 + 后台推送</text>
+<text x="681.3" y="330.3" font-size="14" fill="#D83931" font-weight="bold">切流初期毫秒级远端缺页</text>
+<text x="929" y="330.3" font-size="14" fill="#D83931" font-weight="bold">源机宕机则虚机直接崩溃</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：QEMU Live Migration / Multifd / Post-Copy 官方文档</text>
+</svg>

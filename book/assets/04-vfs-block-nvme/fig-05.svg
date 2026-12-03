@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 532" width="1200" height="532">
+<rect x="0" y="0" width="1200" height="532" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">io_uring 靠用户与内核共享双环消除系统调用拷贝</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">SQ 与 CQ 环形缓冲区通过 mmap 在用户态和内核态零拷贝共享，支持缓冲与裸设备全异步路径</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#F54A45"/>
+<text x="60" y="155.9" font-size="14" fill="#D83931" font-weight="bold">安全治理：</text>
+<text x="148" y="155.9" font-size="14" fill="#1F2329">云原生多租户节点启用 io_uring 前须核查内核 CVE 补丁与 seccomp 白名单，防止跨容器内核提权</text>
+<text x="180" y="213" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">用户态进程</text>
+<text x="600" y="213" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">mmap 共享环</text>
+<text x="1020" y="213" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">内核异步执行</text>
+<polyline points="294,260.5 476,260.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,254.5 486,260.5 476,266.5" fill="#8F959E"/>
+<polyline points="714,260.5 896,260.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,254.5 906,260.5 896,266.5" fill="#8F959E"/>
+<polyline points="980.4,418 980.4,440 639.6,440 639.6,428" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="633.6,428 639.6,418 645.6,428" fill="#8F959E"/>
+<polyline points="560.4,418 560.4,440 219.6,440 219.6,428" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="213.6,428 219.6,418 225.6,428" fill="#8F959E"/>
+<polyline points="1020,297 1020,335" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1014,335 1020,345 1026,335" fill="#8F959E"/>
+<rect x="70" y="228" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="180" y="255.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">业务提交侧</text>
+<text x="180" y="275.7" font-size="12" fill="#646A73" text-anchor="middle">填 SQE 并推进 SQ tail</text>
+<rect x="70" y="349" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="180" y="376.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">业务收割侧</text>
+<text x="180" y="396.7" font-size="12" fill="#646A73" text-anchor="middle">读 CQE 并推进 CQ head</text>
+<rect x="490" y="228" width="220" height="65" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="600" y="255.9" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">提交环 SQ</text>
+<text x="600" y="275.7" font-size="12" fill="#646A73" text-anchor="middle">内存屏障无锁发布请求</text>
+<rect x="490" y="349" width="220" height="65" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="node"/>
+<text x="600" y="376.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">完成环 CQ</text>
+<text x="600" y="396.7" font-size="12" fill="#646A73" text-anchor="middle">免系统调用直接轮询结果</text>
+<rect x="910" y="228" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="255.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">批量提交或 SQPOLL</text>
+<text x="1020" y="275.7" font-size="12" fill="#646A73" text-anchor="middle">单次 enter 或内核线程轮询</text>
+<rect x="910" y="349" width="220" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="376.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">blk-mq 与 NVMe</text>
+<text x="1020" y="396.7" font-size="12" fill="#646A73" text-anchor="middle">DMA 完成后中断回填 CQE</text>
+<text x="385" y="251.5" font-size="12" fill="#646A73" text-anchor="middle">写入描述符</text>
+<text x="805" y="251.5" font-size="12" fill="#646A73" text-anchor="middle">消费 head</text>
+<text x="1028" y="320" font-size="12" fill="#646A73">派发 BIO</text>
+<text x="810" y="431" font-size="12" fill="#646A73" text-anchor="middle">回写状态码</text>
+<text x="390" y="431" font-size="12" fill="#646A73" text-anchor="middle">用户态读取</text>
+<text x="40" y="508" font-size="12" fill="#646A73" data-role="source">来源：Jens Axboe, Efficient IO with io_uring (2019)</text>
+</svg>

@@ -1,0 +1,107 @@
+{
+  "type": "graph",
+  "title": "vDSO 共享页旁路内核切换，时钟调用压至 20 ns 内",
+  "subtitle": "从左到右对比常规系统调用陷入 Ring 0 与 clock_gettime 纯用户态旁路",
+  "source": "来源：Linux x86_64 entry_64.S、KPTI 与 vDSO 机制整理",
+  "stages": [
+    {
+      "name": "用户态入口",
+      "nodes": [
+        {
+          "id": "app_io",
+          "title": "常规系统调用",
+          "sub": "read / write / futex"
+        },
+        {
+          "id": "app_time",
+          "title": "高频时钟读取",
+          "sub": "clock_gettime"
+        }
+      ]
+    },
+    {
+      "name": "边界分流",
+      "nodes": [
+        {
+          "id": "syscall_gate",
+          "title": "syscall 指令",
+          "sub": "Ring 3→0 · 60–100 ns",
+          "tone": "contrast"
+        },
+        {
+          "id": "vdso_page",
+          "title": "vDSO 共享页",
+          "sub": "直读 rdtsc · < 20 ns",
+          "tone": "good",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "页表与退化",
+      "nodes": [
+        {
+          "id": "kpti",
+          "title": "KPTI 页表切换",
+          "sub": "PCID 税 100–300 ns",
+          "tone": "risk"
+        },
+        {
+          "id": "hpet_fb",
+          "title": "hpet 硬件退化",
+          "sub": "回退系统调用 > 1000 ns",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "执行与返回",
+      "nodes": [
+        {
+          "id": "kern_ret",
+          "title": "内核态处理",
+          "sub": "子系统执行 + sysret"
+        },
+        {
+          "id": "user_ret",
+          "title": "零切换返回",
+          "sub": "无栈切换 · 无 TLB 冲刷",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "app_io",
+      "to": "syscall_gate"
+    },
+    {
+      "from": "syscall_gate",
+      "to": "kpti"
+    },
+    {
+      "from": "kpti",
+      "to": "kern_ret"
+    },
+    {
+      "from": "app_time",
+      "to": "vdso_page",
+      "label": "tsc 正常"
+    },
+    {
+      "from": "vdso_page",
+      "to": "user_ret"
+    },
+    {
+      "from": "app_time",
+      "to": "hpet_fb",
+      "label": "tsc 失效",
+      "dashed": true
+    },
+    {
+      "from": "hpet_fb",
+      "to": "kern_ret"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "type": "layers",
+  "title": "服务器拓扑四层物理边界决定访存与 DMA 真实吞吐",
+  "subtitle": "自上而下穿透内核分配策略、跨路互联、IOMMU 页表与 PCIe/CXL 根复合体",
+  "source": "来源：Linux 6.x NUMA/IOMMU 文档与 PCIe Base Spec 6.0",
+  "layers": [
+    {
+      "name": "内核策略层",
+      "note": "MPOL / CFS",
+      "tone": "base",
+      "items": [
+        "首次触页分配",
+        "interleave 交错",
+        "AutoNUMA 迁移"
+      ]
+    },
+    {
+      "name": "NUMA 互联层",
+      "note": "UPI / IF",
+      "items": [
+        "本地访存 80 ns",
+        {
+          "label": "跨路访存 140 ns",
+          "sub": "Distance 21",
+          "tone": "risk",
+          "emph": true
+        },
+        "SNC / NPS 切分"
+      ]
+    },
+    {
+      "name": "IOMMU 翻译层",
+      "note": "VT-d / SMMU",
+      "items": [
+        "IOVA 四级页表",
+        {
+          "label": "严格刷 IOTLB",
+          "sub": "耗 15%–30% CPU",
+          "tone": "risk"
+        },
+        "passthrough 旁路"
+      ]
+    },
+    {
+      "name": "PCIe 与 CXL",
+      "note": "RC / Switch",
+      "tone": "base",
+      "items": [
+        "Gen5 x16 63.015 GB/s",
+        "DDIO 直写本地 L3",
+        "CXL.mem 内存池"
+      ]
+    }
+  ],
+  "side": {
+    "title": "拓扑观测栈",
+    "items": [
+      "numactl -H",
+      "lstopo",
+      "lspci -vvv",
+      "perf stat"
+    ],
+    "tone": "main"
+  }
+}

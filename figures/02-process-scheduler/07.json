@@ -1,0 +1,73 @@
+{
+  "type": "sequence",
+  "title": "优先在共享 L3 域内选核偷取，跨 NUMA 迁移访存涨至 140 ns",
+  "subtitle": "唤醒快速通道与空闲偷取按 SMT → MC(LLC) → NUMA 三级域由近及远协同",
+  "source": "来源：Linux 6.6 select_task_rq_fair 与 sched_balance_newidle",
+  "actors": [
+    {
+      "name": "唤醒核 CPU0",
+      "sub": "Node0 · 繁忙",
+      "tone": "main"
+    },
+    {
+      "name": "同域核 CPU2",
+      "sub": "共享 32 MiB L3",
+      "tone": "good"
+    },
+    {
+      "name": "远端核 CPU32",
+      "sub": "Node1 · 跨插槽",
+      "tone": "risk"
+    }
+  ],
+  "messages": [
+    {
+      "from": "唤醒核 CPU0",
+      "to": "唤醒核 CPU0",
+      "text": "try_to_wake_up 触发"
+    },
+    {
+      "from": "唤醒核 CPU0",
+      "to": "同域核 CPU2",
+      "text": "select_idle_sibling 派发"
+    },
+    {
+      "from": "同域核 CPU2",
+      "to": "唤醒核 CPU0",
+      "text": "命中本地访存 80 ns",
+      "reply": true
+    },
+    {
+      "from": "同域核 CPU2",
+      "to": "唤醒核 CPU0",
+      "text": "空闲触发 newidle 偷取"
+    },
+    {
+      "from": "唤醒核 CPU0",
+      "to": "同域核 CPU2",
+      "text": "避开 0.5 ms 热任务迁出",
+      "reply": true
+    },
+    {
+      "from": "远端核 CPU32",
+      "to": "唤醒核 CPU0",
+      "text": "周期跨 NUMA 拉取过载"
+    },
+    {
+      "from": "唤醒核 CPU0",
+      "to": "远端核 CPU32",
+      "text": "L3 冷失配 · 远端 140 ns",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "阶段 1：LLC 内低延迟唤醒选核"
+    },
+    {
+      "at": 3,
+      "label": "阶段 2：同域空闲偷取与跨 NUMA 兜底"
+    }
+  ]
+}

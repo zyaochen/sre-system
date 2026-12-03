@@ -1,0 +1,69 @@
+{
+  "type": "layers",
+  "title": "万卡 GPU 节点靠四层防线拦截硬件退化与静默算错",
+  "subtitle": "自上而下贯通 K8s DRA/MIG 调度隔离、DCGM 遥测分级、慢卡/SDC 巡检与自愈控制环",
+  "source": "来源：Kubernetes DRA KEP-4381、NVIDIA DCGM/RAS 白皮书与 Llama 3 论文",
+  "layers": [
+    {
+      "name": "调度与硬隔离",
+      "note": "K8s 1.32+",
+      "tone": "base",
+      "items": [
+        "DRA CEL 拓扑分配",
+        {
+          "label": "硬件 MIG 分区",
+          "sub": "最多 7 个独立实例",
+          "tone": "main",
+          "emph": true
+        },
+        "HAMi LD_PRELOAD"
+      ]
+    },
+    {
+      "name": "遥测与故障分级",
+      "note": "DCGM / kmsg",
+      "items": [
+        "Xid 13/31 算子越界",
+        {
+          "label": "Xid 64/79/95",
+          "sub": "致命硬件立即隔离",
+          "tone": "risk"
+        },
+        "HBM Row Remapper"
+      ]
+    },
+    {
+      "name": "慢卡与 SDC 防御",
+      "note": "Prologue",
+      "items": [
+        "1980→900 MHz 降频监控",
+        {
+          "label": "5 分钟黄金 GEMM",
+          "sub": "SHA-256 抓静默算错",
+          "tone": "contrast"
+        },
+        "Grad Norm 突变哨兵"
+      ]
+    },
+    {
+      "name": "自动化自愈闭环",
+      "note": "NPD + NVRx",
+      "tone": "base",
+      "items": [
+        "Cordon 污点秒级摘除",
+        "nvidia-smi -r 热重置",
+        "IPMI 重启与自动 RMA"
+      ]
+    }
+  ],
+  "side": {
+    "title": "核心观测面",
+    "items": [
+      "ResourceSlice",
+      "dcgm-exporter",
+      "dmesg NVRM Xid",
+      "dcgmi diag -r 3"
+    ],
+    "tone": "main"
+  }
+}

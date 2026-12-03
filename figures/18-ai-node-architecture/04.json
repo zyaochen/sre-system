@@ -1,0 +1,81 @@
+{
+  "type": "sequence",
+  "title": "漏跑 persistenced 使 8 卡冷启动白白卡死 20 秒",
+  "subtitle": "对比无守护进程反复卸载 GSP 固件（2–5 s/卡）与开启 Persistence Mode 常驻句柄时序",
+  "source": "来源：NVIDIA Driver Persistence 文档与 Open GPU Kernel Modules 源码",
+  "actors": [
+    {
+      "name": "CUDA 进程",
+      "sub": "libcuda.so"
+    },
+    {
+      "name": "persistenced",
+      "sub": "常驻守护进程",
+      "tone": "good"
+    },
+    {
+      "name": "nvidia.ko",
+      "sub": "/dev/nvidia0..7",
+      "tone": "main"
+    },
+    {
+      "name": "GPU GSP 固件",
+      "sub": "BAR / ECC 状态",
+      "tone": "contrast"
+    }
+  ],
+  "messages": [
+    {
+      "from": "CUDA 进程",
+      "to": "nvidia.ko",
+      "text": "前序任务退出关闭 fd"
+    },
+    {
+      "from": "nvidia.ko",
+      "to": "GPU GSP 固件",
+      "text": "引用归零 · 卸载固件拆状态"
+    },
+    {
+      "from": "CUDA 进程",
+      "to": "nvidia.ko",
+      "text": "新任务 cudaInit 逐卡打开"
+    },
+    {
+      "from": "nvidia.ko",
+      "to": "GPU GSP 固件",
+      "text": "重载 GSP + 扫 ECC (2–5 s/卡)"
+    },
+    {
+      "from": "nvidia.ko",
+      "to": "CUDA 进程",
+      "text": "8 卡串行阻塞共卡 20 s",
+      "reply": true
+    },
+    {
+      "from": "persistenced",
+      "to": "nvidia.ko",
+      "text": "开机常驻持有设备引用"
+    },
+    {
+      "from": "CUDA 进程",
+      "to": "nvidia.ko",
+      "text": "新任务 cudaInit 直接复用"
+    },
+    {
+      "from": "nvidia.ko",
+      "to": "CUDA 进程",
+      "text": "跳过重初始化 (<50 ms)",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "反例：未跑 nvidia-persistenced，每次进程退出触发驱动拆除状态"
+    },
+    {
+      "at": 5,
+      "label": "正例：守护进程常驻锁住设备初始化态，Serverless 冷启动降至 <50 ms"
+    }
+  ]
+}

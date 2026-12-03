@@ -1,0 +1,78 @@
+{
+  "type": "table",
+  "title": "NVLink 5 达 1800 GB/s，跨路 SYS 实测跌至 15–22 GB/s",
+  "subtitle": "nvidia-smi topo -m 拓扑代号对应的物理路径、十进制带宽（10^9 B/s）与延迟量级",
+  "source": "来源：NVIDIA H100 / B200 / Grace Hopper 架构白皮书与 PCIe 5.0 规范",
+  "columns": [
+    "拓扑标识 / 链路",
+    "物理经过路径",
+    "单向理论带宽",
+    "双向聚合带宽",
+    "实测有效吞吐",
+    "典型访问延迟"
+  ],
+  "rows": [
+    [
+      "PIX (PCIe Gen5 x16)",
+      "单颗 PCIe Switch 内直通",
+      "63.015 GB/s",
+      "126.031 GB/s",
+      {
+        "text": "55–58 GB/s",
+        "tone": "good",
+        "bold": true
+      },
+      "0.8–1.2 μs"
+    ],
+    [
+      "PHB (Root Complex)",
+      "绕经单颗 CPU 根复合体",
+      "63.015 GB/s",
+      "126.031 GB/s",
+      "28–36 GB/s",
+      "1.5–2.2 μs"
+    ],
+    [
+      "SYS (跨双路 UPI)",
+      "RC → UPI/xGMI → 对端 RC",
+      "受限于 UPI 分摊",
+      "受限于 UPI 分摊",
+      {
+        "text": "15–22 GB/s",
+        "tone": "risk",
+        "bold": true
+      },
+      "2.5–4.0 μs"
+    ],
+    [
+      "NV18 (H100 NVLink 4)",
+      "18 条链路经 NVSwitch 3",
+      "450 GB/s",
+      "900 GB/s",
+      "370–410 GB/s",
+      "0.4–0.6 μs"
+    ],
+    [
+      "NV18 (B200 NVLink 5)",
+      "18 条链路经 NVSwitch 4",
+      "900 GB/s",
+      {
+        "text": "1800 GB/s",
+        "tone": "main",
+        "bold": true
+      },
+      "780–830 GB/s",
+      "0.3–0.5 μs"
+    ],
+    [
+      "NVLink-C2C (GH200/GB200)",
+      "Grace CPU ↔ GPU 一致性",
+      "450 GB/s",
+      "900 GB/s",
+      "400–430 GB/s",
+      "0.15–0.25 μs"
+    ]
+  ],
+  "highlight_row": 4,
+  "tone": "main"
+}

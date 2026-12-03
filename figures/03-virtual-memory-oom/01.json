@@ -1,0 +1,120 @@
+{
+  "type": "layers",
+  "title": "虚拟地址到物理页跨越五道关卡，失衡即引发毛刺或 OOM",
+  "subtitle": "自上而下是访存与分配路径；橙红模块是线上长尾延迟与 OOM 高发点",
+  "source": "来源：Linux 6.6 内存管理子系统（mm/）架构梳理",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "虚拟地址层",
+      "note": "VMA 组织",
+      "tone": "base",
+      "items": [
+        {
+          "label": "Maple Tree",
+          "sub": "Linux 6.1+ RCU 无锁读",
+          "tone": "good"
+        },
+        {
+          "label": "Per-VMA Lock",
+          "sub": "Linux 6.4+ 旁路 mmap_lock"
+        },
+        {
+          "label": "Overcommit 策略",
+          "sub": "0 启发 / 1 放行 / 2 严控"
+        }
+      ]
+    },
+    {
+      "name": "地址翻译层",
+      "note": "MMU / TLB",
+      "tone": "base",
+      "items": [
+        {
+          "label": "L1/L2 dTLB",
+          "sub": "1536 项 STLB 缓存"
+        },
+        {
+          "label": "4/5 级页表",
+          "sub": "PGD→P4D→PUD→PMD→PTE"
+        },
+        {
+          "label": "HugePages / THP",
+          "sub": "2 MiB / 1 GiB 大页"
+        }
+      ]
+    },
+    {
+      "name": "缺页与驻留",
+      "note": "按需调页",
+      "tone": "base",
+      "items": [
+        {
+          "label": "Minor Fault",
+          "sub": "零页 / CoW 约 1–3 μs"
+        },
+        {
+          "label": "Major Fault",
+          "sub": "读盘 / Swap 50–200 μs",
+          "tone": "contrast"
+        },
+        "匿名页与 Page Cache"
+      ]
+    },
+    {
+      "name": "物理分配层",
+      "note": "页框与对象",
+      "tone": "base",
+      "items": [
+        {
+          "label": "Buddy 伙伴系统",
+          "sub": "order 0..10 连续页块"
+        },
+        {
+          "label": "SLUB 分配器",
+          "sub": "kmem_cache 三级缓存"
+        },
+        {
+          "label": "不可回收 Slab",
+          "sub": "SUnreclaim / 负 dentry",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "回收与兜底",
+      "note": "三水线管控",
+      "tone": "base",
+      "items": [
+        {
+          "label": "kswapd + MGLRU",
+          "sub": "跌破 WMARK_LOW 异步扫"
+        },
+        {
+          "label": "Direct Reclaim",
+          "sub": "跌破 WMARK_MIN 同步阻塞",
+          "tone": "contrast",
+          "emph": true
+        },
+        {
+          "label": "OOM Killer",
+          "sub": "oom_badness 打分诛杀",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "核心观测点",
+    "items": [
+      "/proc/meminfo",
+      "/proc/vmstat",
+      "/proc/buddyinfo",
+      "sar -B",
+      "slabtop"
+    ],
+    "tone": "main"
+  }
+}

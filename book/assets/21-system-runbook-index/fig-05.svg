@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 430" width="1200" height="430">
+<rect x="0" y="0" width="1200" height="430" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">CPU 均值不足 35% 时，单次底层停顿可跨越三个数量级</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">横轴采用 log10 对数刻度（单位：us），对比六类非均值型长尾毛刺源</text>
+<text x="211.7" y="146.9" font-size="14" fill="#1F2329" text-anchor="end">C6 深睡状态唤醒</text>
+<rect x="225.7" y="128" width="934.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="225.7" y="128" width="70.7" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="304.4" y="146.5" font-size="13" fill="#646A73">120 us</text>
+<text x="352.2" y="146.5" font-size="13" fill="#646A73">· 省电模式退出延迟</text>
+<text x="211.7" y="188.9" font-size="14" fill="#1F2329" text-anchor="end">BIOS SMI 固件抢占</text>
+<rect x="225.7" y="170" width="934.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="225.7" y="170" width="246.2" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="479.9" y="188.5" font-size="13" fill="#D46B08" font-weight="bold">800 us</text>
+<text x="539" y="188.5" font-size="13" fill="#646A73">· OS 不可见的透明停顿</text>
+<text x="211.7" y="230.9" font-size="14" fill="#1F2329" text-anchor="end">跨 NUMA 锁队列排队</text>
+<rect x="225.7" y="212" width="934.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="225.7" y="212" width="406" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="639.7" y="230.5" font-size="13" fill="#D46B08" font-weight="bold">4,500 us</text>
+<text x="714" y="230.5" font-size="13" fill="#646A73">· Futex / RCU 慢速路径</text>
+<text x="211.7" y="272.9" font-size="14" fill="#1F2329" text-anchor="end">同步 Direct Reclaim</text>
+<rect x="225.7" y="254" width="934.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="225.7" y="254" width="517.4" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="751.1" y="272.5" font-size="13" fill="#245BDB" font-weight="bold">15,000 us</text>
+<text x="835.3" y="272.5" font-size="13" fill="#646A73">· 缺页路径直接扫描回收</text>
+<text x="211.7" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">宿主机 vCPU 超卖 (%st)</text>
+<rect x="225.7" y="296" width="934.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="225.7" y="296" width="564.7" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="798.4" y="314.5" font-size="13" fill="#D83931" font-weight="bold">25,000 us</text>
+<text x="882.6" y="314.5" font-size="13" fill="#646A73">· 等待物理核重调度</text>
+<text x="211.7" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">CFS 100 ms 周期节流</text>
+<rect x="225.7" y="338" width="934.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="225.7" y="338" width="672.3" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="906" y="356.5" font-size="13" fill="#D83931" font-weight="bold">80,000 us</text>
+<text x="990.2" y="356.5" font-size="13" fill="#646A73">· 多线程 20 ms 耗尽配额</text>
+<text x="40" y="406" font-size="12" fill="#646A73" data-role="source">来源：Linux 调度/内存公开基准与本文第 3.1 节典型实测数量级</text>
+</svg>

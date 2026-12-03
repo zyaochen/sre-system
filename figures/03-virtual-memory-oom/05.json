@@ -1,0 +1,46 @@
+{
+  "type": "flow",
+  "title": "空闲页跌破三水线，分配从纳秒快路径退化为同步阻塞",
+  "subtitle": "以 256 GiB 主机（min_free_kbytes=262144，默认 scale_factor=10）为例",
+  "source": "来源：Linux 6.6 mm/page_alloc.c 水线算式与本文复算",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "高于 WMARK_HIGH",
+      "lines": [
+        "空闲 > 780.29 MiB",
+        "PCP 链表无锁取页"
+      ],
+      "metric": "100 ns",
+      "tone": "good"
+    },
+    {
+      "title": "跌破 WMARK_LOW",
+      "lines": [
+        "低于 518.14 MiB",
+        "唤醒 kswapd0 回收"
+      ],
+      "metric": "异步",
+      "tone": "main"
+    },
+    {
+      "title": "跌破 WMARK_MIN",
+      "lines": [
+        "低于 256.00 MiB",
+        "陷 Direct Reclaim"
+      ],
+      "metric": "15–120 ms",
+      "tone": "contrast",
+      "emph": true
+    },
+    {
+      "title": "16 轮回收仍败",
+      "lines": [
+        "order≤3 无可用页",
+        "调 out_of_memory()"
+      ],
+      "metric": "SIGKILL",
+      "tone": "risk"
+    }
+  ]
+}

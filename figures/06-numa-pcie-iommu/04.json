@@ -1,0 +1,58 @@
+{
+  "type": "table",
+  "title": "PCIe Gen5 x16 单向 63.015 GB/s，Gen6 改用 PAM4",
+  "subtitle": "PCIe 3.0 至 6.0 符号速率、编码效率与十进制物理吞吐（10^9 B/s 口径）",
+  "source": "来源：PCI-SIG PCIe Base Specification 3.0–6.0 与 tools/arith.py pcie",
+  "columns": [
+    "PCIe 代际",
+    "符号速率",
+    "编码与效率",
+    "x1 单向带宽",
+    "x16 单向带宽",
+    "x16 双向带宽"
+  ],
+  "rows": [
+    [
+      "PCIe 3.0",
+      "8.0 GT/s",
+      "128b/130b (98.46%)",
+      "0.985 GB/s",
+      "15.754 GB/s",
+      "31.508 GB/s"
+    ],
+    [
+      "PCIe 4.0",
+      "16.0 GT/s",
+      "128b/130b (98.46%)",
+      "1.969 GB/s",
+      "31.508 GB/s",
+      "63.015 GB/s"
+    ],
+    [
+      "PCIe 5.0",
+      "32.0 GT/s",
+      "128b/130b (98.46%)",
+      "3.938 GB/s",
+      {
+        "text": "63.015 GB/s",
+        "tone": "main",
+        "bold": true
+      },
+      "126.031 GB/s"
+    ],
+    [
+      "PCIe 6.0",
+      "64.0 GT/s",
+      "PAM4 242B/256B (94.53%)",
+      "7.562 GB/s",
+      {
+        "text": "121.000 GB/s",
+        "tone": "good",
+        "bold": true
+      },
+      "242.000 GB/s"
+    ]
+  ],
+  "highlight_row": 2,
+  "tone": "main"
+}

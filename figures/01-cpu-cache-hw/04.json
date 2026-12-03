@@ -1,0 +1,35 @@
+{
+  "type": "bars",
+  "title": "从 L1d 私有缓存到跨路 DRAM，访存延迟跨越两个数量级",
+  "subtitle": "双路服务器典型加载延迟（ns）；穿透 L3 后单次访存需空等数百时钟周期",
+  "source": "来源：Intel Xeon / AMD EPYC 微架构典型实测中位值",
+  "unit": " ns",
+  "rows": [
+    {
+      "label": "L1d 私有缓存 (48 KiB)",
+      "value": 1.2,
+      "tone": "good"
+    },
+    {
+      "label": "L2 私有缓存 (2 MiB)",
+      "value": 4.5,
+      "tone": "main"
+    },
+    {
+      "label": "L3 共享缓存 (64 MiB)",
+      "value": 16,
+      "tone": "base"
+    },
+    {
+      "label": "本地 NUMA DRAM",
+      "value": 80,
+      "tone": "contrast"
+    },
+    {
+      "label": "跨路远端 DRAM",
+      "value": 140,
+      "tone": "risk",
+      "note": "约 448 周期"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "type": "flow",
+  "title": "残留页缓存钉住销毁容器，Linux 5.9 重归属根治僵尸泄漏",
+  "subtitle": "从 rmdir 删除容器目录到数万个 Dying mem_cgroup 堆积，及 5.9+ obj_cgroup 解耦修复",
+  "source": "来源：Linux mm/memcontrol.c 演进与 Roman Gushchin 补丁集",
+  "numbered": true,
+  "per_row": 3,
+  "steps": [
+    {
+      "title": "容器退出删组",
+      "lines": [
+        "进程清空后 rmdir 下线"
+      ],
+      "metric": "0 进程",
+      "tone": "base"
+    },
+    {
+      "title": "残留缓存钉住",
+      "lines": [
+        "文件页与 dentry 未释放"
+      ],
+      "metric": "4 KiB",
+      "tone": "contrast"
+    },
+    {
+      "title": "僵尸组常驻",
+      "lines": [
+        "单节点堆积空壳目录"
+      ],
+      "metric": "50,000+",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "kswapd 退化",
+      "lines": [
+        "全局回收空扫死链表"
+      ],
+      "metric": "40% sys",
+      "tone": "risk"
+    },
+    {
+      "title": "5.9+ 重归属",
+      "lines": [
+        "obj_cgroup 上移父组"
+      ],
+      "metric": "-60%",
+      "tone": "good"
+    }
+  ]
+}

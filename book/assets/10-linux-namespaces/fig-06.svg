@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">MS_SHARED 挂载点循环自绑定 16 次即突破 6.5 万项并逼近上限</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">随异常重挂轮次 k 递增，vfsmount 按 2^k 指数膨胀并在第 17 轮撞上 fs.mount-max=100000 硬墙</text>
+<text x="40" y="140" font-size="12" fill="#646A73">挂载表规模 (千条) / 单次扫描耗时 (ms)</text>
+<line x1="90.6" y1="452" x2="939.2" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="80.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="90.6" y1="392" x2="939.2" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="396" font-size="12" fill="#646A73" text-anchor="end">250</text>
+<line x1="90.6" y1="332" x2="939.2" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="336" font-size="12" fill="#646A73" text-anchor="end">500</text>
+<line x1="90.6" y1="272" x2="939.2" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="276" font-size="12" fill="#646A73" text-anchor="end">750</text>
+<line x1="90.6" y1="212" x2="939.2" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="216" font-size="12" fill="#646A73" text-anchor="end">1,000</text>
+<line x1="90.6" y1="152" x2="939.2" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="156" font-size="12" fill="#646A73" text-anchor="end">1,250</text>
+<text x="90.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<text x="232.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">4</text>
+<text x="373.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">8</text>
+<text x="514.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">12</text>
+<text x="656.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">14</text>
+<text x="797.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">16</text>
+<text x="939.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">17</text>
+<text x="514.9" y="498" font-size="12" fill="#646A73" text-anchor="middle">MS_SHARED 目录异常自绑定轮次 k</text>
+<polyline points="90.6,452 232.1,452 373.5,451.9 514.9,451 656.3,448.1 797.8,436.3 939.2,428" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="90.6" cy="452" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="98.6" y="442" font-size="12" fill="#245BDB" font-weight="bold">0.001</text>
+<circle cx="232.1" cy="452" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="232.1" y="440" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">0.016</text>
+<circle cx="373.5" cy="451.9" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="373.5" y="439.9" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">0.256</text>
+<circle cx="514.9" cy="451" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="656.3" cy="448.1" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="656.3" y="436.1" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">16.384</text>
+<circle cx="797.8" cy="436.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="797.8" y="424.3" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">65.536</text>
+<circle cx="939.2" cy="428" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="90.6,451.9 232.1,451.7 373.5,450.9 514.9,440.5 656.3,406.4 797.8,264.8 939.2,164" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="90.6" cy="451.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="232.1" cy="451.7" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="373.5" cy="450.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="514.9" cy="440.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="514.9" y="428.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">48</text>
+<circle cx="656.3" cy="406.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="648.3" y="396.4" font-size="12" fill="#D83931" font-weight="bold" text-anchor="end">190</text>
+<circle cx="797.8" cy="264.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="805.8" y="284.8" font-size="12" fill="#D83931" font-weight="bold">780</text>
+<circle cx="939.2" cy="164" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="951.2" y="165" font-size="13" fill="#D83931" font-weight="bold">mountinfo 解析耗时 (ms)</text>
+<text x="951.2" y="181" font-size="12" fill="#D83931">1,200</text>
+<text x="951.2" y="429" font-size="13" fill="#245BDB" font-weight="bold">vfsmount 条目数 (千条)</text>
+<text x="951.2" y="445" font-size="12" fill="#245BDB">100</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Linux VFS copy_tree 传播算术与本文第 3.3 节复算</text>
+</svg>

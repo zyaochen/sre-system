@@ -1,0 +1,71 @@
+{
+  "type": "compare",
+  "title": "v1 多树分裂令缓冲写限流失明，v2 单一树打通脏页回压",
+  "subtitle": "cgroups v1 与 cgroups v2 核心架构差异；✗ = 旧版缺陷，✓ = 生产底座",
+  "source": "来源：Linux Control Group v2 Documentation 与 Tejun Heo 设计文档",
+  "cards": [
+    {
+      "title": "cgroups v1",
+      "subtitle": "独立正交多层级树",
+      "id": "①",
+      "icon": "✗",
+      "verdict": "已进入维护期",
+      "rows": [
+        [
+          "层级挂载",
+          "12+ 独立控制器树"
+        ],
+        [
+          "进程放置",
+          "任意中间节点混放"
+        ],
+        [
+          "缓冲写限流",
+          {
+            "v": "脏页归属丢失失效",
+            "tone": "risk"
+          }
+        ],
+        [
+          "内存水线",
+          "仅硬墙触发 OOM"
+        ],
+        [
+          "压力度量",
+          "无原生 PSI 接口"
+        ]
+      ]
+    },
+    {
+      "title": "cgroups v2",
+      "subtitle": "Unified Hierarchy",
+      "id": "②",
+      "icon": "✓",
+      "primary": true,
+      "tone": "main",
+      "verdict": "生产推荐",
+      "rows": [
+        [
+          "层级挂载",
+          "单一统一树 cgroup2fs"
+        ],
+        [
+          "进程放置",
+          "仅叶子节点放业务进程"
+        ],
+        [
+          "缓冲写限流",
+          "memcg+io 协同回压"
+        ],
+        [
+          "内存水线",
+          "min/low/high/max 四级"
+        ],
+        [
+          "压力度量",
+          "原生 CPU/Mem/IO PSI"
+        ]
+      ]
+    }
+  ]
+}

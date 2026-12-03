@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">深睡眠 C6 断电可省功耗，但唤醒需 100 μs 且清空私有缓存</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">x86 服务器常见 C-State 档位对比；红色高亮行是低延迟服务尾延迟尖刺源</text>
+<rect x="40" y="134.4" width="1120" height="212" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="135.4" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="166.4" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="304.4" width="1118" height="41" rx="11" fill="#FEF1F1"/>
+<rect x="41" y="304.4" width="11" height="11" fill="#FEF1F1"/>
+<rect x="1148" y="304.4" width="11" height="11" fill="#FEF1F1"/>
+<line x1="40" y1="178.4" x2="1160" y2="178.4" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="220.4" x2="1159" y2="220.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="262.4" x2="1159" y2="262.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="304.4" x2="1159" y2="304.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="304.4" x2="1159" y2="304.4" stroke="#F98E8B" stroke-width="1"/>
+<rect x="40" y="134.4" width="1120" height="212" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">睡眠档位</text>
+<text x="262.2" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">核心时钟与电压</text>
+<text x="493.2" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">L1/L2 缓存状态</text>
+<text x="799.9" y="161.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">典型唤醒延迟</text>
+<text x="916.7" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">生产配置建议</text>
+<text x="58" y="204.3" font-size="14" fill="#1F2329">C0 运行态</text>
+<text x="262.2" y="204.3" font-size="14" fill="#1F2329">正常主频供电</text>
+<text x="493.2" y="204.3" font-size="14" fill="#1F2329">完全有效</text>
+<text x="799.9" y="204.3" font-size="14" fill="#1F2329" text-anchor="middle">0 μs</text>
+<text x="916.7" y="204.3" font-size="14" fill="#1F2329">满载计算或轮询态</text>
+<text x="58" y="246.3" font-size="14" fill="#1F2329">C1 浅休眠</text>
+<text x="262.2" y="246.3" font-size="14" fill="#1F2329">停止核心时钟</text>
+<text x="493.2" y="246.3" font-size="14" fill="#1F2329">保持有效</text>
+<text x="799.9" y="246.3" font-size="14" fill="#1F2329" text-anchor="middle">2 μs</text>
+<text x="916.7" y="246.3" font-size="14" fill="#1F2329">低延迟 RPC 推荐上限</text>
+<text x="58" y="288.3" font-size="14" fill="#1F2329">C1E 增强休眠</text>
+<text x="262.2" y="288.3" font-size="14" fill="#1F2329">停钟并降频降压</text>
+<text x="493.2" y="288.3" font-size="14" fill="#1F2329">保持有效</text>
+<text x="799.9" y="288.3" font-size="14" fill="#1F2329" text-anchor="middle">10 μs</text>
+<text x="916.7" y="288.3" font-size="14" fill="#1F2329">通用微服务默认档</text>
+<text x="58" y="330.3" font-size="14" fill="#D83931" font-weight="bold">C6 深度断电</text>
+<text x="262.2" y="330.3" font-size="14" fill="#D83931" font-weight="bold">核心电压降至 0 V</text>
+<text x="493.2" y="330.3" font-size="14" fill="#D83931" font-weight="bold">刷回 L3 并清空</text>
+<text x="799.9" y="330.3" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">100 μs</text>
+<text x="916.7" y="330.3" font-size="14" fill="#D83931" font-weight="bold">延迟敏感节点禁用</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Intel Xeon C-State 白皮书与 Linux cpupower 实测典型值</text>
+</svg>

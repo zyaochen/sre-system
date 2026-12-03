@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 531" width="1200" height="531">
+<rect x="0" y="0" width="1200" height="531" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Kubelet 异步驱逐看 WorkingSet，内核同步 OOM 只看物理极限</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">容器因内存出局的两条独立执行链：用户态准入清理 vs 内核态缺页硬杀</text>
+<rect x="40" y="128" width="548" height="339" rx="12" fill="#FFF5EB" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="469.7" y="148" width="98.3" height="24" rx="12" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1" data-role="pill"/>
+<text x="518.8" y="164.2" font-size="12" fill="#D46B08" text-anchor="middle" data-role="pill">异步预防防线</text>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#D46B08" font-weight="bold" data-role="card-title">Kubelet 压力驱逐</text>
+<text x="90" y="191.6" font-size="13" fill="#646A73">Node-Pressure Eviction</text>
+<line x1="60" y1="213" x2="568" y2="213" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="247" font-size="14" fill="#646A73">执行主体</text>
+<text x="568" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">用户态 kubelet 轮询协程</text>
+<line x1="60" y1="261" x2="568" y2="261" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="285" font-size="14" fill="#646A73">采样周期</text>
+<text x="568" y="285" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">默认 housekeeping 10 s</text>
+<line x1="60" y1="299" x2="568" y2="299" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="323" font-size="14" fill="#646A73">度量口径</text>
+<text x="568" y="323" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">WorkingSet（含 active_file）</text>
+<line x1="60" y1="337" x2="568" y2="337" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="361" font-size="14" fill="#646A73">选中排序</text>
+<text x="568" y="361" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">BestEffort → 超额 Burstable</text>
+<line x1="60" y1="375" x2="568" y2="375" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="399" font-size="14" fill="#646A73">终止信号</text>
+<text x="568" y="399" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">先 SIGTERM 宽限期再 SIGKILL</text>
+<line x1="60" y1="413" x2="568" y2="413" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="437" font-size="14" fill="#646A73">Pod 终态</text>
+<text x="568" y="437" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Phase=Failed · Reason=Evicted</text>
+<rect x="612" y="128" width="548" height="339" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="624" y="127" width="524" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<rect x="1041.7" y="148" width="98.3" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="1090.8" y="164.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">同步物理兜底</text>
+<circle cx="643" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="643" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">②</text>
+<text x="662" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">内核 OOM Killer</text>
+<text x="662" y="191.6" font-size="13" fill="#646A73">memcg / Host out_of_memory()</text>
+<line x1="632" y1="213" x2="1140" y2="213" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="247" font-size="14" fill="#646A73">执行主体</text>
+<text x="1140" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">内核缺页异常分配慢路径</text>
+<line x1="632" y1="261" x2="1140" y2="261" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="285" font-size="14" fill="#646A73">采样周期</text>
+<text x="1140" y="285" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">0 s 延迟（页分配失败瞬时触发）</text>
+<line x1="632" y1="299" x2="1140" y2="299" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="323" font-size="14" fill="#646A73">度量口径</text>
+<text x="1140" y="323" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">同步 Direct Reclaim 后仍缺页</text>
+<line x1="632" y1="337" x2="1140" y2="337" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="361" font-size="14" fill="#646A73">选中排序</text>
+<text x="1140" y="361" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">oom_badness 最高分进程</text>
+<line x1="632" y1="375" x2="1140" y2="375" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="399" font-size="14" fill="#646A73">终止信号</text>
+<rect x="914.7" y="384" width="225.3" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="1132" y="399" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">毫秒级直接发 SIGKILL (9)</text>
+<line x1="632" y1="413" x2="1140" y2="413" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="437" font-size="14" fill="#646A73">Pod 终态</text>
+<text x="1140" y="437" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Exit Code 137 · OOMKilled</text>
+<text x="40" y="507" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes Node-pressure Eviction 文档与 Linux mm/oom_kill.c</text>
+</svg>

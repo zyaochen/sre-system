@@ -1,0 +1,103 @@
+{
+  "type": "graph",
+  "title": "开启 PCIe ACS 或跨 Socket 错配使 P2P 吞吐暴跌 60%",
+  "subtitle": "8 卡 HGX 对称子树下，同 Switch 直通（PIX）对比 ACS 绕回 RC 与跨 UPI（SYS）",
+  "source": "来源：NVIDIA DGX H100 系统架构白皮书与 GPUDirect RDMA 配置指南",
+  "stages": [
+    {
+      "name": "数据源外设",
+      "nodes": [
+        {
+          "id": "rnic0",
+          "title": "400G RNIC 0",
+          "sub": "Gen5 x16 63.015 GB/s",
+          "tone": "main"
+        },
+        {
+          "id": "nvme0",
+          "title": "本地 NVMe 0",
+          "sub": "GDS 直通同子树",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "PCIe 转发路径",
+      "nodes": [
+        {
+          "id": "sw0",
+          "title": "PCIe Switch",
+          "sub": "PIX 横向直转 (关 ACS)",
+          "tone": "good"
+        },
+        {
+          "id": "rc0",
+          "title": "Socket 0 RC",
+          "sub": "PHB 折返 (开 ACS)",
+          "tone": "contrast"
+        },
+        {
+          "id": "upi",
+          "title": "CPU UPI 互联",
+          "sub": "SYS 跨路暴跌 60%",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "目标 GPU 显存",
+      "nodes": [
+        {
+          "id": "gpu0",
+          "title": "同树 GPU 0/1",
+          "sub": "BAR1 80 GiB 满速写",
+          "tone": "good"
+        },
+        {
+          "id": "gpu4",
+          "title": "远端 GPU 4–7",
+          "sub": "跨 NUMA 争抢带宽",
+          "tone": "risk"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "rnic0",
+      "to": "sw0",
+      "label": "RDMA Write"
+    },
+    {
+      "from": "nvme0",
+      "to": "sw0",
+      "label": "GDS P2P"
+    },
+    {
+      "from": "sw0",
+      "to": "gpu0",
+      "label": "PIX 直通"
+    },
+    {
+      "from": "sw0",
+      "to": "rc0",
+      "label": "ACS 上送"
+    },
+    {
+      "from": "rc0",
+      "to": "gpu0",
+      "label": "PHB 折返"
+    },
+    {
+      "from": "rc0",
+      "to": "upi",
+      "label": "跨 Socket"
+    },
+    {
+      "from": "upi",
+      "to": "gpu4",
+      "label": "SYS 慢路径"
+    }
+  ]
+}

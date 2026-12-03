@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 564" width="1200" height="564">
+<rect x="0" y="0" width="1200" height="564" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">万卡 GPU 节点靠四层防线拦截硬件退化与静默算错</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下贯通 K8s DRA/MIG 调度隔离、DCGM 遥测分级、慢卡/SDC 巡检与自愈控制环</text>
+<rect x="40" y="128" width="938.1" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#646A73" font-weight="bold">调度与硬隔离</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">K8s 1.32+</text>
+<rect x="256.4" y="144" width="227.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="370" y="177" font-size="14" fill="#1F2329" text-anchor="middle">DRA CEL 拓扑分配</text>
+<rect x="495.6" y="144" width="227.3" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="609.2" y="167" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">硬件 MIG 分区</text>
+<text x="609.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">最多 7 个独立实例</text>
+<rect x="734.9" y="144" width="227.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="848.5" y="177" font-size="14" fill="#1F2329" text-anchor="middle">HAMi LD_PRELOAD</text>
+<rect x="40" y="228" width="938.1" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="268.8" font-size="18" fill="#646A73" font-weight="bold">遥测与故障分级</text>
+<text x="60" y="290.2" font-size="12" fill="#646A73">DCGM / kmsg</text>
+<rect x="256.4" y="244" width="227.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="370" y="277" font-size="14" fill="#1F2329" text-anchor="middle">Xid 13/31 算子越界</text>
+<rect x="495.6" y="244" width="227.3" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="609.2" y="267" font-size="14" fill="#1F2329" text-anchor="middle">Xid 64/79/95</text>
+<text x="609.2" y="287" font-size="12" fill="#646A73" text-anchor="middle">致命硬件立即隔离</text>
+<rect x="734.9" y="244" width="227.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="848.5" y="277" font-size="14" fill="#1F2329" text-anchor="middle">HBM Row Remapper</text>
+<rect x="40" y="328" width="938.1" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="368.8" font-size="18" fill="#646A73" font-weight="bold">慢卡与 SDC 防御</text>
+<text x="60" y="390.2" font-size="12" fill="#646A73">Prologue</text>
+<rect x="256.4" y="344" width="227.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="370" y="377" font-size="14" fill="#1F2329" text-anchor="middle">1980→900 MHz 降频监控</text>
+<rect x="495.6" y="344" width="227.3" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="609.2" y="367" font-size="14" fill="#1F2329" text-anchor="middle">5 分钟黄金 GEMM</text>
+<text x="609.2" y="387" font-size="12" fill="#646A73" text-anchor="middle">SHA-256 抓静默算错</text>
+<rect x="734.9" y="344" width="227.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="848.5" y="377" font-size="14" fill="#1F2329" text-anchor="middle">Grad Norm 突变哨兵</text>
+<rect x="40" y="428" width="938.1" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="460.8" font-size="18" fill="#646A73" font-weight="bold">自动化自愈闭环</text>
+<text x="60" y="482.2" font-size="12" fill="#646A73">NPD + NVRx</text>
+<rect x="256.4" y="444" width="227.3" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="370" y="469" font-size="14" fill="#1F2329" text-anchor="middle">Cordon 污点秒级摘除</text>
+<rect x="495.6" y="444" width="227.3" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="609.2" y="469" font-size="14" fill="#1F2329" text-anchor="middle">nvidia-smi -r 热重置</text>
+<rect x="734.9" y="444" width="227.3" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="848.5" y="469" font-size="14" fill="#1F2329" text-anchor="middle">IPMI 重启与自动 RMA</text>
+<rect x="990.1" y="128" width="169.9" height="372" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1075.1" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">核心观测面</text>
+<rect x="1006.1" y="184" width="137.9" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1075.1" y="211" font-size="14" fill="#1F2329" text-anchor="middle">ResourceSlice</text>
+<rect x="1006.1" y="238" width="137.9" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1075.1" y="265" font-size="14" fill="#1F2329" text-anchor="middle">dcgm-exporter</text>
+<rect x="1006.1" y="292" width="137.9" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1075.1" y="319" font-size="14" fill="#1F2329" text-anchor="middle">dmesg NVRM Xid</text>
+<rect x="1006.1" y="346" width="137.9" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1075.1" y="373" font-size="14" fill="#1F2329" text-anchor="middle">dcgmi diag -r 3</text>
+<text x="40" y="540" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes DRA KEP-4381、NVIDIA DCGM/RAS 白皮书与 Llama 3 论文</text>
+</svg>

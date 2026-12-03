@@ -1,0 +1,94 @@
+{
+  "type": "graph",
+  "title": "kexec 旁路固件自检，大内存节点内核切换从 300 s 压至 10 s",
+  "subtitle": "实线为冷启动五阶可信度量链路（PCR 0–11）；虚线为 kexec 跳过硬件自检热切换",
+  "source": "来源：UEFI Spec 2.10、TCG PC Client 规范与 Linux kexec 文档",
+  "stages": [
+    {
+      "name": "启动入口",
+      "nodes": [
+        {
+          "id": "post",
+          "title": "上电 POST 训练",
+          "sub": "512 GiB 耗 180–480 s",
+          "tone": "risk"
+        },
+        {
+          "id": "kexec",
+          "title": "kexec 热切换",
+          "sub": "跳过固件仅耗 10 s",
+          "tone": "main",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "固件验签",
+      "nodes": [
+        {
+          "id": "uefi",
+          "title": "UEFI 安全启动",
+          "sub": "db/dbx 写 PCR 0–7",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "引导度量",
+      "nodes": [
+        {
+          "id": "uki",
+          "title": "GRUB2 / UKI",
+          "sub": "镜像写 PCR 8–11",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "早期根切换",
+      "nodes": [
+        {
+          "id": "initrd",
+          "title": "vmlinuz 解压",
+          "sub": "initramfs switch_root",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "用户态就绪",
+      "nodes": [
+        {
+          "id": "sysd",
+          "title": "PID 1 systemd",
+          "sub": "冷启全程约 300 s",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "post",
+      "to": "uefi"
+    },
+    {
+      "from": "uefi",
+      "to": "uki"
+    },
+    {
+      "from": "uki",
+      "to": "initrd"
+    },
+    {
+      "from": "kexec",
+      "to": "initrd",
+      "label": "旁路固件",
+      "dashed": true
+    },
+    {
+      "from": "initrd",
+      "to": "sysd"
+    }
+  ]
+}

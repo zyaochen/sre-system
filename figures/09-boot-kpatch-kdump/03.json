@@ -1,0 +1,84 @@
+{
+  "type": "sequence",
+  "title": "livepatch 靠 ftrace 5 B 跳板与逐任务栈检查实现无锁热替换",
+  "subtitle": "函数入口 __fentry__ 原子改为 call，但卡在旧函数栈的 D 状态线程会阻塞收敛",
+  "source": "来源：Linux Documentation/livepatch/livepatch.rst",
+  "actors": [
+    {
+      "name": "kpatch 工具",
+      "sub": "装载补丁模块"
+    },
+    {
+      "name": "klp 核心",
+      "sub": "一致性状态机",
+      "tone": "main"
+    },
+    {
+      "name": "ftrace 跳板",
+      "sub": "5 B NOP 改写"
+    },
+    {
+      "name": "普通线程",
+      "sub": "Syscall 边界"
+    },
+    {
+      "name": "D 状态线程",
+      "sub": "卡在旧函数栈",
+      "tone": "risk"
+    }
+  ],
+  "messages": [
+    {
+      "from": "kpatch 工具",
+      "to": "klp 核心",
+      "text": "insmod 注册新函数"
+    },
+    {
+      "from": "klp 核心",
+      "to": "ftrace 跳板",
+      "text": "5 B NOP 改为 call"
+    },
+    {
+      "from": "klp 核心",
+      "to": "普通线程",
+      "text": "置位 TIF_PATCH_PENDING"
+    },
+    {
+      "from": "klp 核心",
+      "to": "D 状态线程",
+      "text": "置位 TIF_PATCH_PENDING"
+    },
+    {
+      "from": "普通线程",
+      "to": "klp 核心",
+      "text": "出内核态核验栈无旧函数"
+    },
+    {
+      "from": "klp 核心",
+      "to": "普通线程",
+      "text": "切至 PATCHED 新版",
+      "reply": true
+    },
+    {
+      "from": "D 状态线程",
+      "to": "klp 核心",
+      "text": "睡眠栈含旧函数拒切"
+    },
+    {
+      "from": "klp 核心",
+      "to": "kpatch 工具",
+      "text": "transition=1 挂起等待",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "阶段 1：注册跳板与标记任务"
+    },
+    {
+      "at": 4,
+      "label": "阶段 2：逐任务静默收敛与阻塞"
+    }
+  ]
+}

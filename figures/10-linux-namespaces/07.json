@@ -1,0 +1,44 @@
+{
+  "type": "bars",
+  "title": "并行计算与浏览器负载对 /dev/shm 需求远超默认 64 MiB 红线",
+  "subtitle": "横轴采用对数坐标（单位 MiB）；超过 OCI 默认 64 MiB 阈值后触发缺页 SIGBUS 无 OOM 崩溃",
+  "source": "来源：Docker/containerd 默认 shm 规范、PyTorch 与 NCCL 运维实践",
+  "unit": " MiB",
+  "log": true,
+  "ref": {
+    "value": 64,
+    "label": "OCI 默认上限 64 MiB"
+  },
+  "rows": [
+    {
+      "label": "无状态 Go/Java 微服务",
+      "value": 4,
+      "tone": "good",
+      "note": "仅基础 IPC"
+    },
+    {
+      "label": "Headless Chromium 渲染",
+      "value": 512,
+      "tone": "risk",
+      "note": "大图标签页共享缓冲"
+    },
+    {
+      "label": "PostgreSQL 并行查询",
+      "value": 1024,
+      "tone": "risk",
+      "note": "DSM 动态共享段"
+    },
+    {
+      "label": "PyTorch 8-Worker 加载",
+      "value": 2048,
+      "tone": "risk",
+      "note": "Batch 张量跨进程队列"
+    },
+    {
+      "label": "8 卡 NCCL 机内共享通信",
+      "value": 8192,
+      "tone": "risk",
+      "note": "SHM 传输通道"
+    }
+  ]
+}

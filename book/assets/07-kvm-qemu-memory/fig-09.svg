@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 770" width="1200" height="770">
+<rect x="0" y="0" width="1200" height="770" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">虚机性能退化先按 Steal Time 与 VM-Exit 四路定界</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">第 6 章 12 步排障 Runbook 分流树；区分客户机内部瓶颈与宿主机侧干扰</text>
+<rect x="91.9" y="387.5" width="240" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="211.9" y="412.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">虚机延迟毛刺 / 卡顿</text>
+<text x="211.9" y="432.2" font-size="12" fill="#646A73" text-anchor="middle">对拍 Guest mpstat 与 Host perf kvm</text>
+<polyline points="331.9,417 411.9,417" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="411.9,193 411.9,641" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="411.9,193 491.9,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="491.9" y="173" width="216.1" height="40" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="600" y="197.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">%st ＞ 2% 持续飙高</text>
+<polyline points="708.1,193 788.1,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="788.1,157.5 788.1,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="788.1,157.5 868.1,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="868.1" y="128" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="988.1" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">宿主机超卖争抢</text>
+<text x="988.1" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">查宿主机 load 与绑核</text>
+<polyline points="788.1,228.5 868.1,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="868.1" y="199" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="988.1" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">突发实例积分耗尽</text>
+<text x="988.1" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">查 CPU Credit 余额</text>
+<polyline points="411.9,351.5 491.9,351.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="491.9" y="331.5" width="216.1" height="40" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="600" y="356.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">VM-Exit ＞ 50,000/s</text>
+<polyline points="708.1,351.5 788.1,351.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="788.1,310.5 788.1,392.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="788.1,310.5 868.1,310.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="868.1" y="270" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="988.1" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">PAUSE_INSTRUCTION</text>
+<text x="988.1" y="316.9" font-size="14" fill="#1F2329" text-anchor="middle">高</text>
+<text x="988.1" y="336.7" font-size="12" fill="#646A73" text-anchor="middle">LHP 锁抢占 / 核验 pvspinlock</text>
+<polyline points="788.1,392.5 868.1,392.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="868.1" y="363" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="988.1" y="387.9" font-size="14" fill="#1F2329" text-anchor="middle">IO / MMIO 占比高</text>
+<text x="988.1" y="407.7" font-size="12" fill="#646A73" text-anchor="middle">换 Virtio + APICv 直投</text>
+<polyline points="411.9,499 491.9,499" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="491.9" y="479" width="216.1" height="40" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="600" y="503.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">IPC 低且 dTLB 高</text>
+<polyline points="708.1,499 788.1,499" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="788.1,463.5 788.1,534.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="788.1,463.5 868.1,463.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="868.1" y="434" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="988.1" y="458.9" font-size="14" fill="#1F2329" text-anchor="middle">EPT_VIOLATION 激增</text>
+<text x="988.1" y="478.7" font-size="12" fill="#646A73" text-anchor="middle">开启双侧 2 MiB / 1 GiB 大页</text>
+<polyline points="788.1,534.5 868.1,534.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="868.1" y="505" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="988.1" y="529.9" font-size="14" fill="#1F2329" text-anchor="middle">balloon / ksmd 活跃</text>
+<text x="988.1" y="549.7" font-size="12" fill="#646A73" text-anchor="middle">停气球回收并关 KSM</text>
+<polyline points="411.9,641 491.9,641" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="491.9" y="621" width="216.1" height="40" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="600" y="645.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">热迁移卡死或闪断</text>
+<polyline points="708.1,641 788.1,641" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="788.1,605.5 788.1,676.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="788.1,605.5 868.1,605.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="868.1" y="576" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="988.1" y="600.9" font-size="14" fill="#1F2329" text-anchor="middle">脏页率 ＞ 链路带宽</text>
+<text x="988.1" y="620.7" font-size="12" fill="#646A73" text-anchor="middle">开 multifd 或 Auto-Converge</text>
+<polyline points="788.1,676.5 868.1,676.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="868.1" y="647" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="988.1" y="671.9" font-size="14" fill="#1F2329" text-anchor="middle">Stop-Copy 超 300 ms</text>
+<text x="988.1" y="691.7" font-size="12" fill="#646A73" text-anchor="middle">调 downtime 或切业务低峰</text>
+<text x="40" y="746" font-size="12" fill="#646A73" data-role="source">来源：本篇第 6 章云主机与 KVM 排障 Runbook</text>
+</svg>

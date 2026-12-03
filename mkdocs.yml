@@ -1,0 +1,87 @@
+# Online edition of book/, published to GitHub Pages by .github/workflows/pages.yml.
+# Local preview: pip install -r docs-site/requirements.txt && mkdocs serve
+site_name: SRE-System
+site_url: https://zyaochen.github.io/sre-system/
+site_description: SRE 的系统工程体系：从单机 Linux 内核（CPU 调度、虚拟内存、VFS/NVMe、eBPF）、硬件拓扑与 KVM 虚拟化、容器运行时与安全沙箱、Kubernetes 混部调度与存储，讲到 AI 基础设施的 GPU 节点、GDS 存储、Checkpoint 与万卡硬件自愈。22 篇，附排障清单与复算脚本。
+repo_url: https://github.com/zyaochen/sre-system
+repo_name: zyaochen/sre-system
+edit_uri: blob/main/book/
+docs_dir: book
+site_dir: site
+copyright: <a href="https://zyaochen.github.io/">zyaochen</a> · MIT
+
+theme:
+  name: material
+  custom_dir: docs-site/overrides
+  language: zh
+  features:
+    - navigation.instant
+    - navigation.instant.progress
+    - navigation.sections
+    - navigation.path
+    - navigation.footer
+    - navigation.top
+    - navigation.tracking
+    - search.highlight
+    - content.action.view
+    - content.code.copy
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle: { icon: material/weather-night, name: 切换到暗色 }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle: { icon: material/weather-sunny, name: 切换到亮色 }
+  font: false
+  icon:
+    repo: fontawesome/brands/github
+
+plugins:
+  - search:
+      # lunr.zh needs a server-side segmenter; split on every CJK character instead.
+      lang: en
+      separator: '[\s\u200b\-_,:!=\[\]()"`/]+|\.(?!\d)|&[lg]t;|(?!\b)(?=[A-Z][a-z])|(?<=[\u3400-\u9fff])|(?=[\u3400-\u9fff])'
+
+hooks:
+  - docs-site/hooks.py
+
+markdown_extensions:
+  - tables
+  - attr_list
+  - md_in_html
+  - admonition
+  - footnotes
+  - toc:
+      permalink: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify {kwds: {case: lower}}
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: math
+          class: arithmatex
+          format: !!python/object/apply:pymdownx.arithmatex.arithmatex_fenced_format {kwds: {mode: generic, tag: pre}}
+  - pymdownx.arithmatex:
+      generic: true
+      inline_syntax: [round]
+      block_syntax: [dollar, square]
+
+extra:
+  katex: true
+  repo_prefix: "book"
+  nav_stages:
+    内核: 单机内核层 · CPU 调度、虚拟内存、存储 I/O 与内核追踪
+    硬件与虚拟化: 硬件与虚拟化层 · NUMA/PCIe、KVM/QEMU、Virtio/VFIO 与启动韧性
+    容器运行时: 容器运行时层 · Namespace、cgroups v2、镜像文件系统与安全沙箱
+    集群与混部: 集群与混部层 · K8s 拓扑调度、QoS 驱逐、在离线混部与云原生存储
+    AI 系统: AI 系统层 · GPU 节点架构、GDS 高吞吐存储、Checkpoint 与万卡节点自愈
+    索引: 索引 · 系统排障清单总表、公开故障案例库与系统算术速查
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/zyaochen

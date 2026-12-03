@@ -1,0 +1,66 @@
+{
+  "type": "compare",
+  "title": "切 2 MiB 大页后，512 GiB 进程页表缩至 2.00 MiB",
+  "subtitle": "512 GiB 常驻集、1536 项二级 dTLB 下，4 KiB 标准页与 2048 KiB 大页对比",
+  "source": "来源：tools/arith.py pagetable 512 4 1536 与 2048 复算输出",
+  "cards": [
+    {
+      "title": "4 KiB 标准页",
+      "subtitle": "page_kib = 4",
+      "id": "①",
+      "icon": "✗",
+      "verdict": "TLB 频繁未命中",
+      "rows": [
+        [
+          "物理页总数",
+          "134,217,728"
+        ],
+        [
+          "末级 PTE 占用",
+          {
+            "v": "1024.00 MiB",
+            "tone": "risk"
+          }
+        ],
+        [
+          "1536 项 TLB 覆盖",
+          {
+            "v": "6.00 MiB",
+            "tone": "risk"
+          }
+        ],
+        [
+          "512 GiB 覆盖占比",
+          "0.0011%"
+        ]
+      ]
+    },
+    {
+      "title": "2 MiB 大页",
+      "subtitle": "page_kib = 2048",
+      "id": "②",
+      "icon": "✓",
+      "primary": true,
+      "tone": "main",
+      "verdict": "推荐大内存基线",
+      "rows": [
+        [
+          "物理页总数",
+          "262,144"
+        ],
+        [
+          "末级 PTE 占用",
+          "2.00 MiB"
+        ],
+        [
+          "1536 项 TLB 覆盖",
+          "3072.00 MiB"
+        ],
+        [
+          "512 GiB 覆盖占比",
+          "0.5859%"
+        ]
+      ]
+    }
+  ]
+}

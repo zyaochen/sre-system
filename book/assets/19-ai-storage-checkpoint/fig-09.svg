@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 748" width="1200" height="748">
+<rect x="0" y="0" width="1200" height="748" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">AI 存储故障按数据断供、GDS 退化、落盘阻塞与驱逐四路排查</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">线上遇 SM 锯齿跌零、NCCL 超时或节点无故重启时，按四条链路逐级核对量化指标</text>
+<rect x="112.8" y="365.5" width="240" height="81" rx="8" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2" data-role="node"/>
+<text x="232.8" y="390.4" font-size="14" fill="#646A73" font-weight="bold" text-anchor="middle">训练吞吐骤降或集体超时</text>
+<text x="232.8" y="412.4" font-size="14" fill="#646A73" font-weight="bold" text-anchor="middle">崩溃</text>
+<text x="232.8" y="432.2" font-size="12" fill="#646A73" text-anchor="middle">先看 GPU SM 曲线与阻塞栈</text>
+<polyline points="352.8,406 432.8,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="432.8,193 432.8,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="432.8,193 512.8,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="512.8" y="163.5" width="200" height="59" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="612.8" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">1. 数据供给断流</text>
+<text x="612.8" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">nvidia-smi dmon / mpstat</text>
+<polyline points="712.8,193 792.8,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="792.8,157.5 792.8,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="792.8,157.5 872.8,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="872.8" y="128" width="214.4" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="980" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">SM 跌 0% 且 CPU 满</text>
+<text x="980" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">迁 WebDataset + DALI 硬解</text>
+<polyline points="792.8,228.5 872.8,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="872.8" y="199" width="214.4" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="980" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">MDS 延迟 ＞ 50 ms</text>
+<text x="980" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">禁全 Rank listdir 改走索引</text>
+<polyline points="432.8,335 512.8,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="512.8" y="305.5" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="612.8" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">2. GDS 兼容退化</text>
+<text x="612.8" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">gdscheck -p / lspci</text>
+<polyline points="712.8,335 792.8,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="792.8,299.5 792.8,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="792.8,299.5 872.8,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="872.8" y="270" width="214.4" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="980" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">IOMMU 或 ACS 拦截</text>
+<text x="980" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">设 iommu=pt 并关桥接 ACS</text>
+<polyline points="792.8,370.5 872.8,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="872.8" y="341" width="214.4" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="980" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">回退 Compat Mode</text>
+<text x="980" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">对齐 4 KiB O_DIRECT 挂载</text>
+<polyline points="432.8,477 512.8,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="512.8" y="447.5" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="612.8" y="472.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">3. Checkpoint 超时</text>
+<text x="612.8" y="492.2" font-size="12" fill="#646A73" text-anchor="middle">iostat -xz / lfs df</text>
+<polyline points="712.8,477 792.8,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="792.8,441.5 792.8,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="792.8,441.5 872.8,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="872.8" y="412" width="214.4" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="980" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">单 OST 满盘 ＞ 90%</text>
+<text x="980" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">均衡条带并切两阶段异步写</text>
+<polyline points="792.8,512.5 872.8,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="872.8" y="483" width="214.4" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="980" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">阻塞 ＞ 600 s 撞 NCCL</text>
+<text x="980" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">拆独立超时与异步刷盘队列</text>
+<polyline points="432.8,619 512.8,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="512.8" y="589.5" width="200" height="59" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="612.8" y="614.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">4. 内存与缓存驱逐</text>
+<text x="612.8" y="634.2" font-size="12" fill="#646A73" text-anchor="middle">/proc/meminfo / cgroup</text>
+<polyline points="712.8,619 792.8,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="792.8,583.5 792.8,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="792.8,583.5 872.8,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="872.8" y="554" width="214.4" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="980" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">mmap 吃光空闲内存</text>
+<text x="980" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">改 GDS 直读或主动 madvise</text>
+<polyline points="792.8,654.5 872.8,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="872.8" y="625" width="214.4" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="980" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">Pinned + 脏页越界</text>
+<text x="980" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">设 dirty_bytes=1.00 GiB</text>
+<text x="40" y="724" font-size="12" fill="#646A73" data-role="source">来源：本文第 6 章 AI 存储与 Checkpoint 排障 Runbook</text>
+</svg>

@@ -1,0 +1,46 @@
+{
+  "type": "flow",
+  "title": "数据面四次下沉消除特权级切换与内核态内存拷贝",
+  "subtitle": "从 QEMU 用户态陷入演进至 DPU 硬件卸载，大号数字为 4 KiB 平均延迟，吞吐跃升逾 27 倍",
+  "source": "来源：SPDK vhost 性能报告、Linux vhost 架构文档与本文测试口径",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "QEMU 全模拟",
+      "lines": [
+        "每次陷回用户态进程",
+        "峰值 180k IOPS"
+      ],
+      "metric": "45 μs",
+      "tone": "risk"
+    },
+    {
+      "title": "内核 vhost",
+      "lines": [
+        "数据面下沉宿主机内核",
+        "峰值 600k IOPS"
+      ],
+      "metric": "12 μs",
+      "tone": "contrast"
+    },
+    {
+      "title": "vhost-user",
+      "lines": [
+        "大页共享零拷贝轮询",
+        "峰值 2.4M IOPS"
+      ],
+      "metric": "3.5 μs",
+      "tone": "main"
+    },
+    {
+      "title": "DPU 硬件卸载",
+      "lines": [
+        "PCIe 直驱归还物理核",
+        "峰值 5.0M IOPS"
+      ],
+      "metric": "1.8 μs",
+      "tone": "good",
+      "emph": true
+    }
+  ]
+}

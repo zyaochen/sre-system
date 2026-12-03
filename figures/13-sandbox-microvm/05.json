@@ -1,0 +1,84 @@
+{
+  "type": "timeline",
+  "title": "Firecracker 冷启动需 125 ms，快照按需映射将唤醒压至 8 ms",
+  "subtitle": "对比极简内核冷启动（12 ms VMM + 113 ms 引导）与预热快照按需克隆链路（8 ms 唤醒、15 ms 就绪）",
+  "source": "来源：Agache et al. USENIX NSDI 2020 Firecracker 论文与快照克隆实测",
+  "axis": {
+    "min": 0,
+    "max": 150,
+    "ticks": [
+      0,
+      15,
+      50,
+      100,
+      125,
+      150
+    ],
+    "unit": "ms"
+  },
+  "lanes": [
+    {
+      "label": "微虚机冷启动",
+      "spans": [
+        {
+          "start": 0,
+          "end": 12,
+          "tone": "base"
+        },
+        {
+          "start": 12,
+          "end": 125,
+          "text": "极简内核引导 113 ms（合计 125 ms）",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "label": "快照克隆唤醒",
+      "spans": [
+        {
+          "start": 0,
+          "end": 8,
+          "tone": "good",
+          "emph": true
+        },
+        {
+          "start": 8,
+          "end": 15,
+          "dashed": true
+        }
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "at": 15,
+      "label": "快照就绪 15 ms",
+      "tone": "good"
+    },
+    {
+      "at": 125,
+      "label": "冷启动 125 ms",
+      "tone": "main"
+    }
+  ],
+  "legend": [
+    {
+      "label": "VMM 初始化（12 ms）",
+      "tone": "base"
+    },
+    {
+      "label": "Guest 内核冷引导（113 ms）",
+      "tone": "main"
+    },
+    {
+      "label": "快照 mmap 唤醒（8 ms）",
+      "tone": "good"
+    },
+    {
+      "label": "重播熵与网络重置（7 ms）",
+      "tone": "base",
+      "style": "dashed"
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "type": "graph",
+  "title": "104.0 GiB WorkingSet 把热页缓存全算作不可回收负载",
+  "subtitle": "128.0 GiB 节点已用 118.0 GiB 时的 WorkingSet 推导与 +20.0 GiB 驱逐余量",
+  "source": "来源：tools/arith.py evict 128 118 14 4 与 cAdvisor memory.stat 口径",
+  "stages": [
+    {
+      "name": "已用 118.0 GiB",
+      "nodes": [
+        {
+          "id": "anon",
+          "title": "anon + slab",
+          "sub": "64.0 GiB 匿名堆与内核项"
+        },
+        {
+          "id": "active",
+          "title": "active_file",
+          "sub": "40.0 GiB 热页缓存 · 不扣减",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "id": "inactive",
+          "title": "inactive_file",
+          "sub": "14.0 GiB 冷页缓存 · 可瞬丢",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "Kubelet 折算",
+      "nodes": [
+        {
+          "id": "ws",
+          "title": "WorkingSet",
+          "sub": "118.0 - 14.0 = 104.0 GiB",
+          "tone": "contrast",
+          "emph": true
+        },
+        {
+          "id": "free",
+          "title": "空闲 + 冷缓存",
+          "sub": "10.0 + 14.0 = 24.0 GiB",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "水线判定",
+      "nodes": [
+        {
+          "id": "avail",
+          "title": "memory.available",
+          "sub": "128.0 - 104.0 = 24.0 GiB",
+          "tone": "main"
+        },
+        {
+          "id": "margin",
+          "title": "硬驱逐线 4.0 GiB",
+          "sub": "安全余量 +20.0 GiB",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "anon",
+      "to": "ws",
+      "label": "计入"
+    },
+    {
+      "from": "active",
+      "to": "ws",
+      "label": "全额计入"
+    },
+    {
+      "from": "inactive",
+      "to": "free",
+      "label": "扣除释放"
+    },
+    {
+      "from": "ws",
+      "to": "avail",
+      "label": "容量扣减"
+    },
+    {
+      "from": "free",
+      "to": "avail"
+    },
+    {
+      "from": "avail",
+      "to": "margin",
+      "label": "对比硬线",
+      "dashed": true
+    }
+  ]
+}

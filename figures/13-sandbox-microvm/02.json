@@ -1,0 +1,50 @@
+{
+  "type": "flow",
+  "title": "seccomp-bpf 在分发前过滤调用，错返 EPERM 会阻断 glibc 降级",
+  "subtitle": "BPF JIT 下单次过滤仅耗约 50 ns；对未知高号段调用必须返回 ENOSYS（38）而非 EPERM（1）",
+  "source": "来源：Linux kernel/seccomp.c 与 OCI Runtime Spec seccomp 规范",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "触发系统调用",
+      "lines": [
+        "glibc 调 clone3(435)",
+        "陷入 do_syscall_64"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "执行 BPF 链",
+      "lines": [
+        "遍历 seccomp.filter",
+        "JIT 耗时约 50 ns"
+      ],
+      "tone": "main"
+    },
+    {
+      "title": "最严动作裁决",
+      "lines": [
+        "放行 300+ 常规调用",
+        "拦截 44+ 高危调用"
+      ],
+      "tone": "main"
+    },
+    {
+      "title": "旧版返 EPERM",
+      "lines": [
+        "返回错误码 1",
+        "pthread_create 崩溃"
+      ],
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "新版返 ENOSYS",
+      "lines": [
+        "返回错误码 38",
+        "平滑降级调 clone(56)"
+      ],
+      "tone": "good"
+    }
+  ]
+}

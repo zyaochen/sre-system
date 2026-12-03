@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 466" width="1200" height="466">
+<rect x="0" y="0" width="1200" height="466" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">开启内核全抢占后，40 ms 页表回收不再堵死同核 RPC 线程</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">t=2 ms 时网络唤醒同核 RPC 线程（需跑 1 ms）；对比 preempt=none 与 preempt=full</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">内核长路径执行</text>
+<rect x="190.5" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="212.5" y="141" font-size="13" fill="#646A73">Runqueue 排队阻塞</text>
+<rect x="363.3" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="385.3" y="141" font-size="13" fill="#646A73">RPC 业务上核执行</text>
+<line x1="207" y1="186" x2="207" y2="366" stroke="#3370FF" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="207" y="180" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">t=2 ms 唤醒 RPC</text>
+<line x1="986.8" y1="186" x2="986.8" y2="366" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="986.8" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">none 下 38 ms 毛刺</text>
+<text x="152" y="214" font-size="14" fill="#1F2329" text-anchor="end">none 回收线程</text>
+<rect x="167" y="192" width="818.8" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="576.4" y="213.5" font-size="13" fill="#D46B08" text-anchor="middle">内核态 munmap 40 ms 不可抢占</text>
+<text x="152" y="258" font-size="14" fill="#1F2329" text-anchor="end">none RPC 线程</text>
+<rect x="208" y="236" width="777.8" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="596.9" y="257.5" font-size="13" fill="#D83931" text-anchor="middle">rq 干等 38 ms</text>
+<rect x="987.8" y="236" width="18.5" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="1013.3" y="257.5" font-size="12" fill="#646A73">执行</text>
+<text x="152" y="302" font-size="14" fill="#1F2329" text-anchor="end">full 回收线程</text>
+<rect x="167" y="280" width="43.1" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="188.6" y="301.5" font-size="13" fill="#D46B08" text-anchor="middle">跑</text>
+<rect x="232.7" y="280" width="773.7" height="34" rx="6" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="619.5" y="301.5" font-size="13" fill="#D46B08" text-anchor="middle">让核后继续回收页表</text>
+<text x="152" y="346" font-size="14" fill="#1F2329" text-anchor="end">full RPC 线程</text>
+<rect x="212.1" y="324" width="18.5" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="237.7" y="345.5" font-size="12" fill="#646A73">抢占 1 ms</text>
+<polyline points="166,376 1107.4,376" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1107.4,370 1117.4,376 1107.4,382" fill="#8F959E"/>
+<line x1="166" y1="372" x2="166" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="166" y="396" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="268.6" y1="372" x2="268.6" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="268.6" y="396" font-size="12" fill="#646A73" text-anchor="middle">5</text>
+<line x1="371.2" y1="372" x2="371.2" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="371.2" y="396" font-size="12" fill="#646A73" text-anchor="middle">10</text>
+<line x1="576.4" y1="372" x2="576.4" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="576.4" y="396" font-size="12" fill="#646A73" text-anchor="middle">20</text>
+<line x1="781.6" y1="372" x2="781.6" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="781.6" y="396" font-size="12" fill="#646A73" text-anchor="middle">30</text>
+<line x1="986.8" y1="372" x2="986.8" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="986.8" y="396" font-size="12" fill="#646A73" text-anchor="middle">40</text>
+<line x1="1089.4" y1="372" x2="1089.4" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1089.4" y="396" font-size="12" fill="#646A73" text-anchor="middle">45</text>
+<text x="1125.4" y="380.5" font-size="12" fill="#646A73">ms</text>
+<text x="40" y="442" font-size="12" fill="#646A73" data-role="source">来源：PREEMPT_DYNAMIC 抢占延迟模型示意</text>
+</svg>

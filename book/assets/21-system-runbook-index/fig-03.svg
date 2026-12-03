@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 748" width="1200" height="748">
+<rect x="0" y="0" width="1200" height="748" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">全书 20 篇正文按五层底座收敛到四个系统核心维度</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自下而上覆盖单机内核至万卡集群，右侧贯通四维排障不变量</text>
+<rect x="40" y="128" width="926.4" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#245BDB" font-weight="bold">AI 系统</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">SYS-18~20</text>
+<rect x="174.4" y="144" width="250.7" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="299.7" y="167" font-size="14" fill="#1F2329" text-anchor="middle">SYS-18 节点拓扑</text>
+<text x="299.7" y="187" font-size="12" fill="#646A73" text-anchor="middle">NVLink · 锁页内存</text>
+<rect x="437.1" y="144" width="250.7" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="562.4" y="167" font-size="14" fill="#1F2329" text-anchor="middle">SYS-19 存储供给</text>
+<text x="562.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">GDS · Checkpoint</text>
+<rect x="699.7" y="144" width="250.7" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="825.1" y="167" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">SYS-20 万卡自愈</text>
+<text x="825.1" y="187" font-size="12" fill="#646A73" text-anchor="middle">Xid · ECC · SDC</text>
+<rect x="40" y="228" width="926.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="268.8" font-size="18" fill="#646A73" font-weight="bold">集群混部</text>
+<text x="60" y="290.2" font-size="12" fill="#646A73">SYS-14~17</text>
+<rect x="174.4" y="244" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="266.9" y="267" font-size="14" fill="#1F2329" text-anchor="middle">SYS-14 拓扑调度</text>
+<text x="266.9" y="287" font-size="12" fill="#646A73" text-anchor="middle">NUMA · 155 pods/s</text>
+<rect x="371.4" y="244" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="463.9" y="267" font-size="14" fill="#1F2329" text-anchor="middle">SYS-15 驱逐归因</text>
+<text x="463.9" y="287" font-size="12" fill="#646A73" text-anchor="middle">WorkingSet · 137</text>
+<rect x="568.4" y="244" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="660.9" y="267" font-size="14" fill="#1F2329" text-anchor="middle">SYS-16 混部隔离</text>
+<text x="660.9" y="287" font-size="12" fill="#646A73" text-anchor="middle">RDT L3 · MBA</text>
+<rect x="765.4" y="244" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="857.9" y="267" font-size="14" fill="#1F2329" text-anchor="middle">SYS-17 云存储栈</text>
+<text x="857.9" y="287" font-size="12" fill="#646A73" text-anchor="middle">CSI · FUSE</text>
+<rect x="40" y="328" width="926.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="368.8" font-size="18" fill="#646A73" font-weight="bold">容器运行</text>
+<text x="60" y="390.2" font-size="12" fill="#646A73">SYS-10~13</text>
+<rect x="174.4" y="344" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="266.9" y="367" font-size="14" fill="#1F2329" text-anchor="middle">SYS-10 名字空间</text>
+<text x="266.9" y="387" font-size="12" fill="#646A73" text-anchor="middle">PID 1 · Mount</text>
+<rect x="371.4" y="344" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="463.9" y="367" font-size="14" fill="#1F2329" text-anchor="middle">SYS-11 资源配额</text>
+<text x="463.9" y="387" font-size="12" fill="#646A73" text-anchor="middle">CFS 节流 · PSI</text>
+<rect x="568.4" y="344" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="660.9" y="367" font-size="14" fill="#1F2329" text-anchor="middle">SYS-12 镜像链路</text>
+<text x="660.9" y="387" font-size="12" fill="#646A73" text-anchor="middle">OverlayFS · PLEG</text>
+<rect x="765.4" y="344" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="857.9" y="367" font-size="14" fill="#1F2329" text-anchor="middle">SYS-13 安全沙箱</text>
+<text x="857.9" y="387" font-size="12" fill="#646A73" text-anchor="middle">gVisor · Kata</text>
+<rect x="40" y="428" width="926.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="468.8" font-size="18" fill="#646A73" font-weight="bold">硬件虚机</text>
+<text x="60" y="490.2" font-size="12" fill="#646A73">SYS-06~09</text>
+<rect x="174.4" y="444" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="266.9" y="467" font-size="14" fill="#1F2329" text-anchor="middle">SYS-06 硬件拓扑</text>
+<text x="266.9" y="487" font-size="12" fill="#646A73" text-anchor="middle">NUMA · PCIe</text>
+<rect x="371.4" y="444" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="463.9" y="467" font-size="14" fill="#1F2329" text-anchor="middle">SYS-07 计算虚拟化</text>
+<text x="463.9" y="487" font-size="12" fill="#646A73" text-anchor="middle">%st · EPT 24 次</text>
+<rect x="568.4" y="444" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="660.9" y="467" font-size="14" fill="#1F2329" text-anchor="middle">SYS-08 I/O 虚拟化</text>
+<text x="660.9" y="487" font-size="12" fill="#646A73" text-anchor="middle">Virtio · VFIO</text>
+<rect x="765.4" y="444" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="857.9" y="467" font-size="14" fill="#1F2329" text-anchor="middle">SYS-09 内核韧性</text>
+<text x="857.9" y="487" font-size="12" fill="#646A73" text-anchor="middle">kpatch · kdump</text>
+<rect x="40" y="528" width="926.4" height="156" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="602.8" font-size="18" fill="#646A73" font-weight="bold">内核底座</text>
+<text x="60" y="624.2" font-size="12" fill="#646A73">SYS-01~05</text>
+<rect x="174.4" y="544" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="266.9" y="567" font-size="14" fill="#1F2329" text-anchor="middle">SYS-01 微架构</text>
+<text x="266.9" y="587" font-size="12" fill="#646A73" text-anchor="middle">IPC · MCE</text>
+<rect x="371.4" y="544" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="463.9" y="567" font-size="14" fill="#1F2329" text-anchor="middle">SYS-02 进程调度</text>
+<text x="463.9" y="587" font-size="12" fill="#646A73" text-anchor="middle">EEVDF · D 态</text>
+<rect x="568.4" y="544" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="660.9" y="567" font-size="14" fill="#1F2329" text-anchor="middle">SYS-03 虚拟内存</text>
+<text x="660.9" y="587" font-size="12" fill="#646A73" text-anchor="middle">TLB · OOM</text>
+<rect x="765.4" y="544" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="857.9" y="567" font-size="14" fill="#1F2329" text-anchor="middle">SYS-04 存储 I/O</text>
+<text x="857.9" y="587" font-size="12" fill="#646A73" text-anchor="middle">VFS · NVMe</text>
+<rect x="174.4" y="612" width="776" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="562.4" y="635" font-size="14" fill="#1F2329" text-anchor="middle">SYS-05 锁与剖析</text>
+<text x="562.4" y="655" font-size="12" fill="#646A73" text-anchor="middle">Futex · eBPF</text>
+<rect x="978.4" y="128" width="181.6" height="556" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1069.2" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">四个核心维度</text>
+<rect x="994.4" y="184" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1069.2" y="211" font-size="14" fill="#1F2329" text-anchor="middle">执行与调度</text>
+<rect x="994.4" y="238" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1069.2" y="265" font-size="14" fill="#1F2329" text-anchor="middle">地址与容量</text>
+<rect x="994.4" y="292" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1069.2" y="319" font-size="14" fill="#1F2329" text-anchor="middle">持久化与吞吐</text>
+<rect x="994.4" y="346" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1069.2" y="373" font-size="14" fill="#1F2329" text-anchor="middle">隔离与护栏</text>
+<text x="40" y="724" font-size="12" fill="#646A73" data-role="source">来源：SRE-System 全书 SYS-01 至 SYS-20 架构与排障索引</text>
+</svg>

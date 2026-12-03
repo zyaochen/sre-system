@@ -1,0 +1,78 @@
+{
+  "type": "compare",
+  "title": "Kubelet 异步驱逐看 WorkingSet，内核同步 OOM 只看物理极限",
+  "subtitle": "容器因内存出局的两条独立执行链：用户态准入清理 vs 内核态缺页硬杀",
+  "source": "来源：Kubernetes Node-pressure Eviction 文档与 Linux mm/oom_kill.c",
+  "cards": [
+    {
+      "title": "Kubelet 压力驱逐",
+      "subtitle": "Node-Pressure Eviction",
+      "id": "①",
+      "tone": "contrast",
+      "verdict": "异步预防防线",
+      "rows": [
+        [
+          "执行主体",
+          "用户态 kubelet 轮询协程"
+        ],
+        [
+          "采样周期",
+          "默认 housekeeping 10 s"
+        ],
+        [
+          "度量口径",
+          "WorkingSet（含 active_file）"
+        ],
+        [
+          "选中排序",
+          "BestEffort → 超额 Burstable"
+        ],
+        [
+          "终止信号",
+          "先 SIGTERM 宽限期再 SIGKILL"
+        ],
+        [
+          "Pod 终态",
+          "Phase=Failed · Reason=Evicted"
+        ]
+      ]
+    },
+    {
+      "title": "内核 OOM Killer",
+      "subtitle": "memcg / Host out_of_memory()",
+      "id": "②",
+      "primary": true,
+      "tone": "main",
+      "verdict": "同步物理兜底",
+      "rows": [
+        [
+          "执行主体",
+          "内核缺页异常分配慢路径"
+        ],
+        [
+          "采样周期",
+          "0 s 延迟（页分配失败瞬时触发）"
+        ],
+        [
+          "度量口径",
+          "同步 Direct Reclaim 后仍缺页"
+        ],
+        [
+          "选中排序",
+          "oom_badness 最高分进程"
+        ],
+        [
+          "终止信号",
+          {
+            "v": "毫秒级直接发 SIGKILL (9)",
+            "tone": "risk"
+          }
+        ],
+        [
+          "Pod 终态",
+          "Exit Code 137 · OOMKilled"
+        ]
+      ]
+    }
+  ]
+}

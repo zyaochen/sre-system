@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 542" width="1200" height="542">
+<rect x="0" y="0" width="1200" height="542" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">cpuset 仅隔离核心，离线仍经共享缓存与内存带宽拖垮在线 P99</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单 Socket 内跨核共享通路；红色为硬件级最隐蔽的两条微架构干扰源</text>
+<text x="180" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">绑核隔离表象</text>
+<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">共享微架构与内核通路</text>
+<text x="1020" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">SLO 劣化后果</text>
+<polyline points="294,275.5 417.5,275.5 417.5,190.5 476,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,184.5 486,190.5 476,196.5" fill="#8F959E"/>
+<polyline points="294,360.5 356.5,360.5 356.5,190.5 476,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,184.5 486,190.5 476,196.5" fill="#8F959E"/>
+<polyline points="294,275.5 476,275.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,269.5 486,275.5 476,281.5" fill="#8F959E"/>
+<polyline points="294,360.5 356.5,360.5 356.5,275.5 476,275.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,269.5 486,275.5 476,281.5" fill="#8F959E"/>
+<polyline points="294,275.5 417.5,275.5 417.5,360.5 476,360.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,354.5 486,360.5 476,366.5" fill="#8F959E"/>
+<polyline points="294,360.5 476,360.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,354.5 486,360.5 476,366.5" fill="#8F959E"/>
+<polyline points="294,275.5 417.5,275.5 417.5,445.5 476,445.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,439.5 486,445.5 476,451.5" fill="#8F959E"/>
+<polyline points="294,360.5 356.5,360.5 356.5,445.5 476,445.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,439.5 486,445.5 476,451.5" fill="#8F959E"/>
+<polyline points="714,190.5 807,190.5 807,318 896,318" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,312 906,318 896,324" fill="#8F959E"/>
+<polyline points="714,275.5 807,275.5 807,318 896,318" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,312 906,318 896,324" fill="#8F959E"/>
+<polyline points="714,360.5 807,360.5 807,318 896,318" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,312 906,318 896,324" fill="#8F959E"/>
+<polyline points="714,445.5 807,445.5 807,318 896,318" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,312 906,318 896,324" fill="#8F959E"/>
+<rect x="70" y="243" width="220" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="180" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">在线服务 (LS)</text>
+<text x="180" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">独立物理核 0–15</text>
+<rect x="70" y="328" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="180" y="355.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">离线批处理 (BE)</text>
+<text x="180" y="375.7" font-size="12" fill="#646A73" text-anchor="middle">独立物理核 16–31</text>
+<rect x="490" y="158" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="600" y="185.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">共享 L3 缓存</text>
+<text x="600" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">64 MiB 热线被冲刷</text>
+<rect x="490" y="243" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="600" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">IMC 与 UPI 总线</text>
+<text x="600" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">带宽 ＞ 85% 排队</text>
+<rect x="490" y="328" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="600" y="355.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">脏页回写队列</text>
+<text x="600" y="375.7" font-size="12" fill="#646A73" text-anchor="middle">超 20% 同步阻塞</text>
+<rect x="490" y="413" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="600" y="440.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">内核全局锁</text>
+<text x="600" y="460.7" font-size="12" fill="#646A73" text-anchor="middle">mmap_lock 争抢</text>
+<rect x="910" y="285.5" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="313.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">在线 P99 翻 2–4 倍</text>
+<text x="1020" y="333.2" font-size="12" fill="#646A73" text-anchor="middle">CPI 0.80 → 2.50</text>
+<text x="40" y="518" font-size="12" fill="#646A73" data-role="source">来源：Lo et al. ISCA 2015 (Heracles) 与 Linux 内核架构整理</text>
+</svg>

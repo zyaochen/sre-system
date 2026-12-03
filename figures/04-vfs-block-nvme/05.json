@@ -1,0 +1,94 @@
+{
+  "type": "graph",
+  "title": "io_uring 靠用户与内核共享双环消除系统调用拷贝",
+  "subtitle": "SQ 与 CQ 环形缓冲区通过 mmap 在用户态和内核态零拷贝共享，支持缓冲与裸设备全异步路径",
+  "stages": [
+    {
+      "name": "用户态进程",
+      "nodes": [
+        {
+          "id": "submitter",
+          "title": "业务提交侧",
+          "sub": "填 SQE 并推进 SQ tail",
+          "tone": "base"
+        },
+        {
+          "id": "reaper",
+          "title": "业务收割侧",
+          "sub": "读 CQE 并推进 CQ head",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "mmap 共享环",
+      "nodes": [
+        {
+          "id": "sq",
+          "title": "提交环 SQ",
+          "sub": "内存屏障无锁发布请求",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "id": "cq",
+          "title": "完成环 CQ",
+          "sub": "免系统调用直接轮询结果",
+          "tone": "good",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "内核异步执行",
+      "nodes": [
+        {
+          "id": "enter",
+          "title": "批量提交或 SQPOLL",
+          "sub": "单次 enter 或内核线程轮询",
+          "tone": "contrast"
+        },
+        {
+          "id": "nvme",
+          "title": "blk-mq 与 NVMe",
+          "sub": "DMA 完成后中断回填 CQE",
+          "tone": "main"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "submitter",
+      "to": "sq",
+      "label": "写入描述符"
+    },
+    {
+      "from": "sq",
+      "to": "enter",
+      "label": "消费 head"
+    },
+    {
+      "from": "enter",
+      "to": "nvme",
+      "label": "派发 BIO"
+    },
+    {
+      "from": "nvme",
+      "to": "cq",
+      "label": "回写状态码"
+    },
+    {
+      "from": "cq",
+      "to": "reaper",
+      "label": "用户态读取",
+      "dashed": true
+    }
+  ],
+  "callout": {
+    "label": "安全治理",
+    "text": "云原生多租户节点启用 io_uring 前须核查内核 CVE 补丁与 seccomp 白名单，防止跨容器内核提权",
+    "tone": "risk"
+  },
+  "source": "来源：Jens Axboe, Efficient IO with io_uring (2019)"
+}

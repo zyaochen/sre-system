@@ -1,0 +1,83 @@
+{
+  "type": "table",
+  "title": "快照微虚机兼顾强隔离与 8 ms 启动，GPU 机密计算必选 Kata",
+  "subtitle": "四类生产沙箱在安全边界、启动延迟、单实例底噪、文件 I/O 与 GPU 支持上的量化矩阵",
+  "source": "来源：NSDI 2020 Firecracker、gVisor 文档、Kata CoCo 规范与本文实测口径",
+  "columns": [
+    "评估维度",
+    "runc + seccomp",
+    "gVisor (Systrap)",
+    "Firecracker 快照",
+    "Kata 3.x + VFIO"
+  ],
+  "rows": [
+    [
+      "内核隔离边界",
+      {
+        "text": "共享宿主核（弱）",
+        "tone": "risk"
+      },
+      "Go 用户态内核",
+      {
+        "text": "KVM 独立微虚机",
+        "tone": "good",
+        "bold": true
+      },
+      {
+        "text": "KVM + TDX 机密虚机",
+        "tone": "good",
+        "bold": true
+      }
+    ],
+    [
+      "冷启动 / 唤醒延迟",
+      "50–80 ms",
+      "120–180 ms",
+      {
+        "text": "冷启 125 ms / 快照 8 ms",
+        "tone": "good",
+        "bold": true
+      },
+      "250–500 ms"
+    ],
+    [
+      "单实例内存底噪",
+      "~4 MiB",
+      "~24 MiB",
+      {
+        "text": "< 5 MiB (VMM)",
+        "tone": "good"
+      },
+      "~140 MiB (需配 Overhead)"
+    ],
+    [
+      "5 万次冷文件打开",
+      "125 ms",
+      {
+        "text": "1,750 ms (慢 14 倍)",
+        "tone": "risk"
+      },
+      "virtio-blk 原生级",
+      "virtio-fs DAX 准原生"
+    ],
+    [
+      "系统调用兼容性",
+      "100%（禁 44+ 高危）",
+      "270+ 调用（无 io_uring）",
+      "完整 Guest Linux",
+      "完整 Guest Linux"
+    ],
+    [
+      "GPU 直通与机密计算",
+      "共享宿主 nvidia.ko",
+      "实验性 nvproxy 转发",
+      "不支持 PCIe/VFIO",
+      {
+        "text": "原生 VFIO + H100 CC",
+        "tone": "main",
+        "bold": true
+      }
+    ]
+  ],
+  "highlight_col": 3
+}

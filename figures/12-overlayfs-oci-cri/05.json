@@ -1,0 +1,51 @@
+{
+  "type": "compare",
+  "title": "三种按需拉取方案对比：Nydus 凭 EROFS + fscache 消除 FUSE 上下文切换",
+  "subtitle": "围绕存量镜像兼容性、块寻址粒度、读路径内核态下沉与守护进程故障半径做架构选型",
+  "source": "来源：containerd stargz-snapshotter、AWS soci-snapshotter 与 Dragonfly Nydus 架构文档",
+  "cards": [
+    {
+      "id": "①",
+      "title": "eStargz",
+      "subtitle": "向后兼容分块 gzip 流",
+      "tone": "base",
+      "rows": [
+        ["格式", "分块 tar.gz + TOC"],
+        ["粒度", "单文件或大文件分块"],
+        ["数据面", "用户态 FUSE 挂载"],
+        ["缺页", "2 次内核/用户态切换"],
+        ["容错", "FUSE 崩返 EIO 错误"]
+      ],
+      "verdict": "兼容优先 · 旧客户端直拉"
+    },
+    {
+      "id": "②",
+      "title": "AWS SOCI",
+      "subtitle": "外置 Span 索引免转码",
+      "tone": "base",
+      "rows": [
+        ["格式", "原镜像 + 外置索引"],
+        ["粒度", "4 MiB Zinfo Span"],
+        ["数据面", "用户态 FUSE 守护"],
+        ["缺页", "2 次切换 + Span 解压"],
+        ["容错", "守护挂死致读卡滞"]
+      ],
+      "verdict": "平滑演进 · 存量库免重推"
+    },
+    {
+      "id": "③",
+      "title": "Dragonfly Nydus",
+      "subtitle": "RAFS v6 元数据与块分离",
+      "primary": true,
+      "tone": "main",
+      "rows": [
+        ["格式", "EROFS + 数据块分离"],
+        ["粒度", "1 MiB 定长块去重"],
+        ["数据面", "5.19+ 内核 fscache"],
+        ["缺页", "已缓存页内核态直读"],
+        ["容错", "热升级与 P2P 回源"]
+      ],
+      "verdict": "生产首选 · 大镜像秒级冷启"
+    }
+  ]
+}

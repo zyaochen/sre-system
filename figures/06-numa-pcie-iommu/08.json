@@ -1,0 +1,34 @@
+{
+  "type": "bars",
+  "title": "CXL.mem 延迟 250 ns，填平跨路内存与闪存断层",
+  "subtitle": "对数坐标（log10）对比本地 DDR5、跨跳 DRAM、CXL Type 3 内存池与 NVMe 读延迟",
+  "source": "来源：Pond (ASPLOS 2023) 与 CXL Consortium 3.0 实测典型值",
+  "log": true,
+  "unit": " ns",
+  "rows": [
+    {
+      "label": "本地 Socket DDR5 (Node 0)",
+      "value": 80,
+      "tone": "good",
+      "note": "1.00x 基准"
+    },
+    {
+      "label": "跨 Socket 远端 DDR5 (Node 1)",
+      "value": 140,
+      "tone": "main",
+      "note": "1.75x (UPI 1 跳)"
+    },
+    {
+      "label": "CXL 2.0 Type 3 扩展内存 (CPU-less)",
+      "value": 250,
+      "tone": "contrast",
+      "note": "3.13x (CXL.mem)"
+    },
+    {
+      "label": "本地 PCIe Gen5 NVMe Swap (4 KiB)",
+      "value": 15000,
+      "tone": "risk",
+      "note": "187.5x (15 μs)"
+    }
+  ]
+}

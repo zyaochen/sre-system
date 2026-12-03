@@ -1,0 +1,55 @@
+{
+  "type": "matrix",
+  "title": "按爆炸半径与自愈难度四象限归档 18 起系统级公开故障",
+  "subtitle": "右上象限具备跨节点传染或带外自锁特征，须靠硬件遥测与分级灰度熔断",
+  "source": "来源：本文第 4 章 18 起公开系统级故障案例库分类统计",
+  "x": {
+    "label": "单次触发的故障爆炸半径",
+    "low": "单容器 / 单机进程级",
+    "high": "整集群 / 全球同步级"
+  },
+  "y": {
+    "label": "现场定位与恢复自愈难度",
+    "low": "分钟级重启或限流自愈",
+    "high": "带外锁死或静默污染难查"
+  },
+  "quadrants": [
+    {
+      "title": "单机隐蔽黑洞（4 起）",
+      "items": [
+        "⑱ oom.group=0 残留主进程黑洞",
+        "③ CFS 核空转 / ⑬ 缺帧指针盲区",
+        "② NUMA 局部换页 (Swap Insanity)"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "全局死锁与静默污染（5 起）",
+      "items": [
+        "⑭ CrowdStrike 850 万台启动死锁",
+        "⑮ 水银核心 SDC / ⑯ 万卡 419 次中断",
+        "⑩ Roblox 73 h 雪崩 / ⑰ 反亲和堵调度"
+      ],
+      "tone": "risk",
+      "highlight": true
+    },
+    {
+      "title": "单机配额与逃逸边界（5 起）",
+      "items": [
+        "⑤ runc 逃逸 / ⑨ Dirty Pipe 覆写",
+        "⑥ CFS 周期误节流 / ⑧ 脏页冻结",
+        "⑪ PLEG 超时驱逐单节点 NotReady"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "机群同构脉冲冲击（4 起）",
+      "items": [
+        "① 闰秒 hrtimer 机群同步 100% CPU",
+        "④ KPTI 补丁集群系统调用税陡增",
+        "⑦ Slab/conntrack 抖动 / ⑫ 快照演进"
+      ],
+      "tone": "main"
+    }
+  ]
+}

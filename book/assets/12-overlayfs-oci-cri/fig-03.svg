@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 662" width="1200" height="662">
+<rect x="0" y="0" width="1200" height="662" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="26" fill="#1F2329" font-weight="bold" data-role="title">修改 lowerdir 内 2 GiB 文件的 1 字节，open 系统调用同步阻塞整文件拷贝</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">OverlayFS 在 open(O_WRONLY) 阶段同步执行 Copy-up；高吞吐写入必须挂载 Volume 绕过联合挂载层</text>
+<line x1="180" y1="186" x2="180" y2="598" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">容器进程</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">业务写请求</text>
+<line x1="460" y1="186" x2="460" y2="598" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">OverlayFS 层</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">ovl_open 拦截</text>
+<line x1="740" y1="186" x2="740" y2="598" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">lowerdir 层</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">只读镜像快照</text>
+<line x1="1020" y1="186" x2="1020" y2="598" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">upperdir/workdir</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">容器可写目录</text>
+<rect x="40" y="204" width="383.7" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="231.8" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">陷阱路径：在联合挂载层直接写大文件触发整文件 Copy-up 阻塞</text>
+<line x1="431.7" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">open(O_WRONLY) 拟改 1 B</text>
+<polyline points="180,263 448,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,257 458,263 448,269" fill="#8F959E"/>
+<text x="470" y="295.6" font-size="13" fill="#1F2329">命中只读大文件 (2 GiB)</text>
+<polyline points="460,304 728,304" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,298 738,304 728,310" fill="#8F959E"/>
+<text x="470" y="336.6" font-size="13" fill="#1F2329">在 workdir 创建临时空文件</text>
+<polyline points="460,345 1008,345" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,339 1018,345 1008,351" fill="#8F959E"/>
+<text x="750" y="377.6" font-size="13" fill="#1F2329">内核态同步拷贝整整 2 GiB</text>
+<polyline points="740,386 1008,386" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,380 1018,386 1008,392" fill="#8F959E"/>
+<text x="1010" y="418.6" font-size="13" fill="#1F2329" text-anchor="end">刷盘后原子 rename 至 upperdir</text>
+<polyline points="1020,427 472,427" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="472,421 462,427 472,433" fill="#8F959E"/>
+<text x="450" y="459.6" font-size="13" fill="#1F2329" text-anchor="end">阻塞数秒才返回 fd 再写 1 B</text>
+<polyline points="460,468 192,468" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,462 182,468 192,474" fill="#8F959E"/>
+<rect x="40" y="484" width="355" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="217.5" y="500.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">规避路径：数据库与高频日志挂载 Volume 绕开 OverlayFS</text>
+<line x1="403" y1="496" x2="1160" y2="496" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="534.5" font-size="13" fill="#1F2329">Volume 路径直通宿主 XFS/ext4</text>
+<polyline points="180,543 448,543" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,537 458,543 448,549" fill="#8F959E"/>
+<text x="450" y="575.5" font-size="13" fill="#1F2329" text-anchor="end">4 KiB 页缓存直写微秒级返回</text>
+<polyline points="460,584 192,584" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,578 182,584 192,590" fill="#8F959E"/>
+<text x="40" y="638" font-size="12" fill="#646A73" data-role="source">来源：Linux fs/overlayfs/copy_up.c 源码路径分析</text>
+</svg>

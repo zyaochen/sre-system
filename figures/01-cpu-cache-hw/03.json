@@ -1,0 +1,45 @@
+{
+  "type": "tree",
+  "title": "TMAM 将流水线槽位拆为四棵子树，95% 繁忙下退休仅占 16%",
+  "subtitle": "指针追逐型服务采样分布（5-wide 核心 IPC=0.80）；近七成槽位空转等内存",
+  "source": "来源：Yasin ISPASS 2014 (TMAM) 与本文第 1.3 节算例",
+  "root": {
+    "label": "总槽位 100%",
+    "sub": "IPC = 0.80",
+    "tone": "main",
+    "children": [
+      {
+        "label": "Retiring 16%",
+        "sub": "有效指令退休",
+        "tone": "good"
+      },
+      {
+        "label": "Bad Spec 4%",
+        "sub": "分支误判冲刷",
+        "tone": "base"
+      },
+      {
+        "label": "Frontend 12%",
+        "sub": "L1i / iTLB 未命中",
+        "tone": "contrast"
+      },
+      {
+        "label": "Backend 68%",
+        "tone": "risk",
+        "emph": true,
+        "children": [
+          {
+            "label": "Memory 56%",
+            "sub": "DRAM 42% · 缓存 14%",
+            "tone": "risk"
+          },
+          {
+            "label": "Core 12%",
+            "sub": "端口与除法器争用",
+            "tone": "base"
+          }
+        ]
+      }
+    ]
+  }
+}

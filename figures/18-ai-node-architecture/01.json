@@ -1,0 +1,69 @@
+{
+  "type": "layers",
+  "title": "机内拓扑、内核驱动与锁页缓冲共同决定 AI 节点有效吞吐",
+  "subtitle": "自上而下穿透运行时缓冲、内核驱动守护进程、PCIe/BAR1 路由与高速互联",
+  "source": "来源：NVIDIA DGX H100 / GB200 架构白皮书与 Linux GPU 驱动栈文档",
+  "layers": [
+    {
+      "name": "运行时与内存",
+      "note": "CUDA / PyTorch",
+      "tone": "base",
+      "items": [
+        "libcudart / libcuda",
+        {
+          "label": "pin_memory 锁页",
+          "sub": "8 卡可占 32.00 GiB",
+          "tone": "risk",
+          "emph": true
+        },
+        "CUDA MPS 共享上下文"
+      ]
+    },
+    {
+      "name": "内核驱动固件",
+      "note": "Open Kernel",
+      "items": [
+        "nvidia.ko + GSP",
+        {
+          "label": "persistenced 守护",
+          "sub": "防 2–5 s 冷启动",
+          "tone": "main"
+        },
+        "nvidia-uvm.ko 换页"
+      ]
+    },
+    {
+      "name": "PCIe 与 BAR1",
+      "note": "Switch / RC",
+      "items": [
+        "Gen5 x16 63.015 GB/s",
+        {
+          "label": "ACS 绕行陷阱",
+          "sub": "P2P 吞吐跌 60%",
+          "tone": "risk"
+        },
+        "Resizable BAR 80 GiB"
+      ]
+    },
+    {
+      "name": "NVLink 与 C2C",
+      "note": "Fabric Mgr",
+      "tone": "base",
+      "items": [
+        "NVLink 4 900 GB/s",
+        "NVLink 5 1800 GB/s",
+        "NVLink-C2C 一致性"
+      ]
+    }
+  ],
+  "side": {
+    "title": "节点排障栈",
+    "items": [
+      "nvidia-smi topo",
+      "lspci -vvv",
+      "/proc/meminfo",
+      "systemctl status"
+    ],
+    "tone": "main"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "type": "flow",
+  "title": "UVM 缺页超卖触发双向换页抖动，有效吞吐跌破 5 GB/s",
+  "subtitle": "cudaMallocManaged 在显存超卖下经 nvidia-uvm.ko 迁移 2 MiB 页块与乒乓抖动链路",
+  "source": "来源：NVIDIA Open GPU Kernel Modules (kernel-open/nvidia-uvm) 源码机制",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "SM 访存缺页",
+      "lines": [
+        "写 Fault Buffer 挂起 Warp"
+      ],
+      "tone": "main"
+    },
+    {
+      "title": "uvm 聚合解绑",
+      "lines": [
+        "20–50 μs 聚类 2 MiB 块",
+        "驱逐旧页并摘除宿主 PTE"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "DMA 跨线搬运",
+      "lines": [
+        "Copy Engine 拷入 HBM",
+        "重填 GPU 页表恢复执行"
+      ],
+      "tone": "main"
+    },
+    {
+      "title": "乒乓换页抖动",
+      "lines": [
+        "CPU/GPU 交替触碰同页块",
+        "有效吞吐跌破 5 GB/s"
+      ],
+      "tone": "risk",
+      "emph": true
+    }
+  ],
+  "labels": [
+    "缺页中断",
+    "PCIe 换页",
+    "超卖乒乓"
+  ]
+}

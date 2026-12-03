@@ -1,0 +1,108 @@
+{
+  "type": "timeline",
+  "title": "RCU 读者零锁并发，写者须等宽限期结束才回收旧内存",
+  "subtitle": "横轴为时间演进（ms，示意）；若读者关抢占阻塞超 21000 ms 将触发 RCU stall",
+  "source": "来源：Linux Documentation/RCU/whatisRCU.rst 与 tree_stall.rst",
+  "axis": {
+    "min": 0,
+    "max": 100,
+    "ticks": [
+      0,
+      20,
+      40,
+      60,
+      80,
+      100
+    ],
+    "unit": "ms"
+  },
+  "lanes": [
+    {
+      "label": "读者 CPU 0",
+      "spans": [
+        {
+          "start": 5,
+          "end": 45,
+          "text": "读旧版 V1",
+          "tone": "good"
+        },
+        {
+          "start": 55,
+          "end": 90,
+          "text": "读新版 V2",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "label": "读者 CPU 1",
+      "spans": [
+        {
+          "start": 15,
+          "end": 70,
+          "text": "横跨发布的旧读者 V1",
+          "tone": "contrast",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "label": "写者 CPU 2",
+      "spans": [
+        {
+          "start": 10,
+          "end": 25,
+          "text": "拷贝修改 V2",
+          "tone": "base"
+        },
+        {
+          "start": 25,
+          "end": 70,
+          "text": "等待宽限期",
+          "dashed": true
+        },
+        {
+          "start": 70,
+          "end": 85,
+          "text": "释放 V1",
+          "tone": "risk"
+        }
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "at": 25,
+      "label": "发布 V2 指针",
+      "tone": "main"
+    },
+    {
+      "at": 70,
+      "label": "宽限期结束",
+      "tone": "good"
+    }
+  ],
+  "legend": [
+    {
+      "label": "旧版零锁读",
+      "tone": "good"
+    },
+    {
+      "label": "决定宽限期的最慢读者",
+      "tone": "contrast"
+    },
+    {
+      "label": "新版零锁读",
+      "tone": "main"
+    },
+    {
+      "label": "写者等待宽限期",
+      "tone": "base",
+      "style": "dashed"
+    },
+    {
+      "label": "回收旧副本",
+      "tone": "risk"
+    }
+  ]
+}

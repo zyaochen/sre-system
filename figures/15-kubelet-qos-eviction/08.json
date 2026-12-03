@@ -1,0 +1,72 @@
+{
+  "type": "compare",
+  "title": "oom.group=1 将单进程暗杀升级为整容器原子同生共死",
+  "subtitle": "多进程容器遭遇 cgroup OOM 时的两种清理语义对比（K8s 1.32 GA KEP-4176）",
+  "source": "来源：Linux cgroups v2 memory.oom.group 与 Kubernetes KEP-4176",
+  "cards": [
+    {
+      "title": "单进程点杀模式",
+      "subtitle": "memory.oom.group = 0",
+      "id": "①",
+      "icon": "✗",
+      "tone": "contrast",
+      "verdict": "易留半残黑洞",
+      "rows": [
+        [
+          "内核动作",
+          "仅杀 badness 最高子进程"
+        ],
+        [
+          "PID 1 状态",
+          {
+            "v": "Master 幸存但丢失 Worker",
+            "tone": "risk"
+          }
+        ],
+        [
+          "探针表现",
+          "TCP 监听仍在，健康检查假阴性"
+        ],
+        [
+          "业务后果",
+          "Pod 不重启，持续黑洞线上流量"
+        ],
+        [
+          "K8s 配置",
+          "singleProcessOOMKill: true"
+        ]
+      ]
+    },
+    {
+      "title": "原子整组清理模式",
+      "subtitle": "memory.oom.group = 1",
+      "id": "②",
+      "icon": "✓",
+      "primary": true,
+      "tone": "main",
+      "verdict": "1.32 默认推荐",
+      "rows": [
+        [
+          "内核动作",
+          "向容器 cgroup 全体任务发 SIGKILL"
+        ],
+        [
+          "PID 1 状态",
+          "与全部子进程原子同步退出"
+        ],
+        [
+          "探针表现",
+          "容器立即终止，摘除 Endpoint"
+        ],
+        [
+          "业务后果",
+          "Kubelet 干净拉起全新完整副本"
+        ],
+        [
+          "K8s 配置",
+          "singleProcessOOMKill: false"
+        ]
+      ]
+    }
+  ]
+}

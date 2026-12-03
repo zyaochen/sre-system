@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">同为 Exit Code 137，按 reason 与 dmesg 三步锁死真凶</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">137 = 128 + SIGKILL(9) 仅代表被信号 9 强杀，绝不自动等价于容器自身内存超限</text>
+<rect x="120" y="324.8" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="220" y="349.6" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Exit Code 137</text>
+<text x="220" y="369.4" font-size="12" fill="#646A73" text-anchor="middle">128 + SIGKILL(9)</text>
+<polyline points="320,354.2 400,354.2" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400,209.5 400,499" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400,209.5 480,209.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="180" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="580" y="204.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">子组撞硬顶 OOM</text>
+<text x="580" y="224.7" font-size="12" fill="#646A73" text-anchor="middle">reason = OOMKilled</text>
+<polyline points="680,209.5 760,209.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760,168.5 760,250.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760,168.5 840,168.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840" y="128" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">memory.events</text>
+<text x="960" y="174.9" font-size="14" fill="#1F2329" text-anchor="middle">oom_kill ＞ 0</text>
+<text x="960" y="194.7" font-size="12" fill="#646A73" text-anchor="middle">limit of /kubepods/.../cri-containerd</text>
+<polyline points="760,250.5 840,250.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840" y="221" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="245.9" font-size="14" fill="#1F2329" text-anchor="middle">查 anon 与 shmem</text>
+<text x="960" y="265.7" font-size="12" fill="#646A73" text-anchor="middle">定位堆泄漏或 /dev/shm 塞满</text>
+<polyline points="400,357 480,357" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="327.5" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="580" y="352.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">父组或整机连坐</text>
+<text x="580" y="372.2" font-size="12" fill="#646A73" text-anchor="middle">reason = OOMKilled</text>
+<polyline points="680,357 760,357" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760,321.5 760,392.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760,321.5 840,321.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840" y="292" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="960" y="316.9" font-size="14" fill="#1F2329" text-anchor="middle">自身用量远低于 Limit</text>
+<text x="960" y="336.7" font-size="12" fill="#646A73" text-anchor="middle">limit of /kubepods.slice 或 Host</text>
+<polyline points="760,392.5 840,392.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840" y="363" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="960" y="387.9" font-size="14" fill="#1F2329" text-anchor="middle">查 oom_score_adj</text>
+<text x="960" y="407.7" font-size="12" fill="#646A73" text-anchor="middle">补齐 Allocatable 预留与 QoS</text>
+<polyline points="400,499 480,499" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="469.5" width="200" height="59" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="580" y="494.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">探针超时被强杀</text>
+<text x="580" y="514.2" font-size="12" fill="#646A73" text-anchor="middle">reason = Error（非 OOM）</text>
+<polyline points="680,499 760,499" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760,463.5 760,534.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760,463.5 840,463.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840" y="434" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="960" y="458.9" font-size="14" fill="#1F2329" text-anchor="middle">dmesg 零 OOM 记录</text>
+<text x="960" y="478.7" font-size="12" fill="#646A73" text-anchor="middle">Events 报 Liveness probe failed</text>
+<polyline points="760,534.5 840,534.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840" y="505" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="960" y="529.9" font-size="14" fill="#1F2329" text-anchor="middle">SIGTERM 逾 30 s</text>
+<text x="960" y="549.7" font-size="12" fill="#646A73" text-anchor="middle">GC 卡死或优雅停机阻塞致 SIGKILL</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：POSIX 信号退出规范、Linux mem_cgroup_out_of_memory 与 Kubelet 探针源码</text>
+</svg>

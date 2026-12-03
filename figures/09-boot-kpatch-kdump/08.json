@@ -1,0 +1,54 @@
+{
+  "type": "milestones",
+  "title": "CrowdStrike 291 号配置越界触发全球 850 万台主机启动死循环",
+  "subtitle": "2024-07-19 事故复盘：Boot-start 内核驱动先于网卡加载令远端撤回失效",
+  "source": "来源：CrowdStrike Falcon July 2024 External Technical Root Cause Analysis",
+  "items": [
+    {
+      "when": "04:09 UTC",
+      "title": "下发 291 号通道文件",
+      "lines": [
+        "C-00000291*.sys 动态热更新",
+        "模板期盼 21 个字段而代码仅传 20 个"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "when": "04:09+ UTC",
+      "title": "Ring 0 越界空指针崩溃",
+      "lines": [
+        "触发 0x50 PAGE_FAULT 停机",
+        "全球约 850 万台主机同步蓝屏"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "自动重启期",
+      "title": "陷入 Boot-start 死循环",
+      "lines": [
+        "驱动早于 TCP/IP 协议栈加载",
+        "未联网即再崩，云端撤回无法触达"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "05:27 UTC",
+      "title": "78 min 后云端撤回坏包",
+      "lines": [
+        "仅保护尚未拉取配置的主机",
+        "已落盘机器须进安全模式人工删文件"
+      ],
+      "tone": "base"
+    },
+    {
+      "when": "架构演进护栏",
+      "title": "探针迁往 eBPF 与灰度门禁",
+      "lines": [
+        "BPF Verifier 静态拦截越界读",
+        "动态规则分层灰度与自动回退"
+      ],
+      "tone": "good",
+      "now": true
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "type": "graph",
+  "title": "现代 AI 并行文件系统分离元数据与数据流，靠 RDMA 直写全闪存阵列",
+  "subtitle": "借鉴 Lustre MDS/OST 分离与 3FS（Fire-Flyer File System）无缓存 CRAQ 链式复制拓扑",
+  "stages": [
+    {
+      "name": "训练与推理节点",
+      "nodes": [
+        {
+          "id": "client",
+          "title": "FUSE + USRBIO",
+          "sub": "cuFile / O_DIRECT 零页缓存",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "id": "meta_req",
+          "title": "POSIX 元数据流",
+          "sub": "open / stat / create 控制流",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "控制与交换面",
+      "nodes": [
+        {
+          "id": "rdma",
+          "title": "RoCEv2 / IB 交换网",
+          "sub": "200–400 Gbps RDMA 零拷贝",
+          "tone": "main"
+        },
+        {
+          "id": "mds",
+          "title": "元数据集群 MDS",
+          "sub": "FoundationDB / 分片目录树",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "全闪存存储面",
+      "nodes": [
+        {
+          "id": "head",
+          "title": "CRAQ 链首节点",
+          "sub": "分块条带化写本地 NVMe",
+          "tone": "good",
+          "emph": true
+        },
+        {
+          "id": "tail",
+          "title": "CRAQ 链尾副本",
+          "sub": "强一致提交与就近分摊读",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "meta_req",
+      "to": "mds",
+      "label": "查分块布局"
+    },
+    {
+      "from": "mds",
+      "to": "rdma",
+      "label": "返回条带路由",
+      "dashed": true
+    },
+    {
+      "from": "client",
+      "to": "rdma",
+      "label": "RDMA 读写"
+    },
+    {
+      "from": "rdma",
+      "to": "head",
+      "label": "大块并发打散"
+    },
+    {
+      "from": "head",
+      "to": "tail",
+      "label": "链式复制落盘"
+    }
+  ],
+  "callout": {
+    "label": "架构取舍",
+    "text": "AI 样本每轮随机重排且读完即弃，放弃客户端 Page Cache 改走 RDMA + O_DIRECT 可省下数百 GiB 主存",
+    "tone": "main"
+  },
+  "source": "来源：Lustre Operations Manual 与 DeepSeek 3FS (Fire-Flyer File System, 2025)"
+}

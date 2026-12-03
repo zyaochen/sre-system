@@ -1,0 +1,78 @@
+{
+  "type": "table",
+  "title": "五类虚拟化 I/O 路径在延迟、核开销与热迁移上的取舍",
+  "subtitle": "vDPA 与 DPU 硬件卸载同时保住微秒级 DMA 性能、0 宿主机轮询核占用与标准接口热迁移能力",
+  "source": "来源：Linux Kernel vDPA/VFIO 文档、AWS Nitro 白皮书与本文综合对比",
+  "columns": [
+    "I/O 虚拟化路径",
+    "4 KiB 均值延迟",
+    "单卡峰值 IOPS",
+    "宿主机核开销",
+    "热迁移支持",
+    "隔离与部署约束"
+  ],
+  "highlight_row": 4,
+  "tone": "good",
+  "rows": [
+    [
+      "QEMU 全模拟 (e1000/IDE)",
+      {
+        "text": "35–50 μs",
+        "tone": "risk"
+      },
+      "80k–180k",
+      "4–6 核 (重型陷出)",
+      "原生无感支持",
+      "纯软件零硬件依赖"
+    ],
+    [
+      "内核 vhost (net/blk)",
+      "10–15 μs",
+      "400k–600k",
+      "2–4 核 (内核线程)",
+      "原生无感支持",
+      "客户机装 Virtio 驱动"
+    ],
+    [
+      "用户态 vhost-user",
+      "3.0–4.0 μs",
+      "2.0M–2.4M",
+      {
+        "text": "2–8 核 (100% 轮询)",
+        "tone": "contrast"
+      },
+      "需共享脏页位图",
+      "2 MiB/1 GiB 大页 + 重连"
+    ],
+    [
+      "SR-IOV + VFIO 直通",
+      {
+        "text": "1.5–2.0 μs",
+        "tone": "good"
+      },
+      "4.5M–5.5M",
+      "0 核 (硬件直通)",
+      {
+        "text": "受限 (绑厂商驱动)",
+        "tone": "risk"
+      },
+      "IOMMU Group 独占锁页"
+    ],
+    [
+      "vDPA / DPU 硬件卸载",
+      "1.8–2.5 μs",
+      "4.0M–5.0M",
+      {
+        "text": "0 核 (卸载至 DPU)",
+        "tone": "good",
+        "bold": true
+      },
+      {
+        "text": "标准 Virtio 热迁移",
+        "tone": "good",
+        "bold": true
+      },
+      "定制 SmartNIC / DPU 卡"
+    ]
+  ]
+}

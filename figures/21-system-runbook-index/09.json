@@ -1,0 +1,34 @@
+{
+  "type": "cycle",
+  "title": "把线上故障转化为准入门禁与季度演练的五步防御闭环",
+  "subtitle": "每次 P0/P1 系统事故复盘必须沉淀可自动校验的探针与门禁项",
+  "source": "来源：本文第 5 章系统级值班、巡检与变更总门禁方法论",
+  "center": "MTTR 收敛与零复发",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "60 秒无损保现场",
+      "sub": "只读六件套与 kdump 抓栈",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "四维机理拆根因",
+      "sub": "定位调度/内存/I/O/隔离失守"
+    },
+    {
+      "title": "固化基线门禁",
+      "sub": "写入 sysctl 与 kubelet 校验"
+    },
+    {
+      "title": "遥测提前摘除",
+      "sub": "PSI / DCGM 亚健康自动隔离",
+      "tone": "good"
+    },
+    {
+      "title": "混沌演练回归",
+      "sub": "按 18 起案例复刻单机故障",
+      "tone": "contrast"
+    }
+  ]
+}

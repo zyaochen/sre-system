@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 564" width="1200" height="564">
+<rect x="0" y="0" width="1200" height="564" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">机内拓扑、内核驱动与锁页缓冲共同决定 AI 节点有效吞吐</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下穿透运行时缓冲、内核驱动守护进程、PCIe/BAR1 路由与高速互联</text>
+<rect x="40" y="128" width="931.5" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#646A73" font-weight="bold">运行时与内存</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">CUDA / PyTorch</text>
+<rect x="247.7" y="144" width="228" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="361.7" y="177" font-size="14" fill="#1F2329" text-anchor="middle">libcudart / libcuda</text>
+<rect x="487.6" y="144" width="228" height="56" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="layer-chip"/>
+<text x="601.6" y="167" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">pin_memory 锁页</text>
+<text x="601.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">8 卡可占 32.00 GiB</text>
+<rect x="727.6" y="144" width="228" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="841.6" y="177" font-size="14" fill="#1F2329" text-anchor="middle">CUDA MPS 共享上下文</text>
+<rect x="40" y="228" width="931.5" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="268.8" font-size="18" fill="#646A73" font-weight="bold">内核驱动固件</text>
+<text x="60" y="290.2" font-size="12" fill="#646A73">Open Kernel</text>
+<rect x="247.7" y="244" width="228" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="361.7" y="277" font-size="14" fill="#1F2329" text-anchor="middle">nvidia.ko + GSP</text>
+<rect x="487.6" y="244" width="228" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="601.6" y="267" font-size="14" fill="#1F2329" text-anchor="middle">persistenced 守护</text>
+<text x="601.6" y="287" font-size="12" fill="#646A73" text-anchor="middle">防 2–5 s 冷启动</text>
+<rect x="727.6" y="244" width="228" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="841.6" y="277" font-size="14" fill="#1F2329" text-anchor="middle">nvidia-uvm.ko 换页</text>
+<rect x="40" y="328" width="931.5" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="368.8" font-size="18" fill="#646A73" font-weight="bold">PCIe 与 BAR1</text>
+<text x="60" y="390.2" font-size="12" fill="#646A73">Switch / RC</text>
+<rect x="247.7" y="344" width="228" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="361.7" y="377" font-size="14" fill="#1F2329" text-anchor="middle">Gen5 x16 63.015 GB/s</text>
+<rect x="487.6" y="344" width="228" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="601.6" y="367" font-size="14" fill="#1F2329" text-anchor="middle">ACS 绕行陷阱</text>
+<text x="601.6" y="387" font-size="12" fill="#646A73" text-anchor="middle">P2P 吞吐跌 60%</text>
+<rect x="727.6" y="344" width="228" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="841.6" y="377" font-size="14" fill="#1F2329" text-anchor="middle">Resizable BAR 80 GiB</text>
+<rect x="40" y="428" width="931.5" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="460.8" font-size="18" fill="#646A73" font-weight="bold">NVLink 与 C2C</text>
+<text x="60" y="482.2" font-size="12" fill="#646A73">Fabric Mgr</text>
+<rect x="247.7" y="444" width="228" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="361.7" y="469" font-size="14" fill="#1F2329" text-anchor="middle">NVLink 4 900 GB/s</text>
+<rect x="487.6" y="444" width="228" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="601.6" y="469" font-size="14" fill="#1F2329" text-anchor="middle">NVLink 5 1800 GB/s</text>
+<rect x="727.6" y="444" width="228" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="841.6" y="469" font-size="14" fill="#1F2329" text-anchor="middle">NVLink-C2C 一致性</text>
+<rect x="983.5" y="128" width="176.5" height="372" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1071.8" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">节点排障栈</text>
+<rect x="999.5" y="184" width="144.5" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1071.8" y="211" font-size="14" fill="#1F2329" text-anchor="middle">nvidia-smi topo</text>
+<rect x="999.5" y="238" width="144.5" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1071.8" y="265" font-size="14" fill="#1F2329" text-anchor="middle">lspci -vvv</text>
+<rect x="999.5" y="292" width="144.5" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1071.8" y="319" font-size="14" fill="#1F2329" text-anchor="middle">/proc/meminfo</text>
+<rect x="999.5" y="346" width="144.5" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1071.8" y="373" font-size="14" fill="#1F2329" text-anchor="middle">systemctl status</text>
+<text x="40" y="540" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA DGX H100 / GB200 架构白皮书与 Linux GPU 驱动栈文档</text>
+</svg>

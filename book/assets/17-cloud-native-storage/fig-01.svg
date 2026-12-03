@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 698" width="1200" height="698">
+<rect x="0" y="0" width="1200" height="698" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">云原生存储横跨四层平面，挂载阻塞与 I/O 干扰分属不同关卡</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从 Kubernetes CSI 控制编排到物理 NVMe 与远端对象底座，各层生命周期与故障域完全正交</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#3370FF"/>
+<text x="60" y="155.9" font-size="14" fill="#245BDB" font-weight="bold">排障锚点：</text>
+<text x="148" y="155.9" font-size="14" fill="#1F2329">Pod 卡 ContainerCreating 查第 1 层 CSI 状态机，运行时报 ENOTCONN 或尾延迟毛刺查第 3–4 层</text>
+<rect x="40" y="198" width="1120" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="238.8" font-size="18" fill="#245BDB" font-weight="bold">CSI 编排层</text>
+<text x="60" y="260.2" font-size="12" fill="#646A73">秒至分钟</text>
+<rect x="198.1" y="214" width="467" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="431.5" y="237" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">控制面挂盘</text>
+<text x="431.5" y="257" font-size="12" fill="#646A73" text-anchor="middle">ControllerPublish 与 16–32 盘槽位上限</text>
+<rect x="677" y="214" width="467" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="910.5" y="237" font-size="14" fill="#1F2329" text-anchor="middle">节点面发布</text>
+<text x="910.5" y="257" font-size="12" fill="#646A73" text-anchor="middle">NodeStage / NodePublish 与 fsGroup 改权</text>
+<polyline points="600,289 600,301" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,301 600,311 606,301" fill="#8F959E"/>
+<rect x="40" y="314" width="1120" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="354.8" font-size="18" fill="#D46B08" font-weight="bold">卷形态接口</text>
+<text x="60" y="376.2" font-size="12" fill="#646A73">微秒至毫秒</text>
+<rect x="198.1" y="330" width="467" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="431.5" y="353" font-size="14" fill="#1F2329" text-anchor="middle">块与本地卷</text>
+<text x="431.5" y="373" font-size="12" fill="#646A73" text-anchor="middle">RWO 云盘、TopoLVM 与多盘 RAID0</text>
+<rect x="677" y="330" width="467" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="910.5" y="353" font-size="14" fill="#1F2329" text-anchor="middle">共享与融合文件</text>
+<text x="910.5" y="373" font-size="12" fill="#646A73" text-anchor="middle">RWX CephFS / NFS 与 JuiceFS FUSE</text>
+<polyline points="600,405 600,417" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,417 600,427 606,417" fill="#8F959E"/>
+<rect x="40" y="430" width="1120" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="470.8" font-size="18" fill="#2EA121" font-weight="bold">内核隔离层</text>
+<text x="60" y="492.2" font-size="12" fill="#646A73">纳秒至微秒</text>
+<rect x="198.1" y="446" width="467" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="431.5" y="469" font-size="14" fill="#1F2329" text-anchor="middle">VFS 与 /dev/fuse</text>
+<text x="431.5" y="489" font-size="12" fill="#646A73" text-anchor="middle">dentry 缓存超时与 FUSE 句柄热移交</text>
+<rect x="677" y="446" width="467" height="56" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="layer-chip"/>
+<text x="910.5" y="469" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">prjquota 与 iocost</text>
+<text x="910.5" y="489" font-size="12" fill="#646A73" text-anchor="middle">XFS 目录硬配额与 cgroups v2 块限流</text>
+<polyline points="600,521 600,533" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,533 600,543 606,533" fill="#8F959E"/>
+<rect x="40" y="546" width="1120" height="88" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="586.8" font-size="18" fill="#D83931" font-weight="bold">持久化介质</text>
+<text x="60" y="608.2" font-size="12" fill="#646A73">80 μs–10 ms</text>
+<rect x="198.1" y="562" width="467" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="431.5" y="585" font-size="14" fill="#1F2329" text-anchor="middle">本地 NVMe 阵列</text>
+<text x="431.5" y="605" font-size="12" fill="#646A73" text-anchor="middle">单盘 7.0 GB/s，8 盘聚合 56.0 GB/s</text>
+<rect x="677" y="562" width="467" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="910.5" y="585" font-size="14" fill="#1F2329" text-anchor="middle">分布式块与对象</text>
+<text x="910.5" y="605" font-size="12" fill="#646A73" text-anchor="middle">Ceph OSD 副本与 S3 分块 + 元数据引擎</text>
+<text x="40" y="674" font-size="12" fill="#646A73" data-role="source">来源：CNCF CSI Specification v1.9 与 Linux 6.6 Storage Stack</text>
+</svg>

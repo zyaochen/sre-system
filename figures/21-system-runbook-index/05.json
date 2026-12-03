@@ -1,0 +1,16 @@
+{
+  "type": "bars",
+  "title": "CPU 均值不足 35% 时，单次底层停顿可跨越三个数量级",
+  "subtitle": "横轴采用 log10 对数刻度（单位：us），对比六类非均值型长尾毛刺源",
+  "source": "来源：Linux 调度/内存公开基准与本文第 3.1 节典型实测数量级",
+  "unit": " us",
+  "log": true,
+  "rows": [
+    {"label": "C6 深睡状态唤醒", "value": 120, "tone": "base", "note": "省电模式退出延迟"},
+    {"label": "BIOS SMI 固件抢占", "value": 800, "tone": "contrast", "note": "OS 不可见的透明停顿"},
+    {"label": "跨 NUMA 锁队列排队", "value": 4500, "tone": "contrast", "note": "Futex / RCU 慢速路径"},
+    {"label": "同步 Direct Reclaim", "value": 15000, "tone": "main", "note": "缺页路径直接扫描回收"},
+    {"label": "宿主机 vCPU 超卖 (%st)", "value": 25000, "tone": "risk", "note": "等待物理核重调度"},
+    {"label": "CFS 100 ms 周期节流", "value": 80000, "tone": "risk", "note": "多线程 20 ms 耗尽配额"}
+  ]
+}

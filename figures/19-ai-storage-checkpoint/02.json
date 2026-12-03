@@ -1,0 +1,53 @@
+{
+  "type": "flow",
+  "title": "TAR 顺序流叠 GPU 硬解，消除千万碎文件与 CPU 解码瓶颈",
+  "subtitle": "预训练数据供给从 POSIX 随机小文件演进到 WebDataset 流式读取与 DALI 硬件卸载",
+  "direction": "right",
+  "per_row": 4,
+  "numbered": true,
+  "steps": [
+    {
+      "title": "千万碎文件灾难",
+      "lines": [
+        "1000 万张 JPEG 逐一 stat",
+        "随机 4 KiB 压垮元数据锁"
+      ],
+      "metric": "IOPS 受限",
+      "tone": "risk"
+    },
+    {
+      "title": "WebDataset 归档",
+      "lines": [
+        "切分为 2–8 MiB 顺序块或 1 GB 分片",
+        "消除目录树遍历开销"
+      ],
+      "metric": "顺序大块流",
+      "tone": "main"
+    },
+    {
+      "title": "Pinned 预取双缓冲",
+      "lines": [
+        "DataLoader 多进程预读",
+        "锁页内存免二次拷贝"
+      ],
+      "metric": "DMA 就绪",
+      "tone": "contrast"
+    },
+    {
+      "title": "DALI nvJPEG 硬解",
+      "lines": [
+        "JPEG/视频解码移至 GPU",
+        "SM 利用率告别锯齿跌 0%"
+      ],
+      "metric": "SM > 95%",
+      "tone": "good",
+      "emph": true
+    }
+  ],
+  "callout": {
+    "label": "排障判据",
+    "text": "若 GPU SM 利用率呈周期性跌至 0% 锯齿且宿主机 usr CPU 逼近 100%，瓶颈在 CPU 解码而非磁盘带宽",
+    "tone": "main"
+  },
+  "source": "来源：Aizman et al. WebDataset (2019) 与 NVIDIA DALI Documentation"
+}

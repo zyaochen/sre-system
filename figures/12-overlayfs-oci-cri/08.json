@@ -1,0 +1,102 @@
+{
+  "type": "timeline",
+  "title": "Generic PLEG 阻塞超 180 s 即判节点 NotReady，Evented PLEG 靠事件流破局",
+  "subtitle": "横轴为故障演进秒数；90% 以上的 PLEG 超时根因在下层存储 I/O、CNI 或内核锁阻塞 CRI 响应",
+  "source": "来源：Kubernetes pkg/kubelet/pleg 源码阈值与 KEP-3386 Evented PLEG 规范",
+  "axis": {
+    "min": 0,
+    "max": 200,
+    "ticks": [0, 30, 60, 120, 180, 200],
+    "unit": " s"
+  },
+  "markers": [
+    {
+      "at": 180,
+      "label": "180 s (3m0s) 健康阈值红线",
+      "tone": "risk"
+    }
+  ],
+  "lanes": [
+    {
+      "label": "正常 Generic PLEG",
+      "spans": [
+        {
+          "start": 0,
+          "end": 60,
+          "text": "每 1 s 轮询 ListPodSandbox (<50 ms)",
+          "tone": "good"
+        },
+        {
+          "start": 65,
+          "end": 195,
+          "text": "持续刷新 relistTimestamp 保持 Ready",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "label": "底层 CRI 阻塞源",
+      "spans": [
+        {
+          "start": 0,
+          "end": 120,
+          "text": "解压 20 GiB 镜像或 Copy-up 打满磁盘队列",
+          "tone": "contrast"
+        },
+        {
+          "start": 120,
+          "end": 200,
+          "text": "CRI gRPC 超时 (默认 2m0s) 堆积锁争用",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "label": "故障 Generic PLEG",
+      "spans": [
+        {
+          "start": 0,
+          "end": 180,
+          "text": "Relist 挂起致时间戳停滞达 3m0s",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "start": 180,
+          "end": 200,
+          "text": "报 PLEG not healthy 置 NotReady",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "label": "Evented PLEG (1.27+)",
+      "spans": [
+        {
+          "start": 0,
+          "end": 195,
+          "text": "订阅 CRI 事件流推送 + 兜底 Relist 拉宽至 300 s",
+          "tone": "main"
+        }
+      ]
+    }
+  ],
+  "legend": [
+    {
+      "label": "健康轮询",
+      "tone": "good"
+    },
+    {
+      "label": "事件流驱动",
+      "tone": "main"
+    },
+    {
+      "label": "I/O 拥塞",
+      "tone": "contrast"
+    },
+    {
+      "label": "超时失联",
+      "tone": "risk"
+    }
+  ]
+}

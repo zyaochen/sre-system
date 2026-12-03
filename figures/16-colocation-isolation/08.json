@@ -1,0 +1,49 @@
+{
+  "type": "table",
+  "title": "五维共享通路须配齐硬件与内核护栏，单靠 cgroups 无法防干扰",
+  "subtitle": "混部节点干扰维度、观测计数器与隔离阈值对照；高亮行为最隐蔽的内存带宽瓶颈",
+  "source": "来源：Zhang et al. SOSP 2013 (CPI2) 与 Linux resctrl / cgroups v2 规范",
+  "columns": [
+    "干扰维度",
+    "核心观测指标",
+    "危险阈值",
+    "硬件 / 内核隔离护栏"
+  ],
+  "highlight_row": 1,
+  "tone": "main",
+  "rows": [
+    [
+      "L3 LLC 缓存冲刷",
+      "LLC-load-misses / CMT",
+      "未命中率突增 > 2x",
+      "resctrl CAT 离线锁低 2 路 (0x003)"
+    ],
+    [
+      "IMC 内存带宽饱和",
+      "MBM / offcore_response",
+      {
+        "text": "单路带宽 > 75%",
+        "tone": "risk"
+      },
+      "resctrl MBA 离线限流 10%–20%"
+    ],
+    [
+      "同核 SMT 端口争抢",
+      "CPI / CPU_CLK_UNHALTED",
+      "在线 CPI 飙升 > 1.5x",
+      "Core Scheduling 或禁跨级同核 SMT"
+    ],
+    [
+      "Page Cache 脏页阻塞",
+      "nr_dirty / memory.stat",
+      "脏页达可用内存 20%",
+      "离线独立 cgroup memory.high + io.max"
+    ],
+    [
+      "内核全局锁争抢",
+      "offcputime / lock_stat",
+      "mmap_lock 等待 > 5 ms",
+      "限制离线并发 fork/munmap 速率"
+    ]
+  ]
+}

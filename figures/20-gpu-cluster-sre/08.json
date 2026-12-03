@@ -1,0 +1,35 @@
+{
+  "type": "cycle",
+  "title": "四级纵深防御在 AllReduce 扩散前拦截静默数据损坏",
+  "subtitle": "针对零 Xid、零 ECC 报错的劣质 SM 算错（SDC），从准入压测到弹性热恢复的闭环护栏",
+  "source": "来源：Meta Revisiting Reliability (arXiv:2410.21680) 与 NVIDIA DCGM 诊断指南",
+  "center": "零污染守护全局权重",
+  "steps": [
+    {
+      "title": "准入深度烤机",
+      "sub": "dcgmi diag -r 3/4 脉冲压测",
+      "tone": "base"
+    },
+    {
+      "title": "5 分钟黄金巡检",
+      "sub": "Prologue 确定性 GEMM 比哈希",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "AllReduce 前哨兵",
+      "sub": "分 Rank 监控 Grad Norm 突变",
+      "tone": "contrast"
+    },
+    {
+      "title": "秒级摘除热恢复",
+      "sub": "Cordon 坏卡 + 回滚健康快照",
+      "tone": "good"
+    },
+    {
+      "title": "离线扫频与 RMA",
+      "sub": "多频点 Vdroop 复现退换坏芯",
+      "tone": "base"
+    }
+  ]
+}

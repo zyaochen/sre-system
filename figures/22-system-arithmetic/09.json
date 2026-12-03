@@ -1,0 +1,68 @@
+{
+  "type": "tree",
+  "title": "容量评审先拆四维物理硬边界，拒绝按均值拍脑袋扩容",
+  "subtitle": "将吞吐、内存、存储与集群可用性核算逐一映射至 tools/arith.py 20 个子命令",
+  "source": "来源：本书四维主线与 tools/arith.py 脚本映射",
+  "root": {
+    "label": "系统容量核算",
+    "sub": "20 项复算子命令",
+    "tone": "main",
+    "children": [
+      {
+        "label": "执行与调度",
+        "children": [
+          {
+            "label": "单核与多核扩展",
+            "sub": "pipeline / amdahl / usl"
+          },
+          {
+            "label": "排队与配额节流",
+            "sub": "little / mm1 / cfs"
+          }
+        ]
+      },
+      {
+        "label": "地址与容量",
+        "children": [
+          {
+            "label": "页表、跨跳与迁移",
+            "sub": "pagetable / ept / numa / livemig"
+          },
+          {
+            "label": "驱逐与锁页底盘",
+            "sub": "dirty / evict / pinned"
+          }
+        ]
+      },
+      {
+        "label": "持久化与吞吐",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "块队列与写放大",
+            "sub": "iops / waf (0.64 年)"
+          },
+          {
+            "label": "联合查找与阵列",
+            "sub": "overlay / raid0 (9.21%)"
+          }
+        ]
+      },
+      {
+        "label": "总线与 AI 护栏",
+        "tone": "risk",
+        "emph": true,
+        "children": [
+          {
+            "label": "PCIe 有效带宽",
+            "sub": "pcie (63.015 GB/s)"
+          },
+          {
+            "label": "状态落盘与存盘周期",
+            "sub": "ckpt (44.80 s) / mtbf (101.3 min)"
+          }
+        ]
+      }
+    ]
+  }
+}

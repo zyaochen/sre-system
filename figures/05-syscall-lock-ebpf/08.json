@@ -1,0 +1,78 @@
+{
+  "type": "table",
+  "title": "fentry 跳板将单次探测压至 20–50 ns，生产严禁裸跑 ptrace",
+  "subtitle": "Linux 六类常见追踪与采样机制的单次开销、ABI 稳定性与生产准入边界",
+  "source": "来源：Linux Kernel ftrace/BPF 文档与 Brendan Gregg 基准测试",
+  "columns": [
+    "机制",
+    "底层触发方式",
+    "单次触发开销",
+    "ABI 稳定性",
+    "生产环境准入建议"
+  ],
+  "rows": [
+    [
+      "ptrace (strace)",
+      "SIGTRAP 停启进程 2 次",
+      {
+        "text": "5000–20000 ns",
+        "tone": "risk"
+      },
+      "系统调用 ABI",
+      {
+        "text": "严禁挂载高并发服务",
+        "tone": "risk"
+      }
+    ],
+    [
+      "kprobe / kretprobe",
+      "int3 异常或 kprobe 跳板",
+      "80–250 ns",
+      "随内部符号变动",
+      "中低频内核函数排障"
+    ],
+    [
+      "uprobe / uretprobe",
+      "用户态断点陷入内核",
+      {
+        "text": "600–1500 ns",
+        "tone": "contrast"
+      },
+      "依赖二进制符号",
+      "避开百万次/秒热函数"
+    ],
+    [
+      "静态 Tracepoint",
+      "static_key 静态跳转",
+      "40–100 ns",
+      {
+        "text": "内核稳定契约",
+        "tone": "good"
+      },
+      "长期常驻监控首选"
+    ],
+    [
+      "fentry / fexit",
+      "BPF Trampoline 直接调用",
+      {
+        "text": "20–50 ns",
+        "tone": "good",
+        "bold": true
+      },
+      "依赖 BTF 函数签名",
+      {
+        "text": "Linux 5.5+ 高频追踪首选",
+        "tone": "good",
+        "bold": true
+      }
+    ],
+    [
+      "PMU 采样 (perf)",
+      "硬件计数器溢出 NMI",
+      "99 Hz 下 < 1% CPU",
+      "不耦合函数参数",
+      "全天候 On-CPU 火焰图"
+    ]
+  ],
+  "highlight_row": 4
+}

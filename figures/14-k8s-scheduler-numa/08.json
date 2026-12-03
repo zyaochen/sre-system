@@ -1,0 +1,73 @@
+{
+  "type": "sequence",
+  "title": "Permit 阶段拦截半成品作业，消除双任务各占 4 卡互等死锁",
+  "subtitle": "8 卡空闲资源池面对两个 8 卡分布式作业并发提交时，逐 Pod 调度与 Gang 原子调度时序对比",
+  "source": "来源：Kubernetes Coscheduling 插件与 Kueue / Volcano 成组调度机制",
+  "actors": [
+    "Job A (需 8 卡)",
+    "Job B (需 8 卡)",
+    {
+      "name": "kube-scheduler",
+      "sub": "Permit / PodGroup",
+      "tone": "main"
+    },
+    {
+      "name": "8 卡空闲池",
+      "sub": "集群剩余算力"
+    }
+  ],
+  "messages": [
+    {
+      "from": "Job A (需 8 卡)",
+      "to": "kube-scheduler",
+      "text": "并发提交 8 个 Pod"
+    },
+    {
+      "from": "Job B (需 8 卡)",
+      "to": "kube-scheduler",
+      "text": "并发提交 8 个 Pod"
+    },
+    {
+      "from": "kube-scheduler",
+      "to": "8 卡空闲池",
+      "text": "交错各绑 4 卡，余 0 卡"
+    },
+    {
+      "from": "8 卡空闲池",
+      "to": "Job A (需 8 卡)",
+      "text": "卡在 4/8 互等，0% 产出",
+      "reply": true
+    },
+    {
+      "from": "Job A (需 8 卡)",
+      "to": "kube-scheduler",
+      "text": "带 PodGroup minMember=8"
+    },
+    {
+      "from": "kube-scheduler",
+      "to": "kube-scheduler",
+      "text": "仅占 4 卡，WaitOnPermit"
+    },
+    {
+      "from": "kube-scheduler",
+      "to": "8 卡空闲池",
+      "text": "超时 Unreserve 退回 4 卡"
+    },
+    {
+      "from": "kube-scheduler",
+      "to": "Job B (需 8 卡)",
+      "text": "凑齐 8/8 原子放行 Bind",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "逐 Pod 调度：半数争抢引发死锁"
+    },
+    {
+      "at": 4,
+      "label": "Gang 调度：All-or-Nothing 原子预留"
+    }
+  ]
+}

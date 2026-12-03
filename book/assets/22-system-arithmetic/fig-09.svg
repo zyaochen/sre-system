@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 748" width="1200" height="748">
+<rect x="0" y="0" width="1200" height="748" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">容量评审先拆四维物理硬边界，拒绝按均值拍脑袋扩容</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">将吞吐、内存、存储与集群可用性核算逐一映射至 tools/arith.py 20 个子命令</text>
+<rect x="123.1" y="376.5" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="223.1" y="401.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">系统容量核算</text>
+<text x="223.1" y="421.2" font-size="12" fill="#646A73" text-anchor="middle">20 项复算子命令</text>
+<polyline points="323.1,406 403.1,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="403.1,193 403.1,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="403.1,193 483.1,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="483.1" y="173" width="200" height="40" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="583.1" y="197.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">执行与调度</text>
+<polyline points="683.1,193 763.1,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="763.1,157.5 763.1,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="763.1,157.5 843.1,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="843.1" y="128" width="233.8" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="960" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">单核与多核扩展</text>
+<text x="960" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">pipeline / amdahl / usl</text>
+<polyline points="763.1,228.5 843.1,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="843.1" y="199" width="233.8" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="960" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">排队与配额节流</text>
+<text x="960" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">little / mm1 / cfs</text>
+<polyline points="403.1,335 483.1,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="483.1" y="315" width="200" height="40" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="583.1" y="339.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">地址与容量</text>
+<polyline points="683.1,335 763.1,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="763.1,299.5 763.1,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="763.1,299.5 843.1,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="843.1" y="270" width="233.8" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="960" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">页表、跨跳与迁移</text>
+<text x="960" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">pagetable / ept / numa / livemig</text>
+<polyline points="763.1,370.5 843.1,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="843.1" y="341" width="233.8" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="960" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">驱逐与锁页底盘</text>
+<text x="960" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">dirty / evict / pinned</text>
+<polyline points="403.1,477 483.1,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="483.1" y="457" width="200" height="40" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="583.1" y="481.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">持久化与吞吐</text>
+<polyline points="683.1,477 763.1,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="763.1,441.5 763.1,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="763.1,441.5 843.1,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="843.1" y="412" width="233.8" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="960" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">块队列与写放大</text>
+<text x="960" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">iops / waf (0.64 年)</text>
+<polyline points="763.1,512.5 843.1,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="843.1" y="483" width="233.8" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="960" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">联合查找与阵列</text>
+<text x="960" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">overlay / raid0 (9.21%)</text>
+<polyline points="403.1,619 483.1,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="483.1" y="599" width="200" height="40" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="583.1" y="623.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">总线与 AI 护栏</text>
+<polyline points="683.1,619 763.1,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="763.1,583.5 763.1,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="763.1,583.5 843.1,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="843.1" y="554" width="233.8" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">PCIe 有效带宽</text>
+<text x="960" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">pcie (63.015 GB/s)</text>
+<polyline points="763.1,654.5 843.1,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="843.1" y="625" width="233.8" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">状态落盘与存盘周期</text>
+<text x="960" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">ckpt (44.80 s) / mtbf (101.3 min)</text>
+<text x="40" y="724" font-size="12" fill="#646A73" data-role="source">来源：本书四维主线与 tools/arith.py 脚本映射</text>
+</svg>

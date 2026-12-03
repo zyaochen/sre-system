@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 548" width="1200" height="548">
+<rect x="0" y="0" width="1200" height="548" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">服务器拓扑四层物理边界决定访存与 DMA 真实吞吐</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下穿透内核分配策略、跨路互联、IOMMU 页表与 PCIe/CXL 根复合体</text>
+<rect x="40" y="128" width="948" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="160.8" font-size="18" fill="#646A73" font-weight="bold">内核策略层</text>
+<text x="60" y="182.2" font-size="12" fill="#646A73">MPOL / CFS</text>
+<rect x="243.3" y="144" width="234.9" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="360.8" y="169" font-size="14" fill="#1F2329" text-anchor="middle">首次触页分配</text>
+<rect x="490.2" y="144" width="234.9" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="607.7" y="169" font-size="14" fill="#1F2329" text-anchor="middle">interleave 交错</text>
+<rect x="737.1" y="144" width="234.9" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="854.6" y="169" font-size="14" fill="#1F2329" text-anchor="middle">AutoNUMA 迁移</text>
+<rect x="40" y="212" width="948" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="252.8" font-size="18" fill="#646A73" font-weight="bold">NUMA 互联层</text>
+<text x="60" y="274.2" font-size="12" fill="#646A73">UPI / IF</text>
+<rect x="243.3" y="228" width="234.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="360.8" y="261" font-size="14" fill="#1F2329" text-anchor="middle">本地访存 80 ns</text>
+<rect x="490.2" y="228" width="234.9" height="56" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="layer-chip"/>
+<text x="607.7" y="251" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">跨路访存 140 ns</text>
+<text x="607.7" y="271" font-size="12" fill="#646A73" text-anchor="middle">Distance 21</text>
+<rect x="737.1" y="228" width="234.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="854.6" y="261" font-size="14" fill="#1F2329" text-anchor="middle">SNC / NPS 切分</text>
+<rect x="40" y="312" width="948" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="352.8" font-size="18" fill="#646A73" font-weight="bold">IOMMU 翻译层</text>
+<text x="60" y="374.2" font-size="12" fill="#646A73">VT-d / SMMU</text>
+<rect x="243.3" y="328" width="234.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="360.8" y="361" font-size="14" fill="#1F2329" text-anchor="middle">IOVA 四级页表</text>
+<rect x="490.2" y="328" width="234.9" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="607.7" y="351" font-size="14" fill="#1F2329" text-anchor="middle">严格刷 IOTLB</text>
+<text x="607.7" y="371" font-size="12" fill="#646A73" text-anchor="middle">耗 15%–30% CPU</text>
+<rect x="737.1" y="328" width="234.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="854.6" y="361" font-size="14" fill="#1F2329" text-anchor="middle">passthrough 旁路</text>
+<rect x="40" y="412" width="948" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="444.8" font-size="18" fill="#646A73" font-weight="bold">PCIe 与 CXL</text>
+<text x="60" y="466.2" font-size="12" fill="#646A73">RC / Switch</text>
+<rect x="243.3" y="428" width="234.9" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="360.8" y="453" font-size="14" fill="#1F2329" text-anchor="middle">Gen5 x16 63.015 GB/s</text>
+<rect x="490.2" y="428" width="234.9" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="607.7" y="453" font-size="14" fill="#1F2329" text-anchor="middle">DDIO 直写本地 L3</text>
+<rect x="737.1" y="428" width="234.9" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="854.6" y="453" font-size="14" fill="#1F2329" text-anchor="middle">CXL.mem 内存池</text>
+<rect x="1000" y="128" width="160" height="356" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1080" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">拓扑观测栈</text>
+<rect x="1016" y="184" width="128" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1080" y="211" font-size="14" fill="#1F2329" text-anchor="middle">numactl -H</text>
+<rect x="1016" y="238" width="128" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1080" y="265" font-size="14" fill="#1F2329" text-anchor="middle">lstopo</text>
+<rect x="1016" y="292" width="128" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1080" y="319" font-size="14" fill="#1F2329" text-anchor="middle">lspci -vvv</text>
+<rect x="1016" y="346" width="128" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1080" y="373" font-size="14" fill="#1F2329" text-anchor="middle">perf stat</text>
+<text x="40" y="524" font-size="12" fill="#646A73" data-role="source">来源：Linux 6.x NUMA/IOMMU 文档与 PCIe Base Spec 6.0</text>
+</svg>

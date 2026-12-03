@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 612" width="1200" height="612">
+<rect x="0" y="0" width="1200" height="612" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">resctrl 将 QoS 映射为 CLOSID，在硅片层硬隔离缓存与带宽</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下为容器控制面到微架构硬件执行链路；CLOSID 硬件槽位仅 8–16 个</text>
+<rect x="40" y="128" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#646A73" font-weight="bold">容器编排层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">聚合分组</text>
+<rect x="227.9" y="144" width="452.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="453.9" y="167" font-size="14" fill="#1F2329" text-anchor="middle">LS 延迟敏感组</text>
+<text x="453.9" y="187" font-size="12" fill="#646A73" text-anchor="middle">核心 RPC / Redis</text>
+<rect x="691.9" y="144" width="452.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="918" y="167" font-size="14" fill="#1F2329" text-anchor="middle">BE 离线尽力组</text>
+<text x="918" y="187" font-size="12" fill="#646A73" text-anchor="middle">编译 / 转码 / 特征</text>
+<polyline points="600,219 600,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,231 600,241 606,231" fill="#8F959E"/>
+<rect x="40" y="244" width="1120" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#245BDB" font-weight="bold">resctrl 接口</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">MSR 映射</text>
+<rect x="227.9" y="260" width="297.4" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="376.6" y="283" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">CLOSID 控制组</text>
+<text x="376.6" y="303" font-size="12" fill="#646A73" text-anchor="middle">整机上限 8–16 个</text>
+<rect x="537.3" y="260" width="297.4" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="685.9" y="283" font-size="14" fill="#1F2329" text-anchor="middle">RMID 监控标号</text>
+<text x="685.9" y="303" font-size="12" fill="#646A73" text-anchor="middle">每核 PQR_ASSOC 绑定</text>
+<rect x="846.6" y="260" width="297.4" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="995.3" y="283" font-size="14" fill="#1F2329" text-anchor="middle">schemata 配置</text>
+<text x="995.3" y="303" font-size="12" fill="#646A73" text-anchor="middle">写入 L3 掩码与 MB 比例</text>
+<polyline points="600,335 600,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,347 600,357 606,347" fill="#8F959E"/>
+<rect x="40" y="360" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#646A73" font-weight="bold">RDT 硬件引擎</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">硅片护栏</text>
+<rect x="227.9" y="376" width="297.4" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="376.6" y="399" font-size="14" fill="#1F2329" text-anchor="middle">CAT 缓存分配</text>
+<text x="376.6" y="419" font-size="12" fill="#646A73" text-anchor="middle">LS 0x7ff (11 路) / BE 0x003 (2 路)</text>
+<rect x="537.3" y="376" width="297.4" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="685.9" y="399" font-size="14" fill="#1F2329" text-anchor="middle">MBA 带宽节流</text>
+<text x="685.9" y="419" font-size="12" fill="#646A73" text-anchor="middle">BE 限流 10% 延迟注入</text>
+<rect x="846.6" y="376" width="297.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="995.3" y="399" font-size="14" fill="#1F2329" text-anchor="middle">CMT / MBM 探针</text>
+<text x="995.3" y="419" font-size="12" fill="#646A73" text-anchor="middle">实时统计 LLC 与 GB/s</text>
+<polyline points="600,451 600,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,463 600,473 606,463" fill="#8F959E"/>
+<rect x="40" y="476" width="1120" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="508.8" font-size="18" fill="#646A73" font-weight="bold">物理共享资源</text>
+<text x="60" y="530.2" font-size="12" fill="#646A73">单 Socket</text>
+<rect x="227.9" y="492" width="297.4" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="376.6" y="517" font-size="14" fill="#1F2329" text-anchor="middle">12 路组相联 L3 LLC</text>
+<rect x="537.3" y="492" width="297.4" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="685.9" y="517" font-size="14" fill="#1F2329" text-anchor="middle">IMC 本地内存控制器</text>
+<rect x="846.6" y="492" width="297.4" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="995.3" y="517" font-size="14" fill="#1F2329" text-anchor="middle">UPI 跨 Socket 互连</text>
+<text x="40" y="588" font-size="12" fill="#646A73" data-role="source">来源：Intel 64 SDM Vol. 3B (RDT) 与 Linux resctrl 文档</text>
+</svg>

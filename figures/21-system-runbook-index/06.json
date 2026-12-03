@@ -1,0 +1,22 @@
+{
+  "type": "sequence",
+  "title": "脏页冲破 20% 同步墙或远端盘断连，线程成批坠入 D 态",
+  "subtitle": "揭示为何 Load Average 冲破 100 时 CPU 利用率不足 10% 且 kill -9 失效",
+  "source": "来源：Linux mm/page-writeback.c 与 kernel/sched/loadavg.c 机制",
+  "actors": [
+    "业务线程",
+    "VFS / 页缓存",
+    "块层 / 远端存储",
+    "Linux 调度器"
+  ],
+  "messages": [
+    {"from": "业务线程", "to": "VFS / 页缓存", "text": "write() 脏页占比 < 10% 内存直返"},
+    {"from": "VFS / 页缓存", "to": "块层 / 远端存储", "text": "越过 10% 唤醒 flusher 后台刷盘"},
+    {"from": "块层 / 远端存储", "to": "块层 / 远端存储", "text": "NFS 断连或后端抖动致队列饱和"},
+    {"from": "业务线程", "to": "VFS / 页缓存", "text": "持续写入冲破 dirty_ratio (20%)"},
+    {"from": "VFS / 页缓存", "to": "业务线程", "text": "进 balance_dirty_pages() 同步阻塞", "reply": true},
+    {"from": "业务线程", "to": "Linux 调度器", "text": "置 TASK_UNINTERRUPTIBLE (D 态)"},
+    {"from": "Linux 调度器", "to": "Linux 调度器", "text": "D 态计入 nr_active 推升 Load > 100"},
+    {"from": "业务线程", "to": "Linux 调度器", "text": "收 SIGKILL (kill -9) 仍挂起等 I/O"}
+  ]
+}

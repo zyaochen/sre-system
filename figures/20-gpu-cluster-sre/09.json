@@ -1,0 +1,66 @@
+{
+  "type": "tree",
+  "title": "自愈控制环按 GPU 热重置、整机冷重启与硬件 RMA 三级分流",
+  "subtitle": "NPD + dcgm-exporter + Health Controller 自动化节点处置与熔断决策树",
+  "source": "来源：本文第 4 章节点自愈状态机与第 6 章排障 Runbook",
+  "root": {
+    "label": "GPU 节点健康告警",
+    "sub": "Xid / ECC / 降频 / SDC",
+    "tone": "main",
+    "children": [
+      {
+        "label": "软件越界与瞬态",
+        "sub": "Xid 13 / 31 / 43",
+        "tone": "good",
+        "children": [
+          {
+            "label": "保留节点在线",
+            "sub": "免 Cordon · 终止越界 Pod"
+          },
+          {
+            "label": "MPS 共享场景",
+            "sub": "重启同卡关联推理副本"
+          }
+        ]
+      },
+      {
+        "label": "可自愈硬件状态",
+        "sub": "Xid 48/63/95 或偶发 79",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "Row Remap Pending",
+            "sub": "Cordon + nvidia-smi -r 重置"
+          },
+          {
+            "label": "首次 Xid 79 / 119",
+            "sub": "24 h 限 1 次 IPMI 冷重启"
+          },
+          {
+            "label": "复检达标自动解封",
+            "sub": "跑通 dcgmi diag -r 2 归池"
+          }
+        ]
+      },
+      {
+        "label": "不可逆硬件退化",
+        "sub": "Xid 64/74 · 降频 · SDC",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "Xid 64 冗余耗尽",
+            "sub": "永久隔离换 GPU 模组"
+          },
+          {
+            "label": "持续降频 < 1320 MHz",
+            "sub": "检修液冷冷板 / 硅脂 / PSU"
+          },
+          {
+            "label": "黄金 GEMM 哈希失配",
+            "sub": "打 sdc-suspect 污点送 RMA"
+          }
+        ]
+      }
+    ]
+  }
+}

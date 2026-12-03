@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 526.5" width="1200" height="526.5">
+<rect x="0" y="0" width="1200" height="526.5" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">vhost-user 借 Unix 套接字传 memfd 直读客户机大页</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">控制面经 SCM_RIGHTS 一次性移交大页文件描述符，数据面以 0 次拷贝在共享环上全速轮询</text>
+<text x="180" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">客户机与控制面</text>
+<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">共享大页内存池</text>
+<text x="1020" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">用户态轮询与外设</text>
+<polyline points="294,248.5 476,248.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,242.5 486,248.5 476,254.5" fill="#8F959E"/>
+<polyline points="294,369.5 476,369.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,363.5 486,369.5 476,375.5" fill="#8F959E"/>
+<polyline points="714,248.5 807,248.5 807,309 896,309" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,303 906,309 896,315" fill="#8F959E"/>
+<polyline points="714,369.5 807,369.5 807,309 896,309" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,303 906,309 896,315" fill="#8F959E"/>
+<polyline points="219.6,333 219.6,190 980.4,190 980.4,262.5" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="974.4,262.5 980.4,272.5 986.4,262.5" fill="#8F959E"/>
+<polyline points="1020,345.5 1020,383.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1014,383.5 1020,393.5 1026,383.5" fill="#8F959E"/>
+<rect x="70" y="216" width="220" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="180" y="243.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">客户机驱动</text>
+<text x="180" y="263.7" font-size="12" fill="#646A73" text-anchor="middle">virtio-blk / net</text>
+<rect x="70" y="337" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="180" y="364.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">QEMU 控制进程</text>
+<text x="180" y="384.7" font-size="12" fill="#646A73" text-anchor="middle">AF_UNIX · reconnect</text>
+<rect x="490" y="216" width="220" height="65" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="node"/>
+<text x="600" y="243.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">共享 Virtqueue</text>
+<text x="600" y="263.7" font-size="12" fill="#646A73" text-anchor="middle">0 次拷贝原地读写</text>
+<rect x="490" y="337" width="220" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="600" y="364.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">客户机物理内存</text>
+<text x="600" y="384.7" font-size="12" fill="#646A73" text-anchor="middle">2 MiB / 1 GiB 大页</text>
+<rect x="910" y="276.5" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="304.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">SPDK / OVS-DPDK</text>
+<text x="1020" y="324.2" font-size="12" fill="#646A73" text-anchor="middle">专核 100% 轮询</text>
+<rect x="910" y="397.5" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="425.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">NVMe / 高速网卡</text>
+<text x="1020" y="445.2" font-size="12" fill="#646A73" text-anchor="middle">用户态 UIO/VFIO DMA</text>
+<text x="385" y="239.5" font-size="12" fill="#646A73" text-anchor="middle">填环写 GPA</text>
+<text x="385" y="360.5" font-size="12" fill="#646A73" text-anchor="middle">memfd 映射</text>
+<text x="600" y="181" font-size="12" fill="#646A73" text-anchor="middle">传 fd 与映射表</text>
+<text x="760.5" y="239.5" font-size="12" fill="#646A73" text-anchor="middle">无锁轮询取指</text>
+<text x="760.5" y="360.5" font-size="12" fill="#646A73" text-anchor="middle">GPA 转 HVA</text>
+<text x="1028" y="368.5" font-size="12" fill="#646A73">零拷贝 DMA</text>
+<text x="40" y="502.5" font-size="12" fill="#646A73" data-role="source">来源：QEMU Interoperability vhost-user 协议规范与 SPDK 架构文档</text>
+</svg>

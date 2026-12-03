@@ -1,0 +1,62 @@
+{
+  "type": "flow",
+  "title": "前 60 秒敲完 6 条只读探针，按 PSI 与硬件日志四路分流",
+  "subtitle": "严禁先敲高侵入追踪命令，60 秒内完成执行、内存、I/O 与加速器初筛",
+  "source": "来源：Brendan Gregg Linux 60s 方法论与 Linux PSI / DCGM 运维实践",
+  "direction": "right",
+  "per_row": 3,
+  "numbered": true,
+  "steps": [
+    {
+      "title": "uptime + PSI",
+      "lines": [
+        "读 /proc/pressure/*",
+        "avg10 > 10% 定主矛盾"
+      ],
+      "metric": "0-10 s",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "vmstat 1 3",
+      "lines": [
+        "盯 r / b 队列与 si / so",
+        "丢弃第 1 行看第 2-3 行"
+      ],
+      "metric": "10-20 s"
+    },
+    {
+      "title": "mpstat -P ALL 1 2",
+      "lines": [
+        "查单核 %soft / %st 偏斜",
+        "防单核 100% 被均值稀释"
+      ],
+      "metric": "20-30 s"
+    },
+    {
+      "title": "iostat -xz 1 2",
+      "lines": [
+        "核 r_await / w_await",
+        "aqu-sz 与 %util 辨饱和"
+      ],
+      "metric": "30-40 s"
+    },
+    {
+      "title": "dmesg -T | tail -n 50",
+      "lines": [
+        "抓 OOM / remount-ro",
+        "查 MCE 与 NVMe 超时"
+      ],
+      "metric": "40-50 s",
+      "tone": "risk"
+    },
+    {
+      "title": "nvidia-smi",
+      "lines": [
+        "核 P-State / 温度降频",
+        "抓 ECC 与 100% 空转假活"
+      ],
+      "metric": "50-60 s"
+    }
+  ]
+}

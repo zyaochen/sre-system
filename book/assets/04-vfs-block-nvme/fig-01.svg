@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 814" width="1200" height="814">
+<rect x="0" y="0" width="1200" height="814" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">一次落盘写穿五层关卡，任一层阻塞都会放大尾延迟</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从用户态系统调用到 NAND 闪存物理页，各层数据结构与典型延迟跨度达六个数量级</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#3370FF"/>
+<text x="60" y="155.9" font-size="14" fill="#245BDB" font-weight="bold">排障锚点：</text>
+<text x="148" y="155.9" font-size="14" fill="#1F2329">应用观测到的 write/fsync 毛刺是五层叠加结果，须联合脏页水位、biolatency 与 SMART 切分归因</text>
+<rect x="40" y="198" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="238.8" font-size="18" fill="#646A73" font-weight="bold">VFS 抽象层</text>
+<text x="60" y="260.2" font-size="12" fill="#646A73">纳秒级</text>
+<rect x="236.5" y="214" width="447.8" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="460.4" y="237" font-size="14" fill="#1F2329" text-anchor="middle">dentry 与 inode</text>
+<text x="460.4" y="257" font-size="12" fill="#646A73" text-anchor="middle">路径哈希查找与元数据权限</text>
+<rect x="696.2" y="214" width="447.8" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="920.1" y="237" font-size="14" fill="#1F2329" text-anchor="middle">struct file</text>
+<text x="920.1" y="257" font-size="12" fill="#646A73" text-anchor="middle">进程打开实例与读写偏移游标</text>
+<polyline points="600,289 600,301" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,301 600,311 606,301" fill="#8F959E"/>
+<rect x="40" y="314" width="1120" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="354.8" font-size="18" fill="#245BDB" font-weight="bold">缓存与接口</text>
+<text x="60" y="376.2" font-size="12" fill="#646A73">亚微秒</text>
+<rect x="236.5" y="330" width="447.8" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="460.4" y="353" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Page Cache</text>
+<text x="460.4" y="373" font-size="12" fill="#646A73" text-anchor="middle">缓冲读写与后台脏页回写</text>
+<rect x="696.2" y="330" width="447.8" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="920.1" y="353" font-size="14" fill="#1F2329" text-anchor="middle">O_DIRECT / io_uring</text>
+<text x="920.1" y="373" font-size="12" fill="#646A73" text-anchor="middle">旁路页缓存与共享双环异步提交</text>
+<polyline points="600,405 600,417" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,417 600,427 606,417" fill="#8F959E"/>
+<rect x="40" y="430" width="1120" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="470.8" font-size="18" fill="#D46B08" font-weight="bold">文件系统层</text>
+<text x="60" y="492.2" font-size="12" fill="#646A73">微秒级</text>
+<rect x="236.5" y="446" width="447.8" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="460.4" y="469" font-size="14" fill="#1F2329" text-anchor="middle">XFS 并行 AG</text>
+<text x="460.4" y="489" font-size="12" fill="#646A73" text-anchor="middle">4–64 个分配组并发 B+ 树与日志</text>
+<rect x="696.2" y="446" width="447.8" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="920.1" y="469" font-size="14" fill="#1F2329" text-anchor="middle">ext4 / JBD2</text>
+<text x="920.1" y="489" font-size="12" fill="#646A73" text-anchor="middle">Extent 块映射与单日志提交线程</text>
+<polyline points="600,521 600,533" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,533 600,543 606,533" fill="#8F959E"/>
+<rect x="40" y="546" width="1120" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="586.8" font-size="18" fill="#2EA121" font-weight="bold">blk-mq 块层</text>
+<text x="60" y="608.2" font-size="12" fill="#646A73">10–100 μs</text>
+<rect x="236.5" y="562" width="447.8" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="460.4" y="585" font-size="14" fill="#1F2329" text-anchor="middle">每核软件队列 ctx</text>
+<text x="460.4" y="605" font-size="12" fill="#646A73" text-anchor="middle">无锁接纳 BIO 合并与拆分</text>
+<rect x="696.2" y="562" width="447.8" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="920.1" y="585" font-size="14" fill="#1F2329" text-anchor="middle">硬件队列 hctx</text>
+<text x="920.1" y="605" font-size="12" fill="#646A73" text-anchor="middle">none / kyber 调度与 iocost 限流</text>
+<polyline points="600,637 600,649" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,649 600,659 606,649" fill="#8F959E"/>
+<rect x="40" y="662" width="1120" height="88" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="702.8" font-size="18" fill="#D83931" font-weight="bold">NVMe 与 FTL</text>
+<text x="60" y="724.2" font-size="12" fill="#646A73">100 μs–80 ms</text>
+<rect x="236.5" y="678" width="447.8" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="460.4" y="701" font-size="14" fill="#1F2329" text-anchor="middle">PCIe 64K 队列</text>
+<text x="460.4" y="721" font-size="12" fill="#646A73" text-anchor="middle">Doorbell 门铃寄存器与 MSI-X 中断</text>
+<rect x="696.2" y="678" width="447.8" height="56" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="layer-chip"/>
+<text x="920.1" y="701" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">FTL 异地更新与 GC</text>
+<text x="920.1" y="721" font-size="12" fill="#646A73" text-anchor="middle">有效页搬移与块擦除触发读尾延迟</text>
+<text x="40" y="790" font-size="12" fill="#646A73" data-role="source">来源：Linux 6.6 Storage Stack Documentation 与 NVM Express Base Specification 2.0</text>
+</svg>

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 748" width="1200" height="748">
+<rect x="0" y="0" width="1200" height="748" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">先分流切换类型，再用 On/Off-CPU 双图锁定根因</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单机延迟毛刺与吞吐跌落的四分支无损剖析路径（对应第 6 章 12 步 Runbook）</text>
+<rect x="114.3" y="376.5" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="214.3" y="401.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">吞吐跌落 / P99 毛刺</text>
+<text x="214.3" y="421.2" font-size="12" fill="#646A73" text-anchor="middle">先看 mpstat 与 pidstat -w</text>
+<polyline points="314.3,406 394.3,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="394.3,193 394.3,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="394.3,193 474.3,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="474.3" y="173" width="240" height="40" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="594.3" y="197.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">%sys 飙高 (＞ 30%)</text>
+<polyline points="714.3,193 794.3,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="794.3,157.5 794.3,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="794.3,157.5 874.3,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="874.3" y="128" width="211.4" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="980" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">syscount 查高频调用</text>
+<text x="980" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">核查 hpet 退化与 KPTI</text>
+<polyline points="794.3,228.5 874.3,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="874.3" y="199" width="211.4" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="980" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">perf On-CPU 火焰图</text>
+<text x="980" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">抓 qspinlock 自旋热点</text>
+<polyline points="394.3,335 474.3,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="474.3" y="315" width="240" height="40" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="594.3" y="339.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">%usr 飙高</text>
+<polyline points="714.3,335 794.3,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="794.3,299.5 794.3,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="794.3,299.5 874.3,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="874.3" y="270" width="211.4" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="980" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">perf 99 Hz 采样</text>
+<text x="980" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">核对 FP/ORC 栈与 IPC</text>
+<polyline points="794.3,370.5 874.3,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="874.3" y="341" width="211.4" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="980" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">禁跑无过滤 strace -f</text>
+<text x="980" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">改用 uprobe 低频抽样</text>
+<polyline points="394.3,477 474.3,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="474.3" y="457" width="240" height="40" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="594.3" y="481.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">cswch/s 激增 (CPU 不满)</text>
+<polyline points="714.3,477 794.3,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="794.3,441.5 794.3,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="794.3,441.5 874.3,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="874.3" y="412" width="211.4" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="980" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">offcputime + 唤醒栈</text>
+<text x="980" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">抓 I/O 与 epoll 阻塞</text>
+<polyline points="794.3,512.5 874.3,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="874.3" y="483" width="211.4" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="980" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">klockstat / futex</text>
+<text x="980" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">定位互斥锁排队与惊群</text>
+<polyline points="394.3,619 474.3,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="474.3" y="599" width="240" height="40" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="594.3" y="623.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">nvcswch/s 或内核停顿</text>
+<polyline points="714.3,619 794.3,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="794.3,583.5 794.3,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="794.3,583.5 874.3,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="874.3" y="554" width="211.4" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="980" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">runqlat 查排队时延</text>
+<text x="980" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">核查 CPU 争抢与节流</text>
+<polyline points="794.3,654.5 874.3,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="874.3" y="625" width="211.4" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="980" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">dmesg 查 RCU stall</text>
+<text x="980" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">超 21 s 抓关抢占路径</text>
+<text x="40" y="724" font-size="12" fill="#646A73" data-role="source">来源：USE 方法与本文第 6 章生产安全剖析清单</text>
+</svg>

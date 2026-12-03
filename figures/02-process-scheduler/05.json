@@ -1,0 +1,74 @@
+{
+  "type": "compare",
+  "title": "EEVDF 用虚拟截止期替代补丁，兼顾 0.75 ms 低延迟与公平",
+  "subtitle": "Linux 公平调度器两代核心机制对比；✗ = Linux 2.6.23–6.5，✓ = Linux 6.6+",
+  "source": "来源：Stoica & Abdel-Wahab (1995) 与 Linux 6.6 sched/fair.c",
+  "cards": [
+    {
+      "title": "CFS 完全公平调度",
+      "subtitle": "Linux 2.6.23 – 6.5",
+      "id": "①",
+      "icon": "✗",
+      "verdict": "延迟靠补丁",
+      "rows": [
+        [
+          "红黑树排序键",
+          "最小虚拟时间 vruntime"
+        ],
+        [
+          "任务延迟表达",
+          {
+            "v": "无原生切片参数",
+            "tone": "risk"
+          }
+        ],
+        [
+          "唤醒抢占机制",
+          "启发式粒度补丁易打架"
+        ],
+        [
+          "默认基准切片",
+          "sched_latency 6 ms 均分"
+        ],
+        [
+          "短任务尾延迟",
+          {
+            "v": "易被高权重批处理卡住",
+            "tone": "risk"
+          }
+        ]
+      ]
+    },
+    {
+      "title": "EEVDF 最早合格虚拟截止期",
+      "subtitle": "Linux 6.6+ 主线默认",
+      "id": "②",
+      "icon": "✓",
+      "primary": true,
+      "tone": "main",
+      "verdict": "主线默认",
+      "rows": [
+        [
+          "红黑树排序键",
+          "合格集 (lag≥0) 内最小 ve"
+        ],
+        [
+          "任务延迟表达",
+          "原生请求切片 slice"
+        ],
+        [
+          "唤醒抢占机制",
+          "比较虚拟截止期自动裁决"
+        ],
+        [
+          "默认基准切片",
+          "base_slice 0.75 ms"
+        ],
+        [
+          "短任务尾延迟",
+          "0.75 ms 短片优先响应"
+        ]
+      ]
+    }
+  ]
+}

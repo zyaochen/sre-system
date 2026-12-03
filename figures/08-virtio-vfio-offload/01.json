@@ -1,0 +1,69 @@
+{
+  "type": "layers",
+  "title": "I/O 虚拟化五档演进将 4 KiB 延迟从 45 μs 压至 1.8 μs",
+  "subtitle": "自上而下穿透客户机前端驱动、共享描述符环、宿主机转发面与 PCIe/DPU 硬件层",
+  "source": "来源：OASIS Virtio v1.2 规范、Linux VFIO/vDPA 文档与本文基准算例",
+  "layers": [
+    {
+      "name": "客户机前端层",
+      "note": "Guest OS",
+      "tone": "base",
+      "items": [
+        "virtio-net / blk",
+        "VF 原生驱动",
+        "队列深度 256→1024"
+      ]
+    },
+    {
+      "name": "共享环与通知",
+      "note": "Virtqueue",
+      "items": [
+        "Split / Packed 环",
+        {
+          "label": "ioeventfd + irqfd",
+          "sub": "EVENT_IDX 抑中断",
+          "tone": "main"
+        },
+        "2 MiB / 1 GiB 大页"
+      ]
+    },
+    {
+      "name": "宿主机数据面",
+      "note": "Host / Poll",
+      "items": [
+        {
+          "label": "QEMU 全模拟 45 μs",
+          "sub": "同步重型 VM-Exit",
+          "tone": "risk"
+        },
+        "内核态 vhost 线程",
+        "vhost-user 轮询核"
+      ]
+    },
+    {
+      "name": "硬件与 DPU 层",
+      "note": "PCIe / Offload",
+      "tone": "base",
+      "items": [
+        "SR-IOV + VFIO 直通",
+        "vDPA 控制面解耦",
+        {
+          "label": "DPU 卸载 1.8 μs",
+          "sub": "免除 8%–16% 核开销",
+          "tone": "good",
+          "emph": true
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "I/O 观测工具栈",
+    "items": [
+      "ethtool -i / -g",
+      "lspci -nnk",
+      "virsh domifstat",
+      "perf kvm stat"
+    ],
+    "tone": "main"
+  }
+}

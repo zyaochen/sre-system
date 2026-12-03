@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">256 GiB 节点沿用默认脏页比例会触发 34.95 s 冻结</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比默认 10%/20% 比例水线与 dirty_bytes=1.00 GiB 硬上限在突发写入下的脏页积压曲线</text>
+<text x="40" y="140" font-size="12" fill="#646A73">Page Cache 脏页积压量（GiB）</text>
+<line x1="72.4" y1="452" x2="837.6" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="352" x2="837.6" y2="352" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="356" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="72.4" y1="252" x2="837.6" y2="252" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="256" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="72.4" y1="152" x2="837.6" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">0 s</text>
+<text x="181.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">5 s</text>
+<text x="291" y="474" font-size="12" fill="#646A73" text-anchor="middle">10 s</text>
+<text x="400.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">15 s</text>
+<text x="509.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">20 s</text>
+<text x="619" y="474" font-size="12" fill="#646A73" text-anchor="middle">30 s</text>
+<text x="728.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">45 s</text>
+<text x="837.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">55 s</text>
+<text x="455" y="498" font-size="12" fill="#646A73" text-anchor="middle">突发大流量写入与回写排空时间轴</text>
+<polygon points="72.4,452 181.7,377 291,324 400.3,260 509.6,196 619,269.2 728.3,379.1 837.6,452 837.6,452 72.4,452" fill="#FEF1F1" fill-opacity="0.6"/>
+<polyline points="72.4,452 181.7,377 291,324 400.3,260 509.6,196 619,269.2 728.3,379.1 837.6,452" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="72.4" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="181.7" cy="377" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="189.7" y="397" font-size="12" fill="#D83931" font-weight="bold">15GiB</text>
+<circle cx="291" cy="324" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="299" y="344" font-size="12" fill="#D83931" font-weight="bold">25.6GiB</text>
+<circle cx="400.3" cy="260" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="408.3" y="280" font-size="12" fill="#D83931" font-weight="bold">38.4GiB</text>
+<circle cx="509.6" cy="196" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="509.6" y="184" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">51.2GiB</text>
+<circle cx="619" cy="269.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="627" y="259.2" font-size="12" fill="#D83931" font-weight="bold">36.55GiB</text>
+<circle cx="728.3" cy="379.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="736.3" y="369.1" font-size="12" fill="#D83931" font-weight="bold">14.58GiB</text>
+<circle cx="837.6" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,452 181.7,449.5 291,447.8 400.3,447 509.6,447 619,448 728.3,450.8 837.6,452" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="72.4" cy="452" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="181.7" cy="449.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="291" cy="447.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="400.3" cy="447" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="509.6" cy="447" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="619" cy="448" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="728.3" cy="450.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="837.6" cy="452" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="849.6" y="453" font-size="13" fill="#D83931" font-weight="bold">默认比例 (10% / 20%)</text>
+<text x="849.6" y="469" font-size="12" fill="#D83931">0GiB</text>
+<text x="849.6" y="490.5" font-size="13" fill="#2EA121" font-weight="bold">字节硬上限 (256 MiB / 1.00 GiB)</text>
+<text x="283" y="314" font-size="13" fill="#D83931" font-weight="bold" text-anchor="end">25.60 GiB 才唤醒后台刷盘</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Linux vm/writeback 机制与 tools/arith.py dirty 256 10 20 1500 复算</text>
+</svg>

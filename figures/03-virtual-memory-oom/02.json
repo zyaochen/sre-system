@@ -1,0 +1,101 @@
+{
+  "type": "graph",
+  "title": "TLB 未命中走多级页表，缺页按页状态分流快慢路径",
+  "subtitle": "从左到右为一次虚拟地址访存的硬件翻译与内核异常分支",
+  "source": "来源：Intel SDM Vol. 3A 与 Linux 6.6 arch/x86/mm/fault.c",
+  "stages": [
+    {
+      "name": "CPU 访存",
+      "nodes": [
+        {
+          "id": "tlb",
+          "title": "查询 dTLB",
+          "sub": "命中约 0.5–2 ns",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "硬件遍历",
+      "nodes": [
+        {
+          "id": "walk",
+          "title": "MMU 页表遍历",
+          "sub": "4 级 48-bit / 5 级 57-bit",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "PTE 状态判定",
+      "nodes": [
+        {
+          "id": "hit",
+          "title": "PTE 有效就绪",
+          "sub": "多付 4–5 次内存引用",
+          "tone": "base"
+        },
+        {
+          "id": "minor",
+          "title": "Minor Fault",
+          "sub": "零页 / CoW 约 1–3 μs",
+          "tone": "main"
+        },
+        {
+          "id": "major",
+          "title": "Major Fault",
+          "sub": "读盘 / Swap 50–200 μs",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "访存完成",
+      "nodes": [
+        {
+          "id": "done",
+          "title": "回填 TLB 读写",
+          "sub": "4 KiB / 2 MiB 物理页帧",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "tlb",
+      "to": "done",
+      "label": "命中"
+    },
+    {
+      "from": "tlb",
+      "to": "walk",
+      "label": "未命中"
+    },
+    {
+      "from": "walk",
+      "to": "hit"
+    },
+    {
+      "from": "walk",
+      "to": "minor"
+    },
+    {
+      "from": "walk",
+      "to": "major"
+    },
+    {
+      "from": "hit",
+      "to": "done"
+    },
+    {
+      "from": "minor",
+      "to": "done"
+    },
+    {
+      "from": "major",
+      "to": "done"
+    }
+  ]
+}

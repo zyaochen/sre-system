@@ -1,0 +1,49 @@
+{
+  "type": "bars",
+  "title": "70B 混合精度单次全量状态达 1120.0 GB，慢盘同步写阻塞 44.80 s",
+  "subtitle": "70B 模型（16 B/param）在不同聚合写带宽下的同步落盘停顿秒数与两阶段异步对比",
+  "unit": " s",
+  "rows": [
+    {
+      "label": "拥塞通用 NAS (10 GB/s 同步写)",
+      "value": 112.0,
+      "tone": "risk",
+      "note": "远超常见 30–60 s 集体通信健康探针阈值"
+    },
+    {
+      "label": "中型共享存储 (25 GB/s 同步写)",
+      "value": 44.8,
+      "tone": "risk",
+      "note": "全集群 GPU 每轮保存干等 44.80 s"
+    },
+    {
+      "label": "单机 8×NVMe 阵列 (56 GB/s 同步写)",
+      "value": 20.0,
+      "tone": "contrast",
+      "note": "单副本高带宽分摊下仍阻塞 20.00 s"
+    },
+    {
+      "label": "并行文件系统 (100 GB/s 同步写)",
+      "value": 11.2,
+      "tone": "main",
+      "note": "百 GB 级聚合写吞吐下停顿 11.20 s"
+    },
+    {
+      "label": "全闪存 RDMA 集群 (200 GB/s 同步写)",
+      "value": 5.6,
+      "tone": "base",
+      "note": "高速并行直写压缩至 5.60 s"
+    },
+    {
+      "label": "两阶段异步快照 (D2H 进 Pinned DRAM)",
+      "value": 1.8,
+      "tone": "good",
+      "note": "训练仅停 1.80 s，后台线程异步刷远端盘"
+    }
+  ],
+  "ref": {
+    "value": 2.0,
+    "label": "2.0 s 秒级无感停顿目标线"
+  },
+  "source": "来源：tools/arith.py ckpt 70 16 <bw> 复算与 PyTorch DCP 异步快照架构"
+}

@@ -1,0 +1,49 @@
+{
+  "type": "table",
+  "title": "AI 四阶段 I/O 极性迥异，单一通用 NAS 无法兼顾",
+  "subtitle": "对比权重冷加载、数据流供给、KV Cache 卸载与分布式 Checkpoint 突写的访问特征",
+  "columns": [
+    "I/O 阶段",
+    "读写比例与粒度",
+    "吞吐与时延目标",
+    "内核与硬件热路径",
+    "通用 NAS 崩盘根因"
+  ],
+  "rows": [
+    [
+      "1. 权重冷加载",
+      "只读，2 MiB–140 GiB",
+      "单机 > 20 GB/s",
+      "safetensors mmap / GDS",
+      "千节点惊群拉满网卡与缺页 D 状态"
+    ],
+    [
+      "2. 预训练供给",
+      "随机转顺序，2–8 MiB",
+      "持续喂满防 SM 跌 0%",
+      "WebDataset TAR + DALI",
+      "千万级 4 KiB stat 打垮 MDS 锁"
+    ],
+    [
+      "3. KV Cache 卸载",
+      "读写混合，16–256 KiB",
+      "读 p99 < 2 ms",
+      "Pinned DRAM + NVMe GDS",
+      "TCP/NFS 毫秒级抖动拖垮 TTFT"
+    ],
+    [
+      {
+        "text": "4. Checkpoint 突写",
+        "bold": true,
+        "tone": "risk"
+      },
+      "纯写，单次 1120.0 GB",
+      "停顿 < 2 s（异步）",
+      "D2H 快照 + 并行 O_DIRECT",
+      "同步写慢盘 44.80 s 触发 NCCL 超时"
+    ]
+  ],
+  "highlight_row": 3,
+  "tone": "risk",
+  "source": "来源：Mohan et al. FAST 2021、NVIDIA GDS Design Guide 与本文算例"
+}

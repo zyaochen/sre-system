@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 819" width="1200" height="819">
+<rect x="0" y="0" width="1200" height="819" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">内存故障排障先分清延迟毛刺与真假枯竭四条路径</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">第 6 章 12 步 Runbook 自顶向下分流树；橙红色为高频生产根因</text>
+<rect x="135.5" y="429.8" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="235.5" y="454.6" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">内存告警 / 毛刺</text>
+<text x="235.5" y="474.4" font-size="12" fill="#646A73" text-anchor="middle">先看 dmesg 与 sar -B</text>
+<polyline points="335.5,459.2 415.5,459.2" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="415.5,228.5 415.5,690" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="415.5,228.5 495.5,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="495.5" y="208.5" width="200" height="40" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="595.5" y="233.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">无 OOM 但毛刺</text>
+<polyline points="695.5,228.5 775.5,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.5,157.5 775.5,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.5,157.5 855.5,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.5" y="128" width="209" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="960" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">pgscand/s ＞ 0</text>
+<text x="960" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">扩 watermark_scale_factor</text>
+<polyline points="775.5,228.5 855.5,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.5" y="199" width="209" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="960" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">compact_stall 涨</text>
+<text x="960" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">THP 切 madvise</text>
+<polyline points="775.5,299.5 855.5,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.5" y="270" width="209" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="960" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">mmap_lock 排队</text>
+<text x="960" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">改读 smaps_rollup</text>
+<polyline points="415.5,406 495.5,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="495.5" y="386" width="200" height="40" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="595.5" y="410.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">进程真超限 OOM</text>
+<polyline points="695.5,406 775.5,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.5,370.5 775.5,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.5,370.5 855.5,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.5" y="341" width="209" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">Anon RSS 暴涨</text>
+<text x="960" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">查泄漏与 fork CoW</text>
+<polyline points="775.5,441.5 855.5,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.5" y="412" width="209" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">fork 报 ENOMEM</text>
+<text x="960" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">核查 CommitLimit</text>
+<polyline points="415.5,548 495.5,548" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="495.5" y="528" width="200" height="40" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="595.5" y="552.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">free 足却报 OOM</text>
+<polyline points="695.5,548 775.5,548" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.5,512.5 775.5,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.5,512.5 855.5,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.5" y="483" width="209" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">order=2..3 失败</text>
+<text x="960" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">查 buddyinfo 外碎片</text>
+<polyline points="775.5,583.5 855.5,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.5" y="554" width="209" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">cgroup 局部满</text>
+<text x="960" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">查 memory.max (SYS-11)</text>
+<polyline points="415.5,690 495.5,690" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="495.5" y="670" width="200" height="40" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="595.5" y="694.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">ps 远小于已用</text>
+<polyline points="695.5,690 775.5,690" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.5,654.5 775.5,725.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.5,654.5 855.5,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.5" y="625" width="209" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">Slab 突破 10 GiB</text>
+<text x="960" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">slabtop 查负 dentry</text>
+<polyline points="775.5,725.5 855.5,725.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.5" y="696" width="209" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="720.9" font-size="14" fill="#1F2329" text-anchor="middle">Shmem / 锁页高</text>
+<text x="960" y="740.7" font-size="12" fill="#646A73" text-anchor="middle">查 /dev/shm 与 Mlocked</text>
+<text x="40" y="795" font-size="12" fill="#646A73" data-role="source">来源：本篇第 6 章排障 Runbook</text>
+</svg>

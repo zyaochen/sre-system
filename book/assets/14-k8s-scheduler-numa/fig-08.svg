@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 688" width="1200" height="688">
+<rect x="0" y="0" width="1200" height="688" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Permit 阶段拦截半成品作业，消除双任务各占 4 卡互等死锁</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">8 卡空闲资源池面对两个 8 卡分布式作业并发提交时，逐 Pod 调度与 Gang 原子调度时序对比</text>
+<line x1="180" y1="186" x2="180" y2="624" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="162" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Job A (需 8 卡)</text>
+<line x1="460" y1="186" x2="460" y2="624" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="162" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Job B (需 8 卡)</text>
+<line x1="740" y1="186" x2="740" y2="624" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">kube-scheduler</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">Permit / PodGroup</text>
+<line x1="1020" y1="186" x2="1020" y2="624" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">8 卡空闲池</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">集群剩余算力</text>
+<rect x="40" y="204" width="203.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="141.7" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">逐 Pod 调度：半数争抢引发死锁</text>
+<line x1="251.4" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">并发提交 8 个 Pod</text>
+<polyline points="180,263 728,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,257 738,263 728,269" fill="#8F959E"/>
+<text x="470" y="295.6" font-size="13" fill="#1F2329">并发提交 8 个 Pod</text>
+<polyline points="460,304 728,304" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,298 738,304 728,310" fill="#8F959E"/>
+<text x="750" y="336.6" font-size="13" fill="#1F2329">交错各绑 4 卡，余 0 卡</text>
+<polyline points="740,345 1008,345" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,339 1018,345 1008,351" fill="#8F959E"/>
+<text x="1010" y="377.6" font-size="13" fill="#1F2329" text-anchor="end">卡在 4/8 互等，0% 产出</text>
+<polyline points="1020,386 192,386" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,380 182,386 192,392" fill="#8F959E"/>
+<rect x="40" y="402" width="236.3" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="158.2" y="418.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">Gang 调度：All-or-Nothing 原子预留</text>
+<line x1="284.3" y1="414" x2="1160" y2="414" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="452.6" font-size="13" fill="#1F2329">带 PodGroup minMember=8</text>
+<polyline points="180,461 728,461" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,455 738,461 728,467" fill="#8F959E"/>
+<text x="750" y="493.6" font-size="13" fill="#1F2329">仅占 4 卡，WaitOnPermit</text>
+<polyline points="740,502 766,502 766,520 754,520" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="754,514 744,520 754,526" fill="#8F959E"/>
+<text x="750" y="560.5" font-size="13" fill="#1F2329">超时 Unreserve 退回 4 卡</text>
+<polyline points="740,569 1008,569" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,563 1018,569 1008,575" fill="#8F959E"/>
+<text x="730" y="601.5" font-size="13" fill="#1F2329" text-anchor="end">凑齐 8/8 原子放行 Bind</text>
+<polyline points="740,610 472,610" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="472,604 462,610 472,616" fill="#8F959E"/>
+<text x="40" y="664" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes Coscheduling 插件与 Kueue / Volcano 成组调度机制</text>
+</svg>

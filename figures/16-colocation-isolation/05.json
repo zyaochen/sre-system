@@ -1,0 +1,76 @@
+{
+  "type": "compare",
+  "title": "sched_ext 将离线抢占延迟压至 5–20 μs，并支持 BPF 秒级热加载",
+  "subtitle": "三代 Linux 混部 CPU 调度机制对比；✓ 为 Linux 6.12 主线推荐演进路线",
+  "source": "来源：Linux 6.12 sched_ext 文档与 Core Scheduling 内核规范",
+  "cards": [
+    {
+      "title": "CFS / EEVDF + IDLE",
+      "subtitle": "传统静态低权重调度",
+      "id": "①",
+      "icon": "✗",
+      "verdict": "唤醒与 SMT 毛刺",
+      "rows": [
+        [
+          "抢占延迟",
+          {
+            "v": "1–4 ms",
+            "tone": "risk"
+          }
+        ],
+        [
+          "同核 SMT 防护",
+          "无（共享 ALU/L1d）"
+        ],
+        [
+          "策略热更新",
+          "需重编内核"
+        ]
+      ]
+    },
+    {
+      "title": "Core Scheduling",
+      "subtitle": "PR_SCHED_CORE 核隔离",
+      "id": "②",
+      "icon": "✗",
+      "verdict": "损失超线程算力",
+      "rows": [
+        [
+          "抢占延迟",
+          "100–500 μs"
+        ],
+        [
+          "同核 SMT 防护",
+          "强（异类塞 idle）"
+        ],
+        [
+          "策略热更新",
+          "固定内核机制"
+        ]
+      ]
+    },
+    {
+      "title": "Linux 6.12 sched_ext",
+      "subtitle": "BPF 可编程调度类",
+      "id": "③",
+      "icon": "✓",
+      "primary": true,
+      "tone": "main",
+      "verdict": "推荐演进路线",
+      "rows": [
+        [
+          "抢占延迟",
+          "5–20 μs"
+        ],
+        [
+          "同核 SMT 防护",
+          "BPF 拓扑感知选核"
+        ],
+        [
+          "策略热更新",
+          "热加载 + 看门狗回退"
+        ]
+      ]
+    }
+  ]
+}

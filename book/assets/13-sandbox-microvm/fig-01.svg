@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 716" width="1200" height="716">
+<rect x="0" y="0" width="1200" height="716" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">容器直通宿主 454 个系统调用，四层沙箱逐级收敛内核攻击面</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下隔离边界渐强；红色标注共享内核高危逃逸面，蓝色为多租户硬件隔离防线</text>
+<rect x="40" y="128" width="906.9" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="160.8" font-size="18" fill="#646A73" font-weight="bold">不可信负载</text>
+<text x="60" y="182.2" font-size="12" fill="#646A73">多租户与 AI 代码</text>
+<rect x="196" y="144" width="237" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="314.5" y="169" font-size="14" fill="#1F2329" text-anchor="middle">在线业务微服务</text>
+<rect x="445" y="144" width="237" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="563.5" y="169" font-size="14" fill="#1F2329" text-anchor="middle">AI Agent 生成代码</text>
+<rect x="693.9" y="144" width="237" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="812.4" y="169" font-size="14" fill="#1F2329" text-anchor="middle">Serverless 函数</text>
+<rect x="40" y="212" width="906.9" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="244.8" font-size="18" fill="#646A73" font-weight="bold">特权与调用</text>
+<text x="60" y="266.2" font-size="12" fill="#646A73">第 1 道防线</text>
+<rect x="196" y="228" width="237" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="314.5" y="253" font-size="14" fill="#1F2329" text-anchor="middle">拆解 41 项的能力集</text>
+<rect x="445" y="228" width="237" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="563.5" y="253" font-size="14" fill="#1F2329" text-anchor="middle">seccomp 禁 44+ 调用</text>
+<rect x="693.9" y="228" width="237" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="812.4" y="253" font-size="14" fill="#1F2329" text-anchor="middle">单次过滤约 50 ns</text>
+<rect x="40" y="296" width="906.9" height="72" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="328.8" font-size="18" fill="#D46B08" font-weight="bold">对象与钩子</text>
+<text x="60" y="350.2" font-size="12" fill="#646A73">第 2 道防线</text>
+<rect x="196" y="312" width="237" height="40" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="314.5" y="337" font-size="14" fill="#1F2329" text-anchor="middle">AppArmor / SELinux</text>
+<rect x="445" y="312" width="237" height="40" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="563.5" y="337" font-size="14" fill="#1F2329" text-anchor="middle">Landlock 16 层自缚</text>
+<rect x="693.9" y="312" width="237" height="40" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="812.4" y="337" font-size="14" fill="#1F2329" text-anchor="middle">eBPF LSM 实时阻断</text>
+<rect x="40" y="380" width="906.9" height="72" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="412.8" font-size="18" fill="#245BDB" font-weight="bold">用户态内核</text>
+<text x="60" y="434.2" font-size="12" fill="#646A73">第 3 道防线</text>
+<rect x="196" y="396" width="237" height="40" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="314.5" y="421" font-size="14" fill="#1F2329" text-anchor="middle">gVisor Sentry 拦截</text>
+<rect x="445" y="396" width="237" height="40" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="563.5" y="421" font-size="14" fill="#1F2329" text-anchor="middle">实现 270+ 系统调用</text>
+<rect x="693.9" y="396" width="237" height="40" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="812.4" y="421" font-size="14" fill="#1F2329" text-anchor="middle">宿主白名单压至 68 个</text>
+<rect x="40" y="464" width="906.9" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="504.8" font-size="18" fill="#245BDB" font-weight="bold">微虚机硬件</text>
+<text x="60" y="526.2" font-size="12" fill="#646A73">第 4 道防线</text>
+<rect x="196" y="480" width="237" height="56" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="layer-chip"/>
+<text x="314.5" y="503" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Firecracker ＜ 5 MiB</text>
+<text x="314.5" y="523" font-size="12" fill="#646A73" text-anchor="middle">125 ms 启动 / 8 ms 快照</text>
+<rect x="445" y="480" width="237" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="563.5" y="513" font-size="14" fill="#1F2329" text-anchor="middle">Kata + virtio-fs DAX</text>
+<rect x="693.9" y="480" width="237" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="812.4" y="513" font-size="14" fill="#1F2329" text-anchor="middle">TDX / H100 机密容器</text>
+<rect x="40" y="564" width="906.9" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="604.8" font-size="18" fill="#646A73" font-weight="bold">共享宿主核</text>
+<text x="60" y="626.2" font-size="12" fill="#646A73">Ring 0 攻击面</text>
+<rect x="196" y="580" width="237" height="56" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="layer-chip"/>
+<text x="314.5" y="603" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">暴露 454 个调用</text>
+<text x="314.5" y="623" font-size="12" fill="#646A73" text-anchor="middle">io_uring 占漏洞 60%</text>
+<rect x="445" y="580" width="237" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="563.5" y="603" font-size="14" fill="#1F2329" text-anchor="middle">共享全局页缓存</text>
+<text x="563.5" y="623" font-size="12" fill="#646A73" text-anchor="middle">CVE-2022-0847 覆写</text>
+<rect x="693.9" y="580" width="237" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="812.4" y="613" font-size="14" fill="#1F2329" text-anchor="middle">nf_tables 状态机</text>
+<rect x="958.9" y="128" width="201.1" height="524" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1059.5" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">排障观测栈</text>
+<rect x="974.9" y="184" width="169.1" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1059.5" y="211" font-size="14" fill="#1F2329" text-anchor="middle">capsh --print</text>
+<rect x="974.9" y="238" width="169.1" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1059.5" y="265" font-size="14" fill="#1F2329" text-anchor="middle">ausearch SECCOMP</text>
+<rect x="974.9" y="292" width="169.1" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1059.5" y="319" font-size="14" fill="#1F2329" text-anchor="middle">runsc / kata check</text>
+<rect x="974.9" y="346" width="169.1" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1059.5" y="373" font-size="14" fill="#1F2329" text-anchor="middle">kubectl runtimeclass</text>
+<text x="40" y="692" font-size="12" fill="#646A73" data-role="source">来源：Linux 6.6 syscall_64.tbl、OCI Runtime Spec 与 NSDI 2020 Firecracker</text>
+</svg>

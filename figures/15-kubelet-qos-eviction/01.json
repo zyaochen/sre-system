@@ -1,0 +1,84 @@
+{
+  "type": "layers",
+  "title": "未锁死 kubepods.slice 硬顶，业务突发直接挤死守护进程",
+  "subtitle": "128.0 GiB 节点四块容量划分与 systemd 三棵顶层 Slice 护栏；漏配 enforce 将致整机失联",
+  "source": "来源：Kubernetes Node Allocatable 设计规范与本文 128.0 GiB 节点算例",
+  "layers": [
+    {
+      "name": "业务负载池",
+      "note": "Allocatable = 119.0 GiB",
+      "tone": "main",
+      "items": [
+        {
+          "label": "kubepods.slice",
+          "sub": "memory.max 锁死 119.0 GiB",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "label": "Guaranteed 直挂子组",
+          "sub": "oom_score_adj = -997"
+        },
+        {
+          "label": "Burstable / BestEffort",
+          "sub": "超售共享池 · 优先回收"
+        }
+      ]
+    },
+    {
+      "name": "K8s 组件预留",
+      "note": "kube-reserved = 4.0 GiB",
+      "tone": "good",
+      "items": [
+        {
+          "label": "kubelet.service",
+          "sub": "oom_score_adj = -999"
+        },
+        {
+          "label": "containerd.service",
+          "sub": "oom_score_adj = -999"
+        },
+        {
+          "label": "CNI 与节点监控守护",
+          "sub": "受 kube-reserved 切片保护"
+        }
+      ]
+    },
+    {
+      "name": "OS 系统预留",
+      "note": "system-reserved = 1.0 GiB",
+      "tone": "base",
+      "items": [
+        {
+          "label": "system.slice",
+          "sub": "sshd / systemd-journald"
+        },
+        {
+          "label": "udev / chronyd",
+          "sub": "急救登录与时钟同步底线"
+        }
+      ]
+    },
+    {
+      "name": "硬驱逐安全垫",
+      "note": "eviction-hard = 4.0 GiB",
+      "tone": "risk",
+      "items": [
+        {
+          "label": "memory.available < 4.0 GiB",
+          "sub": "触发 Kubelet 节点压力驱逐",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "label": "内核水位缓冲窗口",
+          "sub": "赶在全局 kswapd 活锁前清场"
+        }
+      ]
+    }
+  ],
+  "callout": {
+    "text": "Capacity (128.0 GiB) = Allocatable (119.0 GiB) + kube-reserved (4.0 GiB) + system-reserved (1.0 GiB) + eviction-hard (4.0 GiB)",
+    "tone": "main"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "type": "cycle",
+  "title": "混部引擎按 P95 水位动态发券，借 CPI 与 PSI 闭环秒级止损",
+  "subtitle": "单节点算力回收与微架构干扰防御的五步闭环；蓝色为毫秒级快路径护栏",
+  "source": "来源：CNCF Koordinator 与 Volcano 公开架构文档整理",
+  "center": "在线 SLO 零违约",
+  "steps": [
+    {
+      "title": "水位画像采集",
+      "sub": "滑动统计在线 P95 用量",
+      "tone": "base"
+    },
+    {
+      "title": "超卖配额签发",
+      "sub": "扣 15% 缓冲发 batch 资源",
+      "tone": "base"
+    },
+    {
+      "title": "PMU 与 PSI 巡检",
+      "sub": "1 s 采样 CPI 与内存压力",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "毫秒级硬压制",
+      "sub": "压降 BE cpu.max 与 MBA",
+      "tone": "main"
+    },
+    {
+      "title": "秒级分级驱逐",
+      "sub": "释放 WorkingSet 保在线",
+      "tone": "good"
+    }
+  ]
+}

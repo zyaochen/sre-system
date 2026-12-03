@@ -1,0 +1,79 @@
+{
+  "type": "sequence",
+  "title": "Shell 格式启动令 PID 1 吞掉 SIGTERM，滚动发布硬等 30 s 强杀",
+  "subtitle": "Dockerfile 误写 CMD java 导致 /bin/sh 占据 PID 1，触发内核 SIGNAL_UNKILLABLE 保护规则",
+  "source": "来源：Linux kernel/signal.c sig_task_ignored 逻辑与 Kubernetes Pod 终止生命周期",
+  "actors": [
+    {
+      "name": "Kubelet",
+      "sub": "宿主机管控面"
+    },
+    {
+      "name": "内核信号层",
+      "sub": "SIGNAL_UNKILLABLE",
+      "tone": "main"
+    },
+    {
+      "name": "PID 1 (/bin/sh)",
+      "sub": "未注册信号处理",
+      "tone": "risk"
+    },
+    {
+      "name": "PID 7 (java)",
+      "sub": "真实业务进程"
+    }
+  ],
+  "messages": [
+    {
+      "from": "Kubelet",
+      "to": "内核信号层",
+      "text": "下发 SIGTERM 请求停机"
+    },
+    {
+      "from": "内核信号层",
+      "to": "PID 1 (/bin/sh)",
+      "text": "见 handler=SIG_DFL 静默丢弃"
+    },
+    {
+      "from": "PID 7 (java)",
+      "to": "PID 7 (java)",
+      "text": "毫不知情 · 持续接收流量"
+    },
+    {
+      "from": "Kubelet",
+      "to": "Kubelet",
+      "text": "空等宽限期 30 s 超时"
+    },
+    {
+      "from": "Kubelet",
+      "to": "内核信号层",
+      "text": "从父空间补发 SIGKILL"
+    },
+    {
+      "from": "内核信号层",
+      "to": "PID 1 (/bin/sh)",
+      "text": "击杀 PID 1 触发空间清场"
+    },
+    {
+      "from": "内核信号层",
+      "to": "PID 7 (java)",
+      "text": "广播 SIGKILL 强断长连接"
+    },
+    {
+      "from": "PID 7 (java)",
+      "to": "Kubelet",
+      "text": "在途请求断连报 502",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "优雅停机阶段：SIGTERM 被内核保护机制静默屏蔽"
+    },
+    {
+      "at": 3,
+      "label": "强杀兜底阶段：30 s 超时后跨空间 SIGKILL 清空整个 PID 树"
+    }
+  ]
+}

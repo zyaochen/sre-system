@@ -1,0 +1,92 @@
+{
+  "type": "layers",
+  "title": "容器直通宿主 454 个系统调用，四层沙箱逐级收敛内核攻击面",
+  "subtitle": "自上而下隔离边界渐强；红色标注共享内核高危逃逸面，蓝色为多租户硬件隔离防线",
+  "source": "来源：Linux 6.6 syscall_64.tbl、OCI Runtime Spec 与 NSDI 2020 Firecracker",
+  "layers": [
+    {
+      "name": "不可信负载",
+      "note": "多租户与 AI 代码",
+      "tone": "base",
+      "items": [
+        "在线业务微服务",
+        "AI Agent 生成代码",
+        "Serverless 函数"
+      ]
+    },
+    {
+      "name": "特权与调用",
+      "note": "第 1 道防线",
+      "tone": "base",
+      "items": [
+        "拆解 41 项的能力集",
+        "seccomp 禁 44+ 调用",
+        "单次过滤约 50 ns"
+      ]
+    },
+    {
+      "name": "对象与钩子",
+      "note": "第 2 道防线",
+      "tone": "contrast",
+      "items": [
+        "AppArmor / SELinux",
+        "Landlock 16 层自缚",
+        "eBPF LSM 实时阻断"
+      ]
+    },
+    {
+      "name": "用户态内核",
+      "note": "第 3 道防线",
+      "tone": "main",
+      "items": [
+        "gVisor Sentry 拦截",
+        "实现 270+ 系统调用",
+        "宿主白名单压至 68 个"
+      ]
+    },
+    {
+      "name": "微虚机硬件",
+      "note": "第 4 道防线",
+      "tone": "main",
+      "items": [
+        {
+          "label": "Firecracker < 5 MiB",
+          "sub": "125 ms 启动 / 8 ms 快照",
+          "tone": "good",
+          "emph": true
+        },
+        "Kata + virtio-fs DAX",
+        "TDX / H100 机密容器"
+      ]
+    },
+    {
+      "name": "共享宿主核",
+      "note": "Ring 0 攻击面",
+      "tone": "base",
+      "items": [
+        {
+          "label": "暴露 454 个调用",
+          "sub": "io_uring 占漏洞 60%",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "label": "共享全局页缓存",
+          "sub": "CVE-2022-0847 覆写",
+          "tone": "risk"
+        },
+        "nf_tables 状态机"
+      ]
+    }
+  ],
+  "side": {
+    "title": "排障观测栈",
+    "items": [
+      "capsh --print",
+      "ausearch SECCOMP",
+      "runsc / kata check",
+      "kubectl runtimeclass"
+    ],
+    "tone": "main"
+  }
+}

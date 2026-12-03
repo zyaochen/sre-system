@@ -1,0 +1,71 @@
+{
+  "type": "compare",
+  "title": "Packed Virtqueue 合三环为一环，削减半数缓存行弹跳",
+  "subtitle": "Virtio 1.0 分离环三区指针跳转触发频繁缓存未命中；Virtio 1.1+ 紧凑环对齐硬件 DMA 突发读写",
+  "source": "来源：OASIS Virtio v1.2 第 2.7/2.8 节与 Red Hat Packed Virtqueue 实测",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "Split Virtqueue (Virtio 1.0)",
+      "subtitle": "三张分离表间接寻址",
+      "tone": "base",
+      "verdict": "三区跨行弹跳",
+      "rows": [
+        {
+          "k": "共享内存结构",
+          "v": "3 张独立表分离布局"
+        },
+        {
+          "k": "单槽位元数据",
+          "v": "16 B + 2 B + 8 B"
+        },
+        {
+          "k": "单次收发缓存行",
+          "v": "跨 3–4 条 64 B 缓存行",
+          "tone": "risk"
+        },
+        {
+          "k": "网卡/DPU 硬件读取",
+          "v": "2–3 次离散 PCIe 读事务"
+        },
+        {
+          "k": "单核包转发性能",
+          "v": "基线 1.0x"
+        }
+      ]
+    },
+    {
+      "id": "②",
+      "icon": "✓",
+      "title": "Packed Virtqueue (Virtio 1.1+)",
+      "subtitle": "单环原地翻转标志位",
+      "tone": "main",
+      "primary": true,
+      "verdict": "单环顺序扫读",
+      "rows": [
+        {
+          "k": "共享内存结构",
+          "v": "1 张描述符环原地复用"
+        },
+        {
+          "k": "单槽位元数据",
+          "v": "紧凑 16 B 含 AVAIL/USED 位"
+        },
+        {
+          "k": "单次收发缓存行",
+          "v": "仅 1–2 条 64 B 缓存行",
+          "tone": "good"
+        },
+        {
+          "k": "网卡/DPU 硬件读取",
+          "v": "1 次连续突发 DMA 预取"
+        },
+        {
+          "k": "单核包转发性能",
+          "v": "提升 15%–25%"
+        }
+      ]
+    }
+  ]
+}

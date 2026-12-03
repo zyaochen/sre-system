@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">跨 Socket 错配使 DMA 横穿 UPI 并丢掉 DDIO 加速</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">网卡挂在 Socket 0 根复合体下，本地消费命中 L3，跨路消费则穿透互联写远端 DRAM</text>
+<text x="180" y="147.8" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">PCIe 外设层</text>
+<text x="600" y="147.8" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">根复合体与互联</text>
+<text x="1020" y="147.8" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">计算与消费端</text>
+<polyline points="294,195.3 476,195.3" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,189.3 486,195.3 476,201.3" fill="#8F959E"/>
+<polyline points="294,316.3 476,316.3" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,310.3 486,316.3 476,322.3" fill="#8F959E"/>
+<polyline points="714,195.3 896,195.3" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,189.3 906,195.3 896,201.3" fill="#8F959E"/>
+<polyline points="714,316.3 896,316.3" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,310.3 906,316.3 896,322.3" fill="#8F959E"/>
+<polyline points="600,231.8 600,269.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="594,269.8 600,279.8 606,269.8" fill="#8F959E"/>
+<rect x="70" y="162.8" width="220" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="180" y="190.7" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">200G 网卡</text>
+<text x="180" y="210.5" font-size="12" fill="#646A73" text-anchor="middle">挂 Socket 0 RC</text>
+<rect x="70" y="283.8" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="180" y="311.7" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">NVMe 盘阵</text>
+<text x="180" y="331.5" font-size="12" fill="#646A73" text-anchor="middle">挂 Socket 1 RC</text>
+<rect x="490" y="162.8" width="220" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="600" y="190.7" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Socket 0 RC</text>
+<text x="600" y="210.5" font-size="12" fill="#646A73" text-anchor="middle">DDIO 直写本地 L3</text>
+<rect x="490" y="283.8" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="600" y="311.7" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">UPI / IF 互联</text>
+<text x="600" y="331.5" font-size="12" fill="#646A73" text-anchor="middle">跨跳 140 ns 瓶颈</text>
+<rect x="910" y="162.8" width="220" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="190.7" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">本地核进程</text>
+<text x="1020" y="210.5" font-size="12" fill="#646A73" text-anchor="middle">Node 0 · L3 命中</text>
+<rect x="910" y="283.8" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="311.7" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">远端核 / GPU</text>
+<text x="1020" y="331.5" font-size="12" fill="#646A73" text-anchor="middle">Node 1 · 丢 DDIO</text>
+<text x="385" y="186.3" font-size="12" fill="#646A73" text-anchor="middle">Gen5 DMA</text>
+<text x="805" y="186.3" font-size="12" fill="#646A73" text-anchor="middle">直读本地 L3</text>
+<text x="608" y="254.8" font-size="12" fill="#646A73">跨路转发</text>
+<text x="805" y="307.3" font-size="12" fill="#646A73" text-anchor="middle">落远端 DRAM</text>
+<text x="385" y="307.3" font-size="12" fill="#646A73" text-anchor="middle">反向跨跳</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Intel DDIO 技术白皮书与 Neugebauer SIGCOMM 2018</text>
+</svg>

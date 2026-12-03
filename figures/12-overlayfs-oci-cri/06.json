@@ -1,0 +1,66 @@
+{
+  "type": "flow",
+  "title": "runc 创完容器即退出，每 Pod 常驻 shim 进程使重启 containerd 零杀容器",
+  "subtitle": "自 K8s 1.24 移除 dockershim 后的标准 CRI 调用链；shim-runc-v2 承担 subreaper 与流转发职责",
+  "source": "来源：containerd Runtime v2 (Shim API) 规范与 OCI Runtime Spec v1.2",
+  "direction": "right",
+  "per_row": 3,
+  "numbered": true,
+  "steps": [
+    {
+      "title": "Kubelet CRI",
+      "lines": [
+        "gRPC 调 RunPodSandbox",
+        "下发沙箱与容器配置"
+      ],
+      "metric": "Unix Socket",
+      "tone": "base"
+    },
+    {
+      "title": "containerd",
+      "lines": [
+        "Snapshotter 准备 rootfs",
+        "拉起独立 shim 进程"
+      ],
+      "metric": "守护进程可无损重启",
+      "tone": "main"
+    },
+    {
+      "title": "shim-runc-v2",
+      "lines": [
+        "脱离父进程组并设 subreaper",
+        "落盘 OCI config.json"
+      ],
+      "metric": "每 Pod 约 8~12 MiB",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "瞬态 runc",
+      "lines": [
+        "clone 空间 + 写入 cgroups",
+        "pivot_root 切根拉起容器"
+      ],
+      "metric": "约 42 ms 即退出",
+      "tone": "contrast"
+    },
+    {
+      "title": "容器业务进程",
+      "lines": [
+        "execve 执行入口程序",
+        "父进程过继至 shim"
+      ],
+      "metric": "直跑宿主机内核",
+      "tone": "good"
+    },
+    {
+      "title": "状态托管闭环",
+      "lines": [
+        "shim 接管 stdio FIFO",
+        "收割 SIGCHLD 回传退出码"
+      ],
+      "metric": "ttrpc 轻量通信",
+      "tone": "good"
+    }
+  ]
+}

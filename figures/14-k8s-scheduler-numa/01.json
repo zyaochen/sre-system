@@ -1,0 +1,67 @@
+{
+  "type": "layers",
+  "title": "从批处理准入到单机绑核，四层过滤决定调度吞吐与微拓扑",
+  "subtitle": "自上而下贯通成组队列准入、千节点打分流水线、动态负载重平衡与 Kubelet 微拓扑锁核",
+  "source": "来源：Kubernetes 1.28–1.31 SIG-Scheduling 与 SIG-Node 架构规范",
+  "layers": [
+    {
+      "name": "成组准入层",
+      "note": "Kueue / Volcano",
+      "tone": "base",
+      "items": [
+        "ClusterQueue 配额",
+        "PodGroup minMember",
+        "防半成品死锁"
+      ]
+    },
+    {
+      "name": "集群调度层",
+      "note": "kube-scheduler",
+      "items": [
+        "1.28 QueueingHint",
+        {
+          "label": "5,000 节点采样 10%",
+          "sub": "筛出 500 台打分",
+          "tone": "main",
+          "emph": true
+        },
+        "异步并发 Bind"
+      ]
+    },
+    {
+      "name": "动态重平衡",
+      "note": "Trimaran / PDB",
+      "tone": "base",
+      "items": [
+        "Prometheus 真实水位",
+        "驱逐 >75% 偏斜热机",
+        "填补 <20% 空闲冷机"
+      ]
+    },
+    {
+      "name": "单机微拓扑",
+      "note": "Kubelet + NRT",
+      "items": [
+        "CPU static 独占整核",
+        {
+          "label": "single-numa-node",
+          "sub": "守 80 ns 避 140 ns",
+          "tone": "good",
+          "emph": true
+        },
+        "NRT 回传剩余拓扑"
+      ]
+    }
+  ],
+  "side": {
+    "title": "核心观测点",
+    "items": [
+      "pending_pods",
+      "attempts_total",
+      "NRT CRD 对象",
+      "cpu_manager_state"
+    ],
+    "tone": "main"
+  },
+  "arrows": true
+}

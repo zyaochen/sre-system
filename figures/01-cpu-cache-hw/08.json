@@ -1,0 +1,121 @@
+{
+  "type": "graph",
+  "title": "单比特纠错风暴诱发固件全核冻结，静默损坏则直接逃逸校验",
+  "subtitle": "从硅片物理故障到固件/OS 处置的四条路径；红色为隐蔽毛刺与数据损坏风险",
+  "source": "来源：Linux EDAC/hwpoison 文档与 Hochschild HotOS 2021",
+  "stages": [
+    {
+      "name": "物理故障源",
+      "nodes": [
+        {
+          "id": "ce",
+          "title": "DRAM 单比特 CE",
+          "sub": "ECC 可自动纠错",
+          "tone": "contrast"
+        },
+        {
+          "id": "uce",
+          "title": "多比特 UCE",
+          "sub": "超出 ECC 纠错力",
+          "tone": "risk"
+        },
+        {
+          "id": "sdc",
+          "title": "计算核老化缺陷",
+          "sub": "Mercurial Core",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "硬件与固件拦截",
+      "nodes": [
+        {
+          "id": "smi",
+          "title": "BIOS SMI 中断",
+          "sub": "全核冻结数毫秒",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "id": "cmci",
+          "title": "CMCI 阈值中断",
+          "sub": "OS 原生通知",
+          "tone": "base"
+        },
+        {
+          "id": "mce",
+          "title": "MCE #MC 异常",
+          "sub": "硬件机器检查",
+          "tone": "base"
+        },
+        {
+          "id": "escape",
+          "title": "无异常触发",
+          "sub": "绕过 ALU 校验",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "内核与业务后果",
+      "nodes": [
+        {
+          "id": "edac",
+          "title": "EDAC 计数告警",
+          "sub": "rasdaemon 采集",
+          "tone": "good"
+        },
+        {
+          "id": "poison",
+          "title": "Poison 页隔离",
+          "sub": "SIGBUS 或 Panic",
+          "tone": "contrast"
+        },
+        {
+          "id": "corrupt",
+          "title": "静默数据损坏",
+          "sub": "脏密文 / 错哈希",
+          "tone": "risk"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "ce",
+      "to": "smi",
+      "label": "固件优先"
+    },
+    {
+      "from": "ce",
+      "to": "cmci",
+      "label": "OS 优先"
+    },
+    {
+      "from": "uce",
+      "to": "mce"
+    },
+    {
+      "from": "sdc",
+      "to": "escape"
+    },
+    {
+      "from": "smi",
+      "to": "edac",
+      "dashed": true
+    },
+    {
+      "from": "cmci",
+      "to": "edac"
+    },
+    {
+      "from": "mce",
+      "to": "poison"
+    },
+    {
+      "from": "escape",
+      "to": "corrupt"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">离线并发扫满内存带宽后，在线访存延迟从 88 ns 飙至 533 ns</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">在线线程本地 DRAM 读延迟随离线扫描核数变化；绿色为开启 MBA=10% 后的稳态</text>
+<text x="40" y="140" font-size="12" fill="#646A73">在线 DRAM 读延迟（ns）</text>
+<line x1="79.6" y1="452" x2="976.5" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="352" x2="976.5" y2="352" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="356" font-size="12" fill="#646A73" text-anchor="end">200</text>
+<line x1="79.6" y1="252" x2="976.5" y2="252" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="256" font-size="12" fill="#646A73" text-anchor="end">400</text>
+<line x1="79.6" y1="152" x2="976.5" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">600</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">4 核</text>
+<text x="303.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">8 核</text>
+<text x="528.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">16 核</text>
+<text x="752.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">24 核</text>
+<text x="976.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">32 核</text>
+<text x="528.1" y="498" font-size="12" fill="#646A73" text-anchor="middle">同 Socket 离线流式扫描并发核数</text>
+<polygon points="79.6,408 303.8,396 528.1,359.5 752.3,292 976.5,185.5 976.5,452 79.6,452" fill="#FEF1F1" fill-opacity="0.6"/>
+<polyline points="79.6,408 303.8,396 528.1,359.5 752.3,292 976.5,185.5" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="408" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="398" font-size="12" fill="#D83931" font-weight="bold">88ns</text>
+<circle cx="303.8" cy="396" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="303.8" y="384" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">112ns</text>
+<circle cx="528.1" cy="359.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="528.1" y="381.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">185ns</text>
+<circle cx="752.3" cy="292" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="752.3" y="314" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">320ns</text>
+<circle cx="976.5" cy="185.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,411 303.8,410 528.1,409 752.3,408 976.5,407" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="79.6" cy="411" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="431" font-size="12" fill="#2EA121" font-weight="bold">82ns</text>
+<circle cx="303.8" cy="410" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="303.8" y="432" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">84ns</text>
+<circle cx="528.1" cy="409" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="528.1" y="397" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">86ns</text>
+<circle cx="752.3" cy="408" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="752.3" y="396" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">88ns</text>
+<circle cx="976.5" cy="407" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="988.5" y="186.5" font-size="13" fill="#D83931" font-weight="bold">无 MBA 限流</text>
+<text x="988.5" y="202.5" font-size="12" fill="#D83931">533ns</text>
+<text x="988.5" y="408" font-size="13" fill="#2EA121" font-weight="bold">开启 MBA=10% 节流</text>
+<text x="988.5" y="424" font-size="12" fill="#2EA121">90ns</text>
+<text x="744.3" y="282" font-size="13" fill="#D83931" font-weight="bold" text-anchor="end">超 75% 拐点</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Intel Memory Latency Checker 曲线与本文 M/M/1 排队算例</text>
+</svg>

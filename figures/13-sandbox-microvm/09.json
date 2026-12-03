@@ -1,0 +1,74 @@
+{
+  "type": "sequence",
+  "title": "Dirty Pipe 借残留合并标志绕过只读校验，直接覆写宿主共享页缓存",
+  "subtitle": "CVE-2022-0847 逃逸时序：普通 pipe2/splice/write 均在 seccomp 白名单内，唯独立内核可彻底阻断",
+  "source": "来源：Max Kellermann Dirty Pipe 披露报告（Linux 5.8–5.16.10，2022）",
+  "actors": [
+    {
+      "name": "非特权容器",
+      "sub": "uid 1000 · 只读根"
+    },
+    {
+      "name": "seccomp 防线",
+      "sub": "RuntimeDefault"
+    },
+    {
+      "name": "宿主 pipe 缓冲",
+      "sub": "漏清 0x10 标志",
+      "tone": "risk"
+    },
+    {
+      "name": "宿主共享页缓存",
+      "sub": "只读镜像 /usr/bin/su",
+      "tone": "risk"
+    }
+  ],
+  "messages": [
+    {
+      "from": "非特权容器",
+      "to": "宿主 pipe 缓冲",
+      "text": "写满再读空管道，残留 CAN_MERGE(0x10)"
+    },
+    {
+      "from": "非特权容器",
+      "to": "seccomp 防线",
+      "text": "调 splice 读只读镜像（白名单放行）"
+    },
+    {
+      "from": "seccomp 防线",
+      "to": "宿主 pipe 缓冲",
+      "text": "零拷贝指向宿主页帧，flags 未清零"
+    },
+    {
+      "from": "宿主 pipe 缓冲",
+      "to": "宿主共享页缓存",
+      "text": "绑定只读镜像 4 KiB 物理页"
+    },
+    {
+      "from": "非特权容器",
+      "to": "宿主 pipe 缓冲",
+      "text": "调 write 写入提权 ELF 载荷"
+    },
+    {
+      "from": "宿主 pipe 缓冲",
+      "to": "宿主共享页缓存",
+      "text": "绕过 VFS 只读校验原地覆写物理页"
+    },
+    {
+      "from": "宿主共享页缓存",
+      "to": "非特权容器",
+      "text": "同节点容器与 exec 触发宿主提权",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "污染管道标志位"
+    },
+    {
+      "at": 4,
+      "label": "跨容器覆写只读页缓存"
+    }
+  ]
+}

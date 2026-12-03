@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 430" width="1200" height="430">
+<rect x="0" y="0" width="1200" height="430" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">剩余 24 GiB 全碎在低阶页，高阶归零照样触发 OOM</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">某 128 GiB 碎片化节点 /proc/buddyinfo 各阶可用容量分布（单位 MiB）</text>
+<text x="227.5" y="146.9" font-size="14" fill="#1F2329" text-anchor="end">order=0 (4 KiB 单页)</text>
+<rect x="241.5" y="128" width="918.5" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="241.5" y="128" width="682.6" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="932.2" y="146.5" font-size="13" fill="#646A73">16,384 MiB</text>
+<text x="1011.1" y="146.5" font-size="13" fill="#646A73">· 4,194,304 块</text>
+<text x="227.5" y="188.9" font-size="14" fill="#1F2329" text-anchor="end">order=1 (8 KiB 双页)</text>
+<rect x="241.5" y="170" width="918.5" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="241.5" y="170" width="341.3" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="590.8" y="188.5" font-size="13" fill="#646A73">8,192 MiB</text>
+<text x="662" y="188.5" font-size="13" fill="#646A73">· 1,048,576 块</text>
+<text x="227.5" y="230.9" font-size="14" fill="#1F2329" text-anchor="end">order=2 (16 KiB 内核栈)</text>
+<rect x="241.5" y="212" width="918.5" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="241.5" y="212" width="4" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="253.5" y="230.5" font-size="13" fill="#D83931" font-weight="bold">0 MiB</text>
+<text x="307.2" y="230.5" font-size="13" fill="#646A73">· 0 块 → 触发 OOM</text>
+<text x="227.5" y="272.9" font-size="14" fill="#1F2329" text-anchor="end">order=3 (32 KiB 成本阈值)</text>
+<rect x="241.5" y="254" width="918.5" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="241.5" y="254" width="4" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="253.5" y="272.5" font-size="13" fill="#D83931" font-weight="bold">0 MiB</text>
+<text x="307.2" y="272.5" font-size="13" fill="#646A73">· 0 块 → 触发 OOM</text>
+<text x="227.5" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">order=4..8 (64–1024 KiB)</text>
+<rect x="241.5" y="296" width="918.5" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="241.5" y="296" width="4" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="253.5" y="314.5" font-size="13" fill="#646A73">0 MiB</text>
+<text x="297.1" y="314.5" font-size="13" fill="#646A73">· 0 块</text>
+<text x="227.5" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">order=9 (2 MiB THP 大页)</text>
+<rect x="241.5" y="338" width="918.5" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="241.5" y="338" width="4" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="253.5" y="356.5" font-size="13" fill="#D46B08" font-weight="bold">0 MiB</text>
+<text x="307.2" y="356.5" font-size="13" fill="#646A73">· 0 块 → 规整毛刺</text>
+<text x="40" y="406" font-size="12" fill="#646A73" data-role="source">来源：生产 order=2 内核栈分配失败 dmesg 现场复算</text>
+</svg>

@@ -1,0 +1,70 @@
+{
+  "type": "tree",
+  "title": "先分流切换类型，再用 On/Off-CPU 双图锁定根因",
+  "subtitle": "单机延迟毛刺与吞吐跌落的四分支无损剖析路径（对应第 6 章 12 步 Runbook）",
+  "source": "来源：USE 方法与本文第 6 章生产安全剖析清单",
+  "root": {
+    "label": "吞吐跌落 / P99 毛刺",
+    "sub": "先看 mpstat 与 pidstat -w",
+    "tone": "main",
+    "children": [
+      {
+        "label": "%sys 飙高 (> 30%)",
+        "tone": "risk",
+        "emph": true,
+        "children": [
+          {
+            "label": "syscount 查高频调用",
+            "sub": "核查 hpet 退化与 KPTI"
+          },
+          {
+            "label": "perf On-CPU 火焰图",
+            "sub": "抓 qspinlock 自旋热点"
+          }
+        ]
+      },
+      {
+        "label": "%usr 飙高",
+        "tone": "base",
+        "children": [
+          {
+            "label": "perf 99 Hz 采样",
+            "sub": "核对 FP/ORC 栈与 IPC"
+          },
+          {
+            "label": "禁跑无过滤 strace -f",
+            "sub": "改用 uprobe 低频抽样"
+          }
+        ]
+      },
+      {
+        "label": "cswch/s 激增 (CPU 不满)",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "offcputime + 唤醒栈",
+            "sub": "抓 I/O 与 epoll 阻塞"
+          },
+          {
+            "label": "klockstat / futex",
+            "sub": "定位互斥锁排队与惊群"
+          }
+        ]
+      },
+      {
+        "label": "nvcswch/s 或内核停顿",
+        "tone": "base",
+        "children": [
+          {
+            "label": "runqlat 查排队时延",
+            "sub": "核查 CPU 争抢与节流"
+          },
+          {
+            "label": "dmesg 查 RCU stall",
+            "sub": "超 21 s 抓关抢占路径"
+          }
+        ]
+      }
+    ]
+  }
+}

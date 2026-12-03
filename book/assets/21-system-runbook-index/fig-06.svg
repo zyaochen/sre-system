@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">脏页冲破 20% 同步墙或远端盘断连，线程成批坠入 D 态</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">揭示为何 Load Average 冲破 100 时 CPU 利用率不足 10% 且 kill -9 失效</text>
+<line x1="180" y1="168" x2="180" y2="564" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="40" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">业务线程</text>
+<line x1="460" y1="168" x2="460" y2="564" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="40" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">VFS / 页缓存</text>
+<line x1="740" y1="168" x2="740" y2="564" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="40" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">块层 / 远端存储</text>
+<line x1="1020" y1="168" x2="1020" y2="564" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="40" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Linux 调度器</text>
+<text x="190" y="202.6" font-size="13" fill="#1F2329">write() 脏页占比 ＜ 10% 内存直返</text>
+<polyline points="180,211 448,211" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,205 458,211 448,217" fill="#8F959E"/>
+<text x="470" y="243.6" font-size="13" fill="#1F2329">越过 10% 唤醒 flusher 后台刷盘</text>
+<polyline points="460,252 728,252" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,246 738,252 728,258" fill="#8F959E"/>
+<text x="750" y="284.6" font-size="13" fill="#1F2329">NFS 断连或后端抖动致队列饱和</text>
+<polyline points="740,293 766,293 766,311 754,311" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="754,305 744,311 754,317" fill="#8F959E"/>
+<text x="190" y="351.6" font-size="13" fill="#1F2329">持续写入冲破 dirty_ratio (20%)</text>
+<polyline points="180,360 448,360" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,354 458,360 448,366" fill="#8F959E"/>
+<text x="450" y="392.6" font-size="13" fill="#1F2329" text-anchor="end">进 balance_dirty_pages() 同步阻塞</text>
+<polyline points="460,401 192,401" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,395 182,401 192,407" fill="#8F959E"/>
+<text x="190" y="433.6" font-size="13" fill="#1F2329">置 TASK_UNINTERRUPTIBLE (D 态)</text>
+<polyline points="180,442 1008,442" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,436 1018,442 1008,448" fill="#8F959E"/>
+<text x="1010" y="474.6" font-size="13" fill="#1F2329" text-anchor="end">D 态计入 nr_active 推升 Load ＞ 100</text>
+<polyline points="1020,483 994,483 994,501 1006,501" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1006,495 1016,501 1006,507" fill="#8F959E"/>
+<text x="190" y="541.5" font-size="13" fill="#1F2329">收 SIGKILL (kill -9) 仍挂起等 I/O</text>
+<polyline points="180,550 1008,550" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,544 1018,550 1008,556" fill="#8F959E"/>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：Linux mm/page-writeback.c 与 kernel/sched/loadavg.c 机制</text>
+</svg>

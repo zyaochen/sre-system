@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 422" width="1200" height="422">
+<rect x="0" y="0" width="1200" height="422" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">RCU 读者零锁并发，写者须等宽限期结束才回收旧内存</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">横轴为时间演进（ms，示意）；若读者关抢占阻塞超 21000 ms 将触发 RCU stall</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">旧版零锁读</text>
+<rect x="162.9" y="129" width="14" height="14" rx="3" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5"/>
+<text x="184.9" y="141" font-size="13" fill="#646A73">决定宽限期的最慢读者</text>
+<rect x="354.7" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="376.7" y="141" font-size="13" fill="#646A73">新版零锁读</text>
+<rect x="477.6" y="129" width="14" height="14" rx="3" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="499.6" y="141" font-size="13" fill="#646A73">写者等待宽限期</text>
+<rect x="628.1" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="650.1" y="141" font-size="13" fill="#646A73">回收旧副本</text>
+<line x1="379.6" y1="186" x2="379.6" y2="322" stroke="#3370FF" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="379.6" y="180" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">发布 V2 指针</text>
+<line x1="805.5" y1="186" x2="805.5" y2="322" stroke="#34C724" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="805.5" y="180" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">宽限期结束</text>
+<text x="129" y="214" font-size="14" fill="#1F2329" text-anchor="end">读者 CPU 0</text>
+<rect x="191.4" y="192" width="376.5" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="379.6" y="213.5" font-size="13" fill="#2EA121" text-anchor="middle">读旧版 V1</text>
+<rect x="664.5" y="192" width="329.2" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="829.2" y="213.5" font-size="13" fill="#245BDB" text-anchor="middle">读新版 V2</text>
+<text x="129" y="258" font-size="14" fill="#1F2329" text-anchor="end">读者 CPU 1</text>
+<rect x="286" y="236" width="518.5" height="34" rx="6" fill="#FFF1E0" stroke="#FF8800" stroke-width="2" data-role="span"/>
+<text x="545.2" y="257.5" font-size="13" fill="#D46B08" text-anchor="middle">横跨发布的旧读者 V1</text>
+<text x="129" y="302" font-size="14" fill="#1F2329" text-anchor="end">写者 CPU 2</text>
+<rect x="238.7" y="280" width="140" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="308.7" y="301.5" font-size="13" fill="#646A73" text-anchor="middle">拷贝修改 V2</text>
+<rect x="380.6" y="280" width="423.9" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="592.6" y="301.5" font-size="13" fill="#646A73" text-anchor="middle">等待宽限期</text>
+<rect x="806.5" y="280" width="140" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="span"/>
+<text x="876.5" y="301.5" font-size="13" fill="#D83931" text-anchor="middle">释放 V1</text>
+<polyline points="143,332 1107.4,332" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1107.4,326 1117.4,332 1107.4,338" fill="#8F959E"/>
+<line x1="143" y1="328" x2="143" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="143" y="352" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="332.3" y1="328" x2="332.3" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="332.3" y="352" font-size="12" fill="#646A73" text-anchor="middle">20</text>
+<line x1="521.6" y1="328" x2="521.6" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="521.6" y="352" font-size="12" fill="#646A73" text-anchor="middle">40</text>
+<line x1="710.9" y1="328" x2="710.9" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="710.9" y="352" font-size="12" fill="#646A73" text-anchor="middle">60</text>
+<line x1="900.1" y1="328" x2="900.1" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="900.1" y="352" font-size="12" fill="#646A73" text-anchor="middle">80</text>
+<line x1="1089.4" y1="328" x2="1089.4" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1089.4" y="352" font-size="12" fill="#646A73" text-anchor="middle">100</text>
+<text x="1125.4" y="336.5" font-size="12" fill="#646A73">ms</text>
+<text x="40" y="398" font-size="12" fill="#646A73" data-role="source">来源：Linux Documentation/RCU/whatisRCU.rst 与 tree_stall.rst</text>
+</svg>

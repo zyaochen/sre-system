@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 589.5" width="1200" height="589.5">
+<rect x="0" y="0" width="1200" height="589.5" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">开启 PCIe ACS 或跨 Socket 错配使 P2P 吞吐暴跌 60%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">8 卡 HGX 对称子树下，同 Switch 直通（PIX）对比 ACS 绕回 RC 与跨 UPI（SYS）</text>
+<text x="180" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">数据源外设</text>
+<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">PCIe 转发路径</text>
+<text x="1020" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">目标 GPU 显存</text>
+<polyline points="294,190.5 387,190.5 387,251 476,251" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,245 486,251 476,257" fill="#8F959E"/>
+<polyline points="294,311.5 387,311.5 387,251 476,251" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,245 486,251 476,257" fill="#8F959E"/>
+<polyline points="714,251 807,251 807,311.5 896,311.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,305.5 906,311.5 896,317.5" fill="#8F959E"/>
+<polyline points="714,372 807,372 807,311.5 896,311.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,305.5 906,311.5 896,317.5" fill="#8F959E"/>
+<polyline points="714,493 896,493" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,487 906,493 896,499" fill="#8F959E"/>
+<polyline points="600,287.5 600,325.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="594,325.5 600,335.5 606,325.5" fill="#8F959E"/>
+<polyline points="600,408.5 600,446.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="594,446.5 600,456.5 606,446.5" fill="#8F959E"/>
+<rect x="70" y="158" width="220" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="180" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">400G RNIC 0</text>
+<text x="180" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">Gen5 x16 63.015 GB/s</text>
+<rect x="70" y="279" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="180" y="306.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">本地 NVMe 0</text>
+<text x="180" y="326.7" font-size="12" fill="#646A73" text-anchor="middle">GDS 直通同子树</text>
+<rect x="490" y="218.5" width="220" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="600" y="246.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">PCIe Switch</text>
+<text x="600" y="266.2" font-size="12" fill="#646A73" text-anchor="middle">PIX 横向直转 (关 ACS)</text>
+<rect x="490" y="339.5" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="600" y="367.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Socket 0 RC</text>
+<text x="600" y="387.2" font-size="12" fill="#646A73" text-anchor="middle">PHB 折返 (开 ACS)</text>
+<rect x="490" y="460.5" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="600" y="488.4" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">CPU UPI 互联</text>
+<text x="600" y="508.2" font-size="12" fill="#646A73" text-anchor="middle">SYS 跨路暴跌 60%</text>
+<rect x="910" y="279" width="220" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="306.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">同树 GPU 0/1</text>
+<text x="1020" y="326.7" font-size="12" fill="#646A73" text-anchor="middle">BAR1 80 GiB 满速写</text>
+<rect x="910" y="460.5" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="488.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">远端 GPU 4–7</text>
+<text x="1020" y="508.2" font-size="12" fill="#646A73" text-anchor="middle">跨 NUMA 争抢带宽</text>
+<text x="340.5" y="181.5" font-size="12" fill="#646A73" text-anchor="middle">RDMA Write</text>
+<text x="340.5" y="302.5" font-size="12" fill="#646A73" text-anchor="middle">GDS P2P</text>
+<text x="760.5" y="242" font-size="12" fill="#646A73" text-anchor="middle">PIX 直通</text>
+<text x="608" y="310.5" font-size="12" fill="#646A73">ACS 上送</text>
+<text x="760.5" y="363" font-size="12" fill="#646A73" text-anchor="middle">PHB 折返</text>
+<text x="608" y="431.5" font-size="12" fill="#646A73">跨 Socket</text>
+<text x="805" y="484" font-size="12" fill="#646A73" text-anchor="middle">SYS 慢路径</text>
+<text x="40" y="565.5" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA DGX H100 系统架构白皮书与 GPUDirect RDMA 配置指南</text>
+</svg>
