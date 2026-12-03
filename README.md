@@ -32,7 +32,7 @@ CI 在每次推送与 PR 上运行单测、`check_book.py --all`，并用 `mkdoc
 
 ## 限制
 
-- **事实只用公开来源**：处理器与硬件规范（Intel/AMD/ARM、PCI-SIG、NVMe、UEFI、OCI）、SOSP / OSDI / EuroSys / FAST / NSDI 论文、Linux 内核与 Kubernetes 官方文档，以及各家公开的故障复盘，不包含任何特定雇主或私有系统的未公开信息。
+- **事实只用公开来源**：处理器与硬件规范（Intel/AMD/ARM、PCI-SIG、NVMe、UEFI、OCI）、SOSP / OSDI / EuroSys / FAST / NSDI 论文、Linux 内核与 Kubernetes 官方文档，以及各家公开的故障复盘，不包含任何特定雇主或私有系统的未公开信息。各篇案例章节多数按公开文档描述的机制构造，场景与数字为示意，章首注明哪些是公开事故。
 - **算例为理论模型与示意参数**：可由 `tools/arith.py` 复算，正文已写明前提条件与失效边界，不替代真实硬件压测。
 - **Runbook 命令上线前需演练**：不同 Linux 内核版本、文件系统、容器运行时与 GPU 驱动的行为和阈值存在差异，生产变更前请先在实验环境核验。
 - **配图排版引擎未随本仓开源**：渲染好的 SVG 已全部提交在 `book/assets/` 下，克隆即可离线阅读。

@@ -1,7 +1,7 @@
 {
   "type": "milestones",
   "title": "十二年 18 起系统级大故障从单机内核演进至万卡硬件雪崩",
-  "subtitle": "抽取 6 个标志性时间断代，串联全书第 4 章 18 起公开系统事故库",
+  "subtitle": "抽取 6 个标志性时间断代，串联全书第 4 章 18 起系统级故障案例库",
   "source": "来源：2012-2024 年公开 Postmortem、CVE 披露与顶会论文整理",
   "items": [
     {
@@ -45,7 +45,7 @@
       "title": "全栈帧指针与原子 OOM",
       "lines": [
         "Fedora 38 / Ubuntu 24.04 开 FP",
-        "K8s 1.32 默认 oom.group=1"
+        "K8s 1.28 默认 oom.group=1"
       ],
       "tone": "good"
     },

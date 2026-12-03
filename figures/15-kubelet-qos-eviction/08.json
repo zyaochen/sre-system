@@ -1,8 +1,8 @@
 {
   "type": "compare",
   "title": "oom.group=1 将单进程暗杀升级为整容器原子同生共死",
-  "subtitle": "多进程容器遭遇 cgroup OOM 时的两种清理语义对比（K8s 1.32 GA KEP-4176）",
-  "source": "来源：Linux cgroups v2 memory.oom.group 与 Kubernetes KEP-4176",
+  "subtitle": "多进程容器遭遇 cgroup OOM 时的两种清理语义对比（K8s 1.28 起 cgroup v2 默认整组）",
+  "source": "来源：Linux cgroups v2 memory.oom.group 与 kubernetes/kubernetes#117793",
   "cards": [
     {
       "title": "单进程点杀模式",
@@ -44,7 +44,7 @@
       "icon": "✓",
       "primary": true,
       "tone": "main",
-      "verdict": "1.32 默认推荐",
+      "verdict": "1.28+ 默认",
       "rows": [
         [
           "内核动作",
