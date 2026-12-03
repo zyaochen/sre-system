@@ -1,10 +1,21 @@
 # SRE-System
 
-我写的一本面向 SRE 的系统工程电子书，用来把从单机操作系统内核、服务器硬件与虚拟化、容器运行时、Kubernetes 混部集群到 AI 基础设施节点的系统知识串成一套可排障、可复算的工程体系。全书贯穿四个核心维度：执行与调度、地址与容量、持久化与吞吐、隔离与护栏；与讲可靠性闭环的 [SRE-RunBook](https://zyaochen.github.io/sre-runbook/) 和讲通信网络的 [SRE-Network](https://zyaochen.github.io/sre-network/) 互为补充。每篇末尾附一份可直接照做的排障/验收清单；最后两篇是索引卷：SYS-21 汇总全书清单与 18 起公开系统级故障，SYS-22 汇总七组系统工程公式与标准库复算脚本。
+我写的一本面向 SRE 的系统工程电子书，用来把从单机操作系统内核、服务器硬件与虚拟化、容器运行时、Kubernetes 混部集群到 AI 基础设施节点的系统知识串成一套可排障、可复算的工程体系。全书贯穿四个核心维度：执行与调度、地址与容量、持久化与吞吐、隔离与护栏。每篇末尾附一份可直接照做的排障/验收清单；最后两篇是索引卷：SYS-21 汇总全书清单与 18 起公开系统级故障，SYS-22 汇总七组系统工程公式与标准库复算脚本。
 
 正文在 [`book/`](book/README.md)，从总览 SYS-00 读起；各篇末尾有上一篇、目录、下一篇的链接。
 
 在线阅读：<https://zyaochen.github.io/sre-system/>，带侧边目录、全文搜索、深浅色切换和公式渲染。它由 `mkdocs.yml` 从 `book/` 生成，推送到 `main` 后自动发布；本地预览：`pip install -r docs-site/requirements.txt && mkdocs serve`。
+
+## SRE 系列六书
+
+本书是六卷 SRE 工程电子书系列的计算与操作系统卷，各卷分工如下：
+
+- [SRE-RunBook](https://zyaochen.github.io/sre-runbook/)（可靠性目标、度量、事故、变更与 Agent 闭环）
+- [SRE-Network](https://zyaochen.github.io/sre-network/)（协议栈、Clos 机房、骨干多活、云原生 eBPF 与万卡 RDMA 网络）
+- **[SRE-System](https://zyaochen.github.io/sre-system/)**（本仓：Linux 内核、NUMA/KVM 虚拟化、容器运行时、K8s 混部与 AI 节点系统）
+- [SRE-Data](https://zyaochen.github.io/sre-data/)（B+Tree/LSM 引擎、Raft/etcd 共识、数据库多活、缓存/流存储与 AI 数据底座）
+- [SRE-Security](https://zyaochen.github.io/sre-security/)（PKI/mTLS 证书防雪崩、零信任与 KMS/Vault、内核 eBPF 安全、供应链与 GPU 机密计算）
+- [SRE-Observability](https://zyaochen.github.io/sre-observability/)（直方图与 OTel 采集背压、TSDB 高基数治理、列式日志/尾部采样、持续剖析与 FinOps）
 
 ## 目录结构
 

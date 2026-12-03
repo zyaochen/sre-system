@@ -68,8 +68,11 @@
 
 | 主题 | 在这里 | 在别处 |
 |---|---|---|
-| SLO 错误预算、事故指挥、变更灰度门禁与跨地域容灾方法论 | 只落到主机、内核、容器与异构节点的具体资源水线与自愈控制环 | [SRE-RunBook](https://zyaochen.github.io/sre-runbook/) |
-| 网卡收发包协议栈、机房 Clos/eBGP、跨洋骨干、CNI/eBPF 转发与 RoCEv2/IB 网络 | 只讲单机软中断抢占、PCIe Root Complex 拓扑与主机存储通路，网络面直接外链 | [SRE-Network](https://zyaochen.github.io/sre-network/) |
+| 可靠性目标、度量、事故、变更与 Agent 闭环 | 只落到主机、内核、容器与异构节点的具体资源水线与自愈控制环 | [SRE-RunBook](https://zyaochen.github.io/sre-runbook/) |
+| 协议栈、Clos 机房、骨干多活、云原生 eBPF 与万卡 RDMA 网络 | 只讲单机软中断抢占、PCIe Root Complex 拓扑与主机存储通路，网络面直接外链 | [SRE-Network](https://zyaochen.github.io/sre-network/) |
+| B+Tree/LSM 引擎、Raft/etcd 共识、数据库多活、缓存/流存储与 AI 数据底座 | SYS-04、SYS-17、SYS-19 只讲 VFS、脏页回写、`io_uring`、NVMe 块层、CSI 挂载与 Checkpoint 落盘通路 | [SRE-Data](https://zyaochen.github.io/sre-data/) |
+| PKI/mTLS 证书防雪崩、零信任与 KMS/Vault、内核 eBPF 安全、供应链与 GPU 机密计算 | SYS-09、SYS-10、SYS-13 只讲安全启动链路、Namespace 隔离边界与 seccomp/微虚机沙箱机制 | [SRE-Security](https://zyaochen.github.io/sre-security/) |
+| 直方图与 OTel 采集背压、TSDB 高基数治理、列式日志/尾部采样、持续剖析与 FinOps | SYS-05、SYS-11、SYS-20 只讲单机 `perf`/eBPF 动态追踪、PSI 压力信号与硬件 Xid/ECC 遥测 | [SRE-Observability](https://zyaochen.github.io/sre-observability/) |
 | CUDA 编程模型、Tensor Core、GEMM/FlashAttention 算子内核与 NCCL 源码 | SYS-18 至 SYS-20 专讲内核驱动、锁页内存、GDS 存储、Checkpoint、DRA 调度与硬件 Xid/SDC 运维 | [从 0 开始 GPU 优化](https://zyaochen.github.io/zero-to-gpu/) |
 | vLLM / SGLang / llama.cpp 推理引擎内部页表、调度器与投机解码实现 | SYS-18、SYS-19 从操作系统与存储底座核算 Pinned Memory 与 KV Cache 卸载带宽 | [从 0 开始 vLLM](https://zyaochen.github.io/zero-to-vllm/)、[从 0 开始 SGLang](https://zyaochen.github.io/zero-to-sglang/) |
 
