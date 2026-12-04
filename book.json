@@ -1,0 +1,19 @@
+{
+  "title": "SRE-System",
+  "github_user": "zyaochen",
+  "repo": "sre-system",
+  "prefix": "SYS",
+  "stages": [
+    "内核",
+    "硬件与虚拟化",
+    "容器运行时",
+    "集群与混部",
+    "AI 系统"
+  ],
+  "min_chars": 20000,
+  "max_chars": 48000,
+  "min_figs": 8,
+  "min_refs": 15,
+  "min_runbook_items": 8,
+  "max_inline_bold": 3
+}

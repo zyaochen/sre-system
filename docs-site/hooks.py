@@ -24,7 +24,9 @@ from urllib.parse import unquote
 
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 CODE_SPAN = re.compile(r"(`+)(?:.+?)\1")
-LINK = re.compile(r"(!?\[(?:[^\[\]]|\[[^\]]*\])*\]\()(<[^>]+>|[^)\s]+)((?:\s+\"[^\"]*\")?\))")
+LINK = re.compile(
+    r"(!?\[(?:[^\[\]]|\[[^\]]*\])*\]\()(<[^>]+>|[^)\s]+)((?:\s+\"[^\"]*\")?\))"
+)
 BLOCK_START = re.compile(r"^(?:[-*+]|\d{1,3}[.)])\s+\S|^\|")
 NUMBER = re.compile(r"(\d+)\s*$")
 HTML_LINK = re.compile(r"(\b(?:href|src)=\")([^\"]+)(\")")
@@ -82,7 +84,9 @@ def on_config(config):
         for stage, name in config["extra"]["nav_stages"].items():
             nav.append({name: by_stage.pop(stage)})
         if by_stage:
-            raise ValueError(f"chapters with a stage missing from extra.nav_stages: {sorted(by_stage)}")
+            raise ValueError(
+                f"chapters with a stage missing from extra.nav_stages: {sorted(by_stage)}"
+            )
     else:
         for stage, pages in _chapters(docs):
             nav.append({stage: pages} if stage else pages[0])
@@ -97,11 +101,15 @@ def _outbound(target, page, config, files):
     if re.match(r"^[a-z][a-z0-9+.-]*:|^#|^/", target, re.IGNORECASE):
         return None
     path, _, anchor = target.partition("#")
-    rel = os.path.normpath(os.path.join(os.path.dirname(page.file.src_uri), unquote(path)))
+    rel = os.path.normpath(
+        os.path.join(os.path.dirname(page.file.src_uri), unquote(path))
+    )
     if not rel.startswith("..") and files.get_file_from_path(rel.replace(os.sep, "/")):
         return None
     root = Path(config["config_file_path"]).parent
-    repo_path = os.path.normpath(os.path.join(config["extra"].get("repo_prefix", ""), rel))
+    repo_path = os.path.normpath(
+        os.path.join(config["extra"].get("repo_prefix", ""), rel)
+    )
     if repo_path.startswith("..") or not (root / repo_path).exists():
         return None
     kind = "tree" if (root / repo_path).is_dir() else "blob"
@@ -174,12 +182,16 @@ LUNR_KEY = "e=e+s+o.id}return e"
 def _patch_lunr(js):
     """Add a delimiter after the child id in lunr's TokenSet key; raise if the code moved."""
     if js.count(LUNR_KEY) != 1:
-        raise ValueError("lunr TokenSet.toString not found in the search worker; recheck the patch")
+        raise ValueError(
+            "lunr TokenSet.toString not found in the search worker; recheck the patch"
+        )
     return js.replace(LUNR_KEY, 'e=e+s+o.id+"|"}return e')
 
 
 def on_post_build(config):
-    workers = list(Path(config["site_dir"], "assets", "javascripts", "workers").glob("search.*.js"))
+    workers = list(
+        Path(config["site_dir"], "assets", "javascripts", "workers").glob("search.*.js")
+    )
     if not workers:
         raise ValueError("search worker not found")
     for path in workers:

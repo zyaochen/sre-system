@@ -59,7 +59,11 @@ def usl_capacity(workers, sigma, kappa):
     if n < 1.0 or sigma < 0.0 or kappa < 0.0:
         raise ValueError("workers >= 1 and sigma, kappa >= 0 required")
     cap = n / (1.0 + sigma * (n - 1.0) + kappa * n * (n - 1.0))
-    n_max = math.floor(math.sqrt((1.0 - sigma) / kappa)) if kappa > 0 and sigma < 1.0 else None
+    n_max = (
+        math.floor(math.sqrt((1.0 - sigma) / kappa))
+        if kappa > 0 and sigma < 1.0
+        else None
+    )
     return cap, n_max
 
 
@@ -82,7 +86,9 @@ def mm1_times(service_us, util_pct):
 def cfs_throttle(quota_ms, period_ms, active_threads):
     """Return (effective_cores, burn_window_ms, stall_ms) when `active_threads` run concurrently."""
     if quota_ms <= 0 or period_ms <= 0 or active_threads < 1:
-        raise ValueError("quota_ms > 0, period_ms > 0, and active_threads >= 1 required")
+        raise ValueError(
+            "quota_ms > 0, period_ms > 0, and active_threads >= 1 required"
+        )
     eff_cores = quota_ms / period_ms
     burn_ms = min(period_ms, quota_ms / active_threads)
     stall_ms = max(0.0, period_ms - burn_ms)
@@ -101,7 +107,11 @@ def pagetable_footprint(rss_gib, page_kib=4, tlb_entries=1536):
 
 def dirty_thresholds(avail_gib, bg_ratio_pct, dirty_ratio_pct, flush_mib_s):
     """Page Cache background wakeup (GiB), sync throttle wall (GiB), and full drain seconds."""
-    if avail_gib <= 0 or not (0 < bg_ratio_pct <= dirty_ratio_pct <= 100) or flush_mib_s <= 0:
+    if (
+        avail_gib <= 0
+        or not (0 < bg_ratio_pct <= dirty_ratio_pct <= 100)
+        or flush_mib_s <= 0
+    ):
         raise ValueError("invalid dirty ratio or bandwidth parameters")
     bg_gib = avail_gib * (bg_ratio_pct / 100.0)
     wall_gib = avail_gib * (dirty_ratio_pct / 100.0)
@@ -123,7 +133,9 @@ def block_io_stats(iops, block_kib, qd=1):
 def ssd_waf_lifetime(host_tb_day, waf, drive_tb, rated_dwpd):
     """NAND daily writes (TB/day), effective DWPD, and expected endurance lifetime (years)."""
     if host_tb_day <= 0 or waf < 1.0 or drive_tb <= 0 or rated_dwpd <= 0:
-        raise ValueError("host_tb_day > 0, waf >= 1, drive_tb > 0, rated_dwpd > 0 required")
+        raise ValueError(
+            "host_tb_day > 0, waf >= 1, drive_tb > 0, rated_dwpd > 0 required"
+        )
     nand_tb_day = host_tb_day * waf
     eff_dwpd = nand_tb_day / drive_tb
     years = (rated_dwpd / eff_dwpd) * 5.0
@@ -143,8 +155,14 @@ def pcie_bandwidth_gb_s(gen, lanes):
 def numa_effective_ns(local_ns, remote_ns, remote_pct):
     """Effective memory access latency (ns) and slowdown factor vs 100% local."""
     r = remote_pct / 100.0
-    if local_ns <= 0 or remote_ns < local_ns or not (0.0 <= r <= 100.0 and 0.0 <= r <= 1.0):
-        raise ValueError("0 < local_ns <= remote_ns and remote_pct in [0, 100] required")
+    if (
+        local_ns <= 0
+        or remote_ns < local_ns
+        or not (0.0 <= r <= 100.0 and 0.0 <= r <= 1.0)
+    ):
+        raise ValueError(
+            "0 < local_ns <= remote_ns and remote_pct in [0, 100] required"
+        )
     eff = (1.0 - r) * local_ns + r * remote_ns
     return eff, eff / local_ns
 
@@ -177,7 +195,12 @@ def overlay_cold_lookup_us(lower_layers, stat_us=2.5):
 
 def kubelet_eviction_margin(total_gib, used_gib, inactive_file_gib, hard_threshold_gib):
     """Compute Kubelet WorkingSet, memory.available, and margin above eviction threshold (GiB)."""
-    if total_gib <= 0 or used_gib < 0 or inactive_file_gib < 0 or inactive_file_gib > used_gib:
+    if (
+        total_gib <= 0
+        or used_gib < 0
+        or inactive_file_gib < 0
+        or inactive_file_gib > used_gib
+    ):
         raise ValueError("invalid node memory values")
     working_set = used_gib - inactive_file_gib
     available = total_gib - working_set
