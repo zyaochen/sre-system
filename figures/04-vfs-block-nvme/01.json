@@ -42,7 +42,7 @@
       "items": [
         {
           "label": "XFS 并行 AG",
-          "sub": "4–64 个分配组并发 B+ 树与日志"
+          "sub": "多个分配组并发 B+ 树与日志"
         },
         {
           "label": "ext4 / JBD2",

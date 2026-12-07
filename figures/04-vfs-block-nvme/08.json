@@ -20,7 +20,7 @@
       "label": "3.84 TB 盘 (1.0 DWPD, WAF=1.0, 纯顺序追加)",
       "value": 1.60,
       "tone": "main",
-      "note": "NAND 日写 12.00 TB/day，等效 3.12 DWPD"
+      "note": "NAND 日写 12.00 TB/day，等效 3.13 DWPD"
     },
     {
       "label": "3.84 TB 盘 (1.0 DWPD, WAF=1.25, 开启 fstrim)",

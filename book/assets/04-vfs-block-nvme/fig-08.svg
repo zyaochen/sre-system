@@ -16,7 +16,7 @@
 <rect x="389.2" y="212" width="770.8" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
 <rect x="389.2" y="212" width="82.1" height="28" rx="4" fill="#3370FF" data-role="bar"/>
 <text x="479.3" y="230.5" font-size="13" fill="#245BDB" font-weight="bold">1.6 年</text>
-<text x="530.9" y="230.5" font-size="13" fill="#646A73">· NAND 日写 12.00 TB/day，等效 3.12 DWPD</text>
+<text x="530.9" y="230.5" font-size="13" fill="#646A73">· NAND 日写 12.00 TB/day，等效 3.13 DWPD</text>
 <text x="375.2" y="272.9" font-size="14" fill="#1F2329" text-anchor="end">3.84 TB 盘 (1.0 DWPD, WAF=1.25, 开启 fstrim)</text>
 <rect x="389.2" y="254" width="770.8" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
 <rect x="389.2" y="254" width="65.7" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>

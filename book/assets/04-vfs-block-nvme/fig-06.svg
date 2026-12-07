@@ -15,47 +15,48 @@
 <line x1="41" y1="234" x2="1159" y2="234" stroke="#8EE085" stroke-width="1"/>
 <rect x="40" y="128" width="1120" height="354" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
 <text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">调度器 / 机制</text>
-<text x="193.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">核心排队结构与锁</text>
-<text x="430" y="155" font-size="14" fill="#1F2329" font-weight="bold">读尾延迟保护手段</text>
-<text x="688.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">CPU 开销</text>
-<text x="881.3" y="155" font-size="14" fill="#1F2329" font-weight="bold">生产推荐介质与场景</text>
+<text x="188.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">核心排队结构与锁</text>
+<text x="418.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">读尾延迟保护手段</text>
+<text x="683" y="155" font-size="14" fill="#1F2329" font-weight="bold">CPU 开销</text>
+<text x="890.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">生产推荐介质与场景</text>
 <text x="58" y="207.9" font-size="14" fill="#2EA121" font-weight="bold">none</text>
-<text x="193.1" y="207.9" font-size="14" fill="#2EA121" font-weight="bold">每核 ctx 直通硬件 hctx</text>
-<text x="430" y="207.9" font-size="14" fill="#2EA121" font-weight="bold">依赖 NVMe 硬件多队列并行</text>
-<text x="688.4" y="207.9" font-size="14" fill="#2EA121" font-weight="bold">极低</text>
-<text x="881.3" y="196.9" font-size="14" fill="#2EA121" font-weight="bold">独占本地 NVMe 数据库与高</text>
-<text x="881.3" y="218.9" font-size="14" fill="#2EA121" font-weight="bold">IOPS 节点</text>
+<text x="188.9" y="207.9" font-size="14" fill="#2EA121" font-weight="bold">每核 ctx 直通硬件 hctx</text>
+<text x="418.5" y="207.9" font-size="14" fill="#2EA121" font-weight="bold">依赖 NVMe 硬件多队列并行</text>
+<text x="683" y="207.9" font-size="14" fill="#2EA121" font-weight="bold">极低</text>
+<text x="890.4" y="196.9" font-size="14" fill="#2EA121" font-weight="bold">独占本地 NVMe 数据库与高</text>
+<text x="890.4" y="218.9" font-size="14" fill="#2EA121" font-weight="bold">IOPS 节点</text>
 <text x="58" y="269.9" font-size="14" fill="#1F2329">kyber</text>
-<text x="193.1" y="269.9" font-size="14" fill="#1F2329">按读写域维护双令牌桶</text>
-<text x="430" y="258.9" font-size="14" fill="#1F2329">读 p99 超标时自动收紧异步</text>
-<text x="430" y="280.9" font-size="14" fill="#1F2329">写令牌</text>
-<text x="688.4" y="269.9" font-size="14" fill="#1F2329">低</text>
-<text x="881.3" y="258.9" font-size="14" fill="#1F2329">读写混合且强保读延迟的高速</text>
-<text x="881.3" y="280.9" font-size="14" fill="#1F2329">NVMe</text>
+<text x="188.9" y="269.9" font-size="14" fill="#1F2329">按读写域维护双令牌桶</text>
+<text x="418.5" y="258.9" font-size="14" fill="#1F2329">任一域 p90 超目标即收紧达</text>
+<text x="418.5" y="280.9" font-size="14" fill="#1F2329">标域令牌</text>
+<text x="683" y="269.9" font-size="14" fill="#1F2329">低</text>
+<text x="890.4" y="258.9" font-size="14" fill="#1F2329">读写混合且强保读延迟的高速</text>
+<text x="890.4" y="280.9" font-size="14" fill="#1F2329">NVMe</text>
 <text x="58" y="320.9" font-size="14" fill="#1F2329">mq-deadli</text>
 <text x="58" y="342.9" font-size="14" fill="#1F2329">ne</text>
-<text x="193.1" y="320.9" font-size="14" fill="#1F2329">读写红黑树排序 + 全局自</text>
-<text x="193.1" y="342.9" font-size="14" fill="#1F2329">旋锁</text>
-<text x="430" y="320.9" font-size="14" fill="#1F2329">防写饿死超时（默认 5000</text>
-<text x="430" y="342.9" font-size="14" fill="#1F2329">ms）</text>
-<text x="688.4" y="331.9" font-size="14" fill="#1F2329">中等</text>
-<text x="881.3" y="320.9" font-size="14" fill="#1F2329">SATA SSD、机械盘 HDD 或低队</text>
-<text x="881.3" y="342.9" font-size="14" fill="#1F2329">列云盘</text>
+<text x="188.9" y="320.9" font-size="14" fill="#1F2329">读写红黑树排序 + 全局</text>
+<text x="188.9" y="342.9" font-size="14" fill="#1F2329">自旋锁</text>
+<text x="418.5" y="320.9" font-size="14" fill="#1F2329">防写饿死超时（默认 5000</text>
+<text x="418.5" y="342.9" font-size="14" fill="#1F2329">ms）</text>
+<text x="683" y="331.9" font-size="14" fill="#1F2329">中等</text>
+<text x="890.4" y="320.9" font-size="14" fill="#1F2329">SATA SSD、机械盘 HDD 或低</text>
+<text x="890.4" y="342.9" font-size="14" fill="#1F2329">队列云盘</text>
 <text x="58" y="393.9" font-size="14" fill="#1F2329">bfq</text>
-<text x="193.1" y="393.9" font-size="14" fill="#1F2329">按进程/组维护预算公平树</text>
-<text x="430" y="382.9" font-size="14" fill="#1F2329">保障小块交互读权重但锁</text>
-<text x="430" y="404.9" font-size="14" fill="#1F2329">极重</text>
-<text x="688.4" y="382.9" font-size="14" fill="#1F2329">高（＞ 50k IOPS 慎</text>
-<text x="688.4" y="404.9" font-size="14" fill="#1F2329">用）</text>
-<text x="881.3" y="393.9" font-size="14" fill="#1F2329">低速机械盘或桌面端吞吐受限场景</text>
+<text x="188.9" y="382.9" font-size="14" fill="#1F2329">按进程/组维护预算公</text>
+<text x="188.9" y="404.9" font-size="14" fill="#1F2329">平树</text>
+<text x="418.5" y="393.9" font-size="14" fill="#1F2329">保障小块交互读权重但锁极重</text>
+<text x="683" y="382.9" font-size="14" fill="#1F2329">高（单锁每请求约</text>
+<text x="683" y="404.9" font-size="14" fill="#1F2329">1.9 μs）</text>
+<text x="890.4" y="382.9" font-size="14" fill="#1F2329">低速机械盘或桌面端吞吐受限</text>
+<text x="890.4" y="404.9" font-size="14" fill="#1F2329">场景</text>
 <text x="58" y="444.9" font-size="14" fill="#245BDB" font-weight="bold">none +</text>
 <text x="58" y="466.9" font-size="14" fill="#245BDB" font-weight="bold">iocost</text>
-<text x="193.1" y="444.9" font-size="14" fill="#1F2329">cgroups v2 线性硬件代</text>
-<text x="193.1" y="466.9" font-size="14" fill="#1F2329">价模型</text>
-<text x="430" y="444.9" font-size="14" fill="#1F2329">延迟越界自动下调全盘发包</text>
-<text x="430" y="466.9" font-size="14" fill="#1F2329">vrate</text>
-<text x="688.4" y="455.9" font-size="14" fill="#1F2329">低</text>
-<text x="881.3" y="444.9" font-size="14" fill="#1F2329">Kubernetes 在离线混部共享</text>
-<text x="881.3" y="466.9" font-size="14" fill="#1F2329">NVMe</text>
+<text x="188.9" y="444.9" font-size="14" fill="#1F2329">cgroups v2 线性硬件代</text>
+<text x="188.9" y="466.9" font-size="14" fill="#1F2329">价模型</text>
+<text x="418.5" y="444.9" font-size="14" fill="#1F2329">延迟越界自动下调全盘发包</text>
+<text x="418.5" y="466.9" font-size="14" fill="#1F2329">vrate</text>
+<text x="683" y="455.9" font-size="14" fill="#1F2329">低</text>
+<text x="890.4" y="444.9" font-size="14" fill="#1F2329">Kubernetes 在离线混部共享</text>
+<text x="890.4" y="466.9" font-size="14" fill="#1F2329">NVMe</text>
 <text x="40" y="522" font-size="12" fill="#646A73" data-role="source">来源：Linux 6.6 Block Layer Multi-Queue (blk-mq) &amp; iocost Documentation</text>
 </svg>

@@ -49,5 +49,5 @@
 <polygon points="202,398 208,408 214,398" fill="#8F959E"/>
 <polyline points="382,491 416,491" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="416,485 426,491 416,497" fill="#8F959E"/>
-<text x="40" y="610" font-size="12" fill="#646A73" data-role="source">来源：Hao et al., The Tail at Store (FAST 2016) 与企业级 NVMe SSD 实测特征</text>
+<text x="40" y="610" font-size="12" fill="#646A73" data-role="source">来源：Hao et al., The Tail at Store (FAST 2016)；2–5 ms 与 20–80 ms 为本文示意量级</text>
 </svg>

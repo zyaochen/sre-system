@@ -1,6 +1,6 @@
 # SYS-04｜内核｜文件系统与存储 I/O：VFS、脏页回写、io_uring、blk-mq 与 NVMe 尾延迟
 
-> **一句话**：标称随机读延迟 `80 μs`、带宽 `7 GB/s` 的企业级 NVMe SSD，在线上仍会把线程拖进数十毫秒乃至 `34.95 s` 的不可中断睡眠（`D` 状态）——根因分布在五道关卡：ext4 静态 `inode` 耗尽或幽灵已删句柄锁死块空间、大内存节点沿用默认 `dirty_ratio=20%` 攒出数十 GiB 脏页回写墙、缓冲文件异步 I/O 退化为同步阻塞、块层选错重锁调度器或被 `iostat %util=100%` 假象误导，以及闪存转换层（FTL）后台垃圾回收（GC）与写放大（WAF）引发的通道阻塞和提前磨穿。
+> **一句话**：标称随机读延迟 `80 μs`、带宽 `7 GB/s` 的企业级 NVMe SSD，在线上仍会把线程拖进数十毫秒乃至数十秒的不可中断睡眠（`D` 状态；第 2 章按默认水线推算，`256 GiB` 节点排空脏页墙需 `34.95 s`）——根因分布在五道关卡：ext4 静态 `inode` 耗尽或幽灵已删句柄锁死块空间、大内存节点沿用默认 `dirty_ratio=20%` 攒出数十 GiB 脏页回写墙、缓冲文件异步 I/O 退化为同步阻塞、块层选错重锁调度器或被 `iostat %util=100%` 假象误导，以及闪存转换层（FTL）后台垃圾回收（GC）与写放大（WAF）引发的通道阻塞和提前磨穿。
 >
 > 🎯 **这篇文档解决什么问题**：线上存储排障最典型的三类盲区是——见 `No space left on device` 只敲 `df -h` 剩 `60%` 空间便无从下手；见数据库周期性卡顿几十秒只查慢 SQL，漏掉 `256 GiB` 节点上 `51.20 GiB` 的 Page Cache 同步回写墙；见 NVMe `%util` 达 `99%` 就盲目扩容，或均值 `128.0 μs` 而读 `p999` 冲上 `20–80 ms` 却找不到内核锁争用。本篇基于 Linux `6.6` 存储栈，逐层拆解 VFS 四大对象、ext4/XFS 日志与 `fsync` 屏障、脏页节流与 `O_DIRECT`、`io_uring` 共享双环、`blk-mq` 多队列调度及 NVMe FTL/GC/WAF 的内核机制、复算公式与生产护栏。
 >
@@ -8,11 +8,11 @@
 
 ## 导读 · 先给结论
 
-- **空间剩 `60%` 仍报 `ENOSPC`，九成源于静态 `inode` 耗尽或「已 `unlink` 未 `close`」的幽灵句柄**。ext4 格式化默认每 `16 KiB` 静态分配 `1` 个 `inode` [[2]](https://docs.kernel.org/filesystems/ext4/index.html)，大量小文件会将 `df -i` 的 `IUse%` 达到 `100%`；而直接 `rm` 活跃大日志会使 `i_nlink == 0` 但 `i_count > 0`，数据块直至句柄关闭前无法释放（`lsof +L1` 秒级定位）[[1]](https://docs.kernel.org/filesystems/vfs.html)。高并发 NVMe 场景下，XFS 靠 `4–64` 个独立分配组（AG）与动态 `inode` B+ 树，扩展性显著优于单 JBD2 日志线程的 ext4 [[3]](https://docs.kernel.org/filesystems/xfs/xfs-delayed-logging-design.html)。
-- **`256 GiB` 节点保留默认百分比脏页水线，会制造数十秒级同步 I/O 冻结**。默认 `vm.dirty_background_ratio=10`、`vm.dirty_ratio=20` [[5]](https://docs.kernel.org/admin-guide/sysctl/vm.html) 在 `256 GiB` 可回收内存上要攒够 `25.60 GiB` 才唤醒后台刷盘，攒到 `51.20 GiB` 时所有 `write()` 被 `balance_dirty_pages()` 同步阻塞 [[6]](https://lwn.net/Articles/456904/)，按 `1500 MiB/s` 排空需 `34.95 s`。大内存机器须改设字节硬上限（`256 MiB` / `1.00 GiB`），自管缓冲池的数据库应开 `O_DIRECT`。
-- **`libaio` 对缓冲文件静默退化为同步阻塞，`io_uring` 靠共享双环实现真异步，但多租户须严管 seccomp**。经典 `io_submit()` 仅支持 `O_DIRECT` 异步且存在元数据阻塞点 [[8]](https://www.scylladb.com/2016/02/09/qualifying-filesystems/)；`io_uring` 借 `mmap` 共享 SQ/CQ 双环消除系统调用拷贝 [[9]](https://kernel.dk/io_uring.pdf)，但曾因内核漏洞密集被 Google 与 Docker 默认限制 [[10]](https://security.googleblog.com/2023/06/learnings-from-kctf-vrps-42-linux.html)。
+- **空间剩 `60%` 仍报 `ENOSPC`，九成源于静态 `inode` 耗尽或「已 `unlink` 未 `close`」的幽灵句柄**。ext4 格式化默认每 `16 KiB` 静态分配 `1` 个 `inode` [[23]](https://man7.org/linux/man-pages/man5/mke2fs.conf.5.html)，大量小文件会将 `df -i` 的 `IUse%` 达到 `100%`；而直接 `rm` 活跃大日志会使 `i_nlink == 0` 但 `i_count > 0`，数据块直至句柄关闭前无法释放（`lsof +L1` 秒级定位）[[1]](https://docs.kernel.org/filesystems/vfs.html)。高并发 NVMe 场景下，XFS 靠多个独立分配组（AG，个数由 `mkfs.xfs` 按容量自动确定 [[25]](https://man7.org/linux/man-pages/man8/mkfs.xfs.8.html)）与动态 `inode` B+ 树，扩展性显著优于单 JBD2 日志线程的 ext4 [[3]](https://docs.kernel.org/filesystems/xfs/xfs-delayed-logging-design.html)。
+- **`256 GiB` 节点保留默认百分比脏页水线，会制造数十秒级同步 I/O 冻结**。默认 `vm.dirty_background_ratio=10`、`vm.dirty_ratio=20` [[5]](https://docs.kernel.org/admin-guide/sysctl/vm.html) [[22]](https://github.com/torvalds/linux/blob/v6.6/mm/page-writeback.c) 在 `256 GiB` 可回收内存上要攒够 `25.60 GiB` 才唤醒后台刷盘，攒到 `51.20 GiB` 时所有 `write()` 被 `balance_dirty_pages()` 同步阻塞 [[6]](https://lwn.net/Articles/456904/)，按 `1500 MiB/s` 排空需 `34.95 s`。大内存机器须改设字节硬上限（`256 MiB` / `1.00 GiB`），自管缓冲池的数据库应开 `O_DIRECT`。
+- **`libaio` 对缓冲文件静默退化为同步阻塞，`io_uring` 靠共享双环实现真异步，但多租户须严管 seccomp**。经典 `io_submit()` 仅支持 `O_DIRECT` 异步且存在元数据阻塞点 [[8]](https://www.scylladb.com/2016/02/09/qualifying-filesystems/)；`io_uring` 借 `mmap` 共享 SQ/CQ 双环消除系统调用拷贝 [[9]](https://kernel.dk/io_uring.pdf)，但曾因内核漏洞密集被 Google 在生产服务器上禁用 [[10]](https://security.googleblog.com/2023/06/learnings-from-kctf-vrps-42-linux.html)，Docker 默认 `seccomp` 配置也已不再放行 [[26]](https://github.com/moby/moby/blob/v25.0.0/profiles/seccomp/default.json)。
 - **NVMe 首选 `none` 或 `kyber` 调度器，切忌用 `iostat %util` 判断闪存饱和度**。`blk-mq` 将每核 `ctx` 无锁映射至硬件 `hctx`，对接 NVMe 最高 `64K` 队列 × `64K` 深度 [[11]](https://dl.acm.org/doi/10.1145/2485732.2485740) [[16]](https://nvmexpress.org/specifications/)。单路串行读即可令 `%util` 达 `100%` 而硬件实际吞吐不足 `2%` [[15]](https://www.brendangregg.com/systems-performance-2nd-edition-book.html)，必须联看 `aqu-sz`、`await` 与 `biolatency` 直方图。
-- **NAND 异地更新与后台 GC 会把读 `p999` 拖至 `20–80 ms`，`WAF=2.5` 会让 `3.84 TB` 盘在 `0.64 年` 磨穿**。闪存按页写却按数 MiB 块花 `2–5 ms` 擦除 [[17]](https://www.usenix.org/conference/fast16/technical-sessions/presentation/hao)；日写 `12 TB/day` 叠加 `WAF=2.5` 时 NAND 实写 `30.00 TB/day`（`7.81 DWPD`），`1.0 DWPD` 盘不到 `8` 个月即耗尽寿命 [[18]](https://dl.acm.org/doi/10.1145/1534530.1534544)。
+- **NAND 异地更新与后台 GC 会把读 `p999` 拖至 `20–80 ms`，`WAF=2.5` 会让 `3.84 TB` 盘在 `0.64 年` 磨穿**。闪存按页写却按数 MiB 块花 `2–5 ms` 擦除，后台 GC 可把延迟放大约 `100` 倍 [[17]](https://www.usenix.org/conference/fast16/technical-sessions/presentation/hao)；日写 `12 TB/day` 叠加 `WAF=2.5` 时 NAND 实写 `30.00 TB/day`（`7.81 DWPD`），`1.0 DWPD` 盘不到 `8` 个月即耗尽寿命 [[18]](https://dl.acm.org/doi/10.1145/1534530.1534544)。
 
 本文把全书四个核心维度落到单机持久化链路：执行与调度追踪线程在 `fsync`、`balance_dirty_pages` 与块层等待中切入 `D` 状态的时机（见 [SYS-02](./02-process-scheduler.md)）；地址与容量核算 `dentry`/`inode` Slab、Page Cache 脏页水位与 SSD 预留空间（见 [SYS-03](./03-virtual-memory-oom.md)）；持久化与吞吐打通日志屏障、利特尔法则与 WAF 寿命公式；隔离与护栏落地 `io_uring` seccomp、`cgroups v2` `iocost` 限流与 12 步排障清单。
 
@@ -43,7 +43,7 @@ VFS 通过函数指针表实现多态，依靠四个核心结构体协同工作 
 
 线上报 `ENOSPC` 但 `df -h` 显示 `Use%` 仅 `40%`（或 `df` 满盘而 `du` 极小），根源集中在两类 `inode` 机制：
 
-- **死穴一：ext4 静态 `inode` 表耗尽（`df -i` 达 `100%`）**。`mkfs.ext4` 默认按 `inode_ratio = 16384`（每 `16 KiB` 容量分配 `1` 个 `inode`）静态划定块组 `inode` 表，格式化后无法在线扩容 `inode` 总数 [[2]](https://docs.kernel.org/filesystems/ext4/index.html)。`500 GiB` 分区约有 `32,768,000` 个 `inode`；若堆积三千多万个 `2 KiB` 小文件，数据块仅占 `14%`，`inode` 位图却已耗尽，`ext4_new_inode()` 直接返回 `-ENOSPC`。
+- **死穴一：ext4 静态 `inode` 表耗尽（`df -i` 达 `100%`）**。`mkfs.ext4` 默认按 `inode_ratio = 16384`（每 `16 KiB` 容量分配 `1` 个 `inode`）静态划定块组 `inode` 表，格式化后无法再改这个比例，扩容分区也只会按同一比例增加 `inode` [[23]](https://man7.org/linux/man-pages/man5/mke2fs.conf.5.html) [[24]](https://man7.org/linux/man-pages/man8/mke2fs.8.html)。`500 GiB` 分区约有 `32,768,000` 个 `inode`；若堆积三千多万个 `2 KiB` 小文件，每个文件仍独占一个 `4 KiB` 块，数据块约占 `25%`，`inode` 位图却已耗尽，`ext4_new_inode()` 直接返回 `-ENOSPC`。
 - **死穴二：幽灵未释放大文件（`i_nlink == 0` 但 `i_count > 0`）**。当 `df -h` 报 `Use% = 100%` 而根目录 `du -sh /*` 仅占 `30%` 时，往往是运维直接 `rm` 了正在被进程写入的 `80 GiB` 日志。`unlink()` 仅移除目录项并将 `i_nlink` 减为 `0`；VFS 释放数据块要求 `i_nlink == 0` 且 `i_count == 0` 同时成立 [[1]](https://docs.kernel.org/filesystems/vfs.html)。只要进程未 `close(fd)`，`du` 遍历目录树已不可见，但 `super_block` 块空间丝毫未释放且仍在随 `write(fd)` 增长。
 
 现场定位与免重启回收空间只需三条命令：
@@ -73,9 +73,9 @@ $ : > /proc/28419/fd/4
 
 ![高并发 NVMe 场景下，XFS 并行分配组扩展性优于 ext4](assets/04-vfs-block-nvme/fig-02.svg)
 
-1. **并行分配组（AG）vs 单 JBD2 日志线程**：XFS 将块设备切分为 `4–64` 个自治的 Allocation Group（`xfs_info` 可查 `agcount`），每个 AG 拥有独立的空闲空间双 B+ 树与 `inode` B+ 树，多核并发建文件与块分配可跨 AG 并行推进；而 `ext4` 默认由单个全局 `jbd2` 线程串行提交整盘日志事务，高并发元数据修改易在全局日志锁上排队。
+1. **并行分配组（AG）vs 单 JBD2 日志线程**：XFS 将块设备切分为多个自治的 Allocation Group（`mkfs.xfs` 按容量自动确定：单盘 `4 TiB` 以下默认 `4` 个，更大的盘按单个 AG 不超过 `1 TiB` 切分，较新的 xfsprogs 在 SSD 上还会按 CPU 数增加；`xfs_info` 可查 `agcount`）[[25]](https://man7.org/linux/man-pages/man8/mkfs.xfs.8.html)，每个 AG 拥有独立的空闲空间双 B+ 树与 `inode` B+ 树，多核并发建文件与块分配可跨 AG 并行推进；而 `ext4` 默认由单个全局 `jbd2` 线程串行提交整盘日志事务，高并发元数据修改易在全局日志锁上排队。
 2. **延迟日志（Delayed Logging / CIL）**：XFS 将高频修改的元数据逻辑差异缓存在内存提交项列表（CIL）中合并去重，仅在检查点或 `fsync` 时批量顺序写盘，日志写带宽开销远低于传统物理块日志 [[3]](https://docs.kernel.org/filesystems/xfs/xfs-delayed-logging-design.html)。
-3. **动态 `inode` 与碎片化边界**：XFS 按 `64` 个 `inode` 一簇（连续 `32 KiB`）动态分配 B+ 树并默认开启 `inode64` 全盘寻址，免除了静态预留烦恼。但若磁盘长期逼近 `99%` 满载导致重度碎片化、凑不出连续 `32 KiB` 空闲区分配新簇，XFS 仍会报 `ENOSPC`；且牢记 XFS 仅支持 `xfs_growfs` 在线扩容，绝不支持缩容。
+3. **动态 `inode` 与碎片化边界**：XFS 按 `64` 个 `inode` 一簇（连续 `32 KiB`）动态分配 B+ 树并默认开启 `inode64` 全盘寻址，免除了静态预留烦恼。但若磁盘长期逼近 `99%` 满载导致重度碎片化、凑不出连续 `32 KiB` 空闲区分配新簇，XFS 仍会报 `ENOSPC`；且牢记 XFS 主要靠 `xfs_growfs` 在线扩容，缩容只实现了收缩最后一个 AG 的有限能力，不能当作常规手段。
 
 ### 1.4 `fsync`、`fdatasync` 与设备写缓存屏障（`REQ_PREFLUSH | REQ_FUA`）
 
@@ -88,9 +88,9 @@ $ : > /proc/28419/fd/4
 2. **第 2 步（刷日志并下发硬件屏障）**：日志线程将更新后的 `i_size` 与 Extent 事务打包，携带 `REQ_PREFLUSH | REQ_FUA` 标志下发 [[4]](https://docs.kernel.org/block/writeback_cache_control.html)——`REQ_PREFLUSH` 触发 NVMe `Flush` 排空此前易失 DRAM 缓存中的全部数据页，`REQ_FUA` 强制本次日志块直写非易失介质后才发 MSI-X 中断唤醒 `D` 状态业务线程（返回 `0`）。
 
 由此导出三条生产铁律：
-- **预分配定长文件 + `fdatasync()` 砍半落盘往返**：先 `fallocate()` 预分配固定大小 WAL 循环文件再覆写并调 `fdatasync(fd)`，因 `i_size` 与块映射未变，可省去文件系统元数据日志刷盘，单次提交仅需一次带 `REQ_FUA` 的数据落盘。
+- **预分配定长文件 + `fdatasync()` 砍半落盘往返**：先预分配固定大小的 WAL 循环文件并整段写零一遍（只调 `fallocate()` 得到的是未写入 extent，首次覆写时仍要改块映射并提交日志），之后覆写再调 `fdatasync(fd)`，因 `i_size` 与块映射未变，可省去文件系统元数据日志刷盘，单次提交只剩数据写入加一次缓存冲刷。
 - **甄别掉电保护电容（PLP）**：无 PLP 电容的消费级 SSD 在 `Flush` 下必须等待真实 NAND 编程，延迟劣化 `10–50` 倍；具备钽电容/超级电容的企业级 NVMe 盘将板载 DRAM 纳入掉电安全域，微秒级即可确认屏障。
-- **严禁裸挂 `nobarrier`**：在无后备电容介质上设 `-o nobarrier` 会屏蔽 `REQ_PREFLUSH | REQ_FUA`，宿主机掉电将直接导致日志事务丢失与文件系统损坏 [[4]](https://docs.kernel.org/block/writeback_cache_control.html)。
+- **严禁裸挂 `nobarrier`**：ext4 在无后备电容介质上设 `-o nobarrier`（即 `barrier=0`）会关掉日志提交的写屏障，易失写缓存下日志顺序失去保证，宿主机掉电可能导致日志事务丢失与文件系统损坏 [[29]](https://docs.kernel.org/admin-guide/ext4.html)；XFS 自 Linux `4.19` 起已移除该挂载选项 [[30]](https://docs.kernel.org/admin-guide/xfs.html)。
 
 ## 第 2 章 · Page Cache 脏页回写风暴与 Direct I/O（`O_DIRECT`）边界
 
@@ -121,7 +121,7 @@ $$T_{\text{drain}} = \frac{W_{\text{wall}} \times 1024\text{ MiB/GiB}}{B_{\text{
 还原突发大流量写入的时间轴（对应下图红线）：
 - **`0 s`–`10 s`（蓄水期）**：第 `5 s` 积压 `15.0 GiB` 脏页，直至第 `10 s` 达 `25.60 GiB` 才刚唤醒后台刷盘，前 10 秒磁盘完全闲置。
 - **`10 s`–`20 s`（冲顶期）**：写入快于刷盘，第 `15 s` 升至 `38.40 GiB`，第 `20 s` 撞上 `51.20 GiB` 同步阻塞墙。
-- **`20 s`–`55 s`（冻结排空期）**：同盘所有在线写日志与 Checkpoint 均被堵在回写长队后；按 `1500 MiB/s` 全速排空，第 `30 s` 剩 `36.55 GiB`、第 `45 s` 剩 `14.58 GiB`，足足耗费 `34.95 s`（至 `55 s`）才归零 [[19]](https://lwn.net/Articles/682582/)。
+- **`20 s`–`55 s`（冻结排空期）**：同盘所有在线写日志与 Checkpoint 均被堵在回写长队后；按 `1500 MiB/s` 全速排空，第 `30 s` 剩 `36.55 GiB`、第 `45 s` 剩 `14.58 GiB`，按恒定 `1500 MiB/s` 推算需 `34.95 s`（至 `55 s`）才归零；这是写入完全停住时的排空上限，实际内核按回写带宽给写线程限速，单次暂停不超过 `200 ms` [[6]](https://lwn.net/Articles/456904/) [[22]](https://github.com/torvalds/linux/blob/v6.6/mm/page-writeback.c)。
 
 ![256 GiB 节点沿用默认脏页比例会触发 34.95 s 冻结](assets/04-vfs-block-nvme/fig-04.svg)
 
@@ -147,7 +147,7 @@ $ sysctl -w vm.dirty_bytes=1073741824
 | 预读与写合并 | 内核自动 `readahead` 并合并零碎写 | 应用自管块大小、写合并与缓存淘汰策略 |
 | 脏页与回收干扰 | 受全局 `dirty_ratio` 与文件页回收牵连 | 不产生内核脏页，免疫 `balance_dirty_pages()` |
 | 对齐硬约束 | 任意字节偏移与长度 | 内存首地址、文件偏移、读写长度均须按逻辑扇区（`512 B`/`4 KiB`）对齐（`statx` 可查 `STATX_DIOALIGN`），否则报 `-EINVAL` |
-| 适用场景 | Kafka（`sendfile` 零拷贝）、常规日志、构建编译 | 自带 Buffer Pool 的存储引擎（InnoDB、ClickHouse、ScyllaDB） |
+| 适用场景 | Kafka（`sendfile` 零拷贝）、常规日志、构建编译 | 自带 Buffer Pool 的存储引擎（InnoDB、ScyllaDB） |
 
 选型准则：自带百 GiB 缓冲池的数据库必开 `O_DIRECT` 消除双层缓存与刷脏抖动；无自建缓冲池的服务切忌盲开 `O_DIRECT` 发送细碎 I/O。注意：`O_DIRECT` 仅旁路内核缓存，未配 `O_DSYNC`/`REQ_FUA` 或 `fdatasync()` 时仍不保证断电持久化 [[4]](https://docs.kernel.org/block/writeback_cache_control.html)。
 
@@ -161,7 +161,7 @@ $ sysctl -w vm.dirty_bytes=1073741824
 2. **Linux 原生 `libaio`（`io_submit` / `io_getevents`）** [[8]](https://www.scylladb.com/2016/02/09/qualifying-filesystems/) [[9]](https://kernel.dk/io_uring.pdf)：
    - **缓冲文件 100% 退化为同步阻塞**：仅支持 `O_DIRECT`；对 Page Cache 文件调 `io_submit` 会直接在系统调用内同步等读盘完成。
    - **元数据与队列满仍阻塞调用线程**：即便开了 `O_DIRECT`，遇到 XFS/ext4 新块分配、Extent 读取或块层 `nr_requests` 耗尽，`io_submit` 仍会原地休眠卡死 Reactor 事件循环。
-   - **系统调用与拷贝税重**：每单需拷贝 `64 B` `iocb` 与 `32 B` `io_event` 并走两次系统调用，百万 IOPS 下烧掉单核 `30%–50%` CPU。
+   - **系统调用与拷贝税重**：每次提交需拷贝 `64 + 8 B`、每次完成拷贝 `32 B`，每个 I/O 至少走提交与等待两次系统调用 [[9]](https://kernel.dk/io_uring.pdf)。
 
 ### 3.2 `io_uring` 共享双环：零拷贝、`io-wq` 与 `SQPOLL`
 
@@ -175,15 +175,15 @@ Jens Axboe 于 `2019` 年（Linux `5.1`）引入 `io_uring` [[9]](https://kernel
 
 ### 3.3 多租户安全现实：`io_uring` 漏洞面与 seccomp 护栏
 
-`io_uring` 跨子系统的复杂异步引用管理曾带来密集的 Use-After-Free 提权风险。Google 安全团队 `2023` 年披露 [[10]](https://security.googleblog.com/2023/06/learnings-from-kctf-vrps-42-linux.html)：其 kCTF 计划捕获的 `42` 个 Linux 内核提权漏洞中有 `60%` 源于 `io_uring`，遂在生产多租户环境默认禁用并合入 `kernel.io_uring_disabled` 开关（Linux `6.6`：`0` 开放、`1` 限管理员、`2` 全局禁用）；Docker 与 containerd 亦将其纳入默认 `seccomp` 管控（见 [SYS-13](./13-sandbox-microvm.md)）。生产准则：不可信多租户集群设 `kernel.io_uring_disabled=2`；专有存储池须升级至最新 `6.6 LTS+` 补丁并按白名单下发 `seccompProfile`。
+`io_uring` 跨子系统的复杂异步引用管理曾带来密集的 Use-After-Free 提权风险。Google 安全团队 `2023` 年披露 [[10]](https://security.googleblog.com/2023/06/learnings-from-kctf-vrps-42-linux.html)：kCTF VRP 收到的 `42` 份 Linux 内核漏洞利用提交里，过去一年有 `60%` 利用了 `io_uring`，Google 随即在 ChromeOS 和生产服务器上禁用它，Android 用 seccomp-bpf 让应用无法调用；内核 `6.6` 另行合入 `kernel.io_uring_disabled` 开关（`0` 开放、`1` 仅特权进程或 `io_uring_group` 组成员可新建、`2` 全局禁用）[[21]](https://docs.kernel.org/admin-guide/sysctl/kernel.html)；Docker `25.0`、containerd `2.0` 起的默认 `seccomp` 配置也不再放行 `io_uring` 系列系统调用 [[26]](https://github.com/moby/moby/blob/v25.0.0/profiles/seccomp/default.json) [[27]](https://github.com/containerd/containerd/blob/v2.0.0/contrib/seccomp/seccomp_default.go)（见 [SYS-13](./13-sandbox-microvm.md)）。生产准则：不可信多租户集群设 `kernel.io_uring_disabled=2`；专有存储池须升级至最新 `6.6 LTS+` 补丁并按白名单下发 `seccompProfile`。
 
 ## 第 4 章 · 块层多队列（`blk-mq`）、`iostat` 陷阱与 NVMe 物理尾延迟
 
-请求跨过文件系统 LBA 映射后，封装为 `struct bio` 进入通用块层（`10–100 μs`），最终经 PCIe 抵达 NVMe 与闪存介质（`100 μs–80 ms`）[[12]](https://docs.kernel.org/block/blk-mq.html) [[17]](https://www.usenix.org/conference/fast16/technical-sessions/presentation/hao)。
+请求跨过文件系统 LBA 映射后，封装为 `struct bio` 进入通用块层（`10–100 μs`），最终经 PCIe 抵达 NVMe 与闪存介质（`100 μs–80 ms`，两段时延均为本文示意量级）[[12]](https://docs.kernel.org/block/blk-mq.html)。
 
 ### 4.1 `blk-mq` 双层多队列与 NVMe `64K` 硬件环
 
-早期单队列块层共享全局 `queue_lock` 自旋锁，Bjørling 与 Axboe 在 `2013` 年 SYSTOR 论文中测得 [[11]](https://dl.acm.org/doi/10.1145/2485732.2485740) 多核在高速 SSD 上逾 `60%` CPU 耗费在锁争用与缓存行弹跳（见 [SYS-01](./01-cpu-cache-hw.md)）。现代内核 `blk-mq` 双层队列与 NVM Express Base Specification `2.0` 硬件环直接对齐 [[12]](https://docs.kernel.org/block/blk-mq.html) [[16]](https://nvmexpress.org/specifications/)：
+早期单队列块层共享全局 `queue_lock` 自旋锁，Bjørling 与 Axboe 在 `2013` 年 SYSTOR 论文中测得 [[11]](https://dl.acm.org/doi/10.1145/2485732.2485740)：在 4 路、8 路服务器上，请求队列锁争用与缓存行弹跳把单队列块层吞吐压到约 `12.5` 万 IOPS，无论用多少核提交都过不了 `100` 万 IOPS（见 [SYS-01](./01-cpu-cache-hw.md)）。现代内核 `blk-mq` 双层队列与 NVM Express Base Specification `2.0` 硬件环直接对齐 [[12]](https://docs.kernel.org/block/blk-mq.html) [[16]](https://nvmexpress.org/specifications/)：
 
 1. **每核软件队列（`ctx`）**：每颗 CPU 独占本地 `ctx` 完成 `bio` 合并攒单，零跨核锁争用。
 2. **硬件派发队列（`hctx`）**：NVMe 支持最高 `64K`（`65,535`）对提交/完成队列，每队列深度最高 `64K` [[16]](https://nvmexpress.org/specifications/)。驱动通常按 CPU 核数 `1:1` 映射 `hctx` 与 MSI-X 中断：`CPU k` 更新 SQ 尾指针敲 PCIe Doorbell，NVMe 控制器 DMA 取走命令并落盘后回写 `CQ[k]` 触发本核中断，全链路同核闭环。
@@ -195,8 +195,8 @@ Jens Axboe 于 `2019` 年（Linux `5.1`）引入 `io_uring` [[9]](https://kernel
 ![NVMe 首选 none 或 kyber，切忌沿用重锁调度器](assets/04-vfs-block-nvme/fig-06.svg)
 
 - **`none`**：`ctx` 直通 `hctx` 零重排锁，独占本地 NVMe 数据库首选。
-- **`kyber`**：维护读写令牌桶，读 `p99` 超目标（默认读 `2 ms`）时自动收紧异步写令牌，适合读写混合 NVMe [[13]](https://docs.kernel.org/block/kyber-iosched.html)。
-- **`mq-deadline` / `bfq`**：`mq-deadline` 防写饿死（默认 `5000 ms`）含全局锁；`bfq` 树锁极重，超过 `50k IOPS`（`> 50k IOPS`）会卡死 CPU，仅限 HDD 或低速盘。
+- **`kyber`**：按读、同步写、其他（含异步写）分域维护令牌，任一域 `p90` 延迟超目标（默认读 `2 ms`、同步写 `10 ms`）即判定拥塞，按各域 `p99` 收紧延迟仍达标的域，适合读写混合 NVMe [[13]](https://docs.kernel.org/block/kyber-iosched.html)。
+- **`mq-deadline` / `bfq`**：`mq-deadline` 防写饿死（默认 `5000 ms`）含全局锁；`bfq` 每请求在单锁下的处理时间约 `1.9 μs`（`mq-deadline` 约 `0.7 μs`），官方文档给出的单 CPU 吞吐上限在 `80`–`400 KIOPS` 之间 [[28]](https://docs.kernel.org/block/bfq-iosched.html)，高 IOPS NVMe 上开销明显，更适合 HDD 或低速盘。
 - **混部 `none + cgroups v2 iocost`**：基于线性硬件代价模型，当在线组读延迟越界时自动压低全盘发放率 `vrate` 节流离线任务，盘闲时跑满带宽 [[14]](https://docs.kernel.org/admin-guide/cgroup-v2.html)（见 [SYS-11](./11-cgroups-v2-psi.md)）。
 
 ### 4.3 利特尔法则与 `iostat %util` 的双向失真陷阱
@@ -223,7 +223,7 @@ $ iostat -xz 1 nvme0n1
 Device  r/s     rkB/s  rrqm/s %rrqm r_await rareq-sz   w/s     wkB/s  w_await wareq-sz aqu-sz %util
 nvme0n1 185000 740000    0.0   0.0    0.14     4.00  65000   260000     0.09     4.00  32.00  99.8
 
-$ biolatency -d nvme0n1 -u 5 1
+$ biolatency -d nvme0n1 5 1
      usecs               : count     distribution
         64 -> 127        : 842190   |****************************************|
        128 -> 255        : 391042   |******************                      |
@@ -233,11 +233,11 @@ $ biolatency -d nvme0n1 -u 5 1
 
 ### 4.4 NAND 异地更新、FTL 垃圾回收（GC）与写放大（WAF）寿命算术
 
-NAND 闪存按页（`4 KiB`/`16 KiB`）写入，却必须按擦除块（数 MiB）花 `2–5 ms` 整块擦除，且不可原地覆写 [[17]](https://www.usenix.org/conference/fast16/technical-sessions/presentation/hao) [[18]](https://dl.acm.org/doi/10.1145/1534530.1534544)。SSD 主控 FTL 维护逻辑到物理地址的 `L2P` 映射：
+NAND 闪存按页（`4 KiB`/`16 KiB`）写入，却必须按擦除块（数 MiB）花 `2–5 ms` 整块擦除，且不可原地覆写 [[18]](https://dl.acm.org/doi/10.1145/1534530.1534544)。SSD 主控 FTL 维护逻辑到物理地址的 `L2P` 映射：
 
 ![NAND 异地更新触发后台 GC，把微秒级读请求拖成毫秒毛刺](assets/04-vfs-block-nvme/fig-07.svg)
 
-每次 `4 KiB` 覆写（稳态 `QD=32` 均值 `128.0 μs`）写入新页并将旧页标 `Invalid`；当空闲块跌破阈值触发 FTL GC，主控须先读出旧块残留有效页搬移至新块（造成 `WAF > 1`），再耗费 `2–5 ms` 整块擦除。前台读若撞上正在搬移或擦除的同一 NAND Die 通道，读 `p999` 会直接升至 `20–80 ms`（峰值 `80 ms`）[[17]](https://www.usenix.org/conference/fast16/technical-sessions/presentation/hao)。
+每次 `4 KiB` 覆写（稳态 `QD=32` 均值 `128.0 μs`）写入新页并将旧页标 `Invalid`；当空闲块跌破阈值触发 FTL GC，主控须先读出旧块残留有效页搬移至新块（造成 `WAF > 1`），再耗费 `2–5 ms` 整块擦除。前台读若撞上正在搬移或擦除的同一 NAND Die 通道就得排队；Hao 等人在 4,000 余块 SSD 的现场数据中看到个别慢化达 `2–4` 个数量级，并引述 GC 可把延迟放大约 `100` 倍 [[17]](https://www.usenix.org/conference/fast16/technical-sessions/presentation/hao)，本文据此把读 `p999` 示意为 `20–80 ms`。
 
 由此定义写放大系数 `WAF` 与等效每日整盘写次数 `DWPD` [[18]](https://dl.acm.org/doi/10.1145/1534530.1534544)：
 
@@ -251,7 +251,7 @@ NAND 30.00 TB/day, effective 7.81 DWPD, lifetime 0.64 years
 ```
 
 - `WAF = 2.5` 时 NAND 实写 `30.00 TB/day`（等效 `7.81 DWPD`），寿命仅 `0.64 年`（不足 `8` 个月）即磨穿锁死只读。若小块双写恶化至 `WAF = 4.0`，NAND 日写 `48.00 TB/day`（`12.50 DWPD`），仅撑 `0.40 年`。
-- 即使优化到纯顺序写 `WAF = 1.0`（NAND 日写 `12.00 TB/day`，`3.12 DWPD`）或开启 `fstrim` 达 `WAF = 1.25`（NAND 日写 `15.00 TB/day`，`3.91 DWPD`），在 `1.0 DWPD` 盘上寿命也仅有 `1.60 年` 与 `1.28 年`；单靠换 `3.84 TB`（`3.0 DWPD`）盘但放任 `WAF = 2.5`，寿命仍只有 `1.92 年`。
+- 即使优化到纯顺序写 `WAF = 1.0`（NAND 日写 `12.00 TB/day`，`3.13 DWPD`）或开启 `fstrim` 达 `WAF = 1.25`（NAND 日写 `15.00 TB/day`，`3.91 DWPD`），在 `1.0 DWPD` 盘上寿命也仅有 `1.60 年` 与 `1.28 年`；单靠换 `3.84 TB`（`3.0 DWPD`）盘但放任 `WAF = 2.5`，寿命仍只有 `1.92 年`。
 - 唯有换用 `7.68 TB`（`3.0 DWPD`）盘并借定期 `fstrim` 将 `WAF` 压至 `1.25`（等效 `1.95 DWPD`），寿命才达 `7.68 年` 跑赢 `5` 年折旧线：
 
 ![WAF 升至 2.5 会把 3.84 TB 盘磨穿寿命压到 0.64 年](assets/04-vfs-block-nvme/fig-08.svg)
@@ -260,21 +260,19 @@ NAND 30.00 TB/day, effective 7.81 DWPD, lifetime 0.64 years
 
 ## 第 5 章 · 三起典型存储与文件系统故障
 
-> 说明：本章案例按引用文献描述的机制构造，场景与数字为示意，不对应某一起公开事故。
-
-### 5.1 事故一：`512 GiB` 数据库主机沿用默认 `dirty_ratio` 每 `15` 分钟冻结 `40 s`
+### 5.1 【示意】事故一：`512 GiB` 数据库主机沿用默认 `dirty_ratio` 每 `15` 分钟冻结 `40 s`
 
 现象：核心库从 `64 GiB` 迁至 `512 GiB` 主机（RAID10 SSD 刷盘上限 `2.0 GB/s`，未开 `O_DIRECT`）[[19]](https://lwn.net/Articles/682582/)，次日每 `15` 分钟 TPS 从 `35,000` 跌零持续 `35–45 s`，`load average` 破百。
 定位：冻结期上百个线程处于 `D` 状态卡在 `balance_dirty_pages`；核查发现沿用默认 `10% / 20%` 水线，攒满近 `50 GiB` 才异步刷盘，撞上 Checkpoint 瞬间顶满 `100 GiB` 同步阻塞墙。
 根治：在线设 `vm.dirty_background_bytes=268435456`、`vm.dirty_bytes=1073741824`（`256 MiB / 1.00 GiB`），维护窗口切换 `innodb_flush_method = O_DIRECT`，毛刺彻底清零。
 
-### 5.2 事故二：漏开 `fstrim` 叠加 FTL GC 致 KV 集群读 `p999` 上升近 `40` 倍
+### 5.2 【示意】事故二：漏开 `fstrim` 叠加 FTL GC 致 KV 集群读 `p999` 上升近 `40` 倍
 
 现象：基于 `3.84 TB` NVMe 的 LSM-Tree 集群运行四个月后，晚高峰读 `p999` 从 `2 ms` 升至 `75 ms`，而 `iostat` 均值 `r_await` 仅 `0.45 ms` [[17]](https://www.usenix.org/conference/fast16/technical-sessions/presentation/hao)。
 定位：`biolatency` 显示盘内响应出现 `25–80 ms` 次峰；该盘曾压测写满 `96%` 后删表至 `52%`，但未开 `fstrim.timer`，FTL 仍视全盘 `100%` LBA 为有效页，持续触发重度 Foreground GC（四个月 `percentage_used` 耗掉 `48%`，`WAF = 3.4`）。
 根治：低峰期分段执行 `fstrim -v /data` 并启用 `fstrim.timer`，调度器切为 `kyber`，读 `p999` 回落至 `1.8 ms`，日磨损降 `62%`。
 
-### 5.3 事故三：`logrotate` 漏配重开信号，幽灵日志打满根分区瘫痪管控面
+### 5.3 【示意】事故三：`logrotate` 漏配重开信号，幽灵日志打满根分区瘫痪管控面
 
 现象：某管控节点 `50 GiB` 根分区报 `Use% = 100%` 导致本地套接字瘫痪，但 `du -xhd1 /` 合计仅 `12 GiB`。
 定位：`lsof +L1 /` 抓获异常守护进程持续向已被 `logrotate` 删除的旧日志 `fd 2` 刷错（漏配 `SIGHUP` 或 `copytruncate` [[20]](https://man7.org/linux/man-pages/man8/logrotate.8.html)），`(deleted)` 幽灵文件占死 `38 GiB`。
@@ -290,7 +288,7 @@ NAND 30.00 TB/day, effective 7.81 DWPD, lifetime 0.64 years
 - [ ] **2. 双查块容量与静态 `inode` 水位**：运行 `df -hT /data && df -i /data`。阈值：`Use%` 与 `IUse%` 均 `< 85%`（达 `100%` 必报 `ENOSPC`）。动作：`ext4` 若 `IUse% = 100%` 则清理零碎小文件目录，长期迁至 XFS（`inode64`）。
 - [ ] **3. 释放已删未关幽灵句柄**：当 `df` 与 `du -xhd1` 差值 `> 5 GiB` 时运行 `lsof +L1 /data`。阈值：`(deleted)` 残留总和 `< 1 GiB`。动作：发 `SIGHUP` 重开日志，或执行 `: > /proc/<PID>/fd/<FD>` 免重启截断释放空间。
 - [ ] **4. 锁定大内存节点脏页字节硬上限**：运行 `grep -E 'nr_dirty|nr_writeback' /proc/vmstat` 与 `sysctl vm.dirty_background_bytes vm.dirty_bytes`。阈值：`>= 64 GiB` 节点禁留 `10% / 20%` 默认比例，`balance_dirty_pages` 阻塞进程数为 `0`。动作：设 `vm.dirty_background_bytes=268435456`（`256 MiB`）、`dirty_bytes=1073741824`（`1 GiB`）。
-- [ ] **5. 校验数据库 `O_DIRECT` 与 WAL 屏障**：运行 `lsof -p <PID> +fg` 与 `mount | grep nobarrier`。阈值：自管缓冲池引擎须带 `O_DIRECT`，严禁挂载 `nobarrier`。动作：开启 `O_DIRECT` 并用 `fallocate` 定长 WAL + `fdatasync()` 减半落盘往返。
+- [ ] **5. 校验数据库 `O_DIRECT` 与 WAL 屏障**：运行 `lsof -p <PID> +fg` 与 `mount | grep nobarrier`。阈值：自管缓冲池引擎须带 `O_DIRECT`，严禁挂载 `nobarrier`。动作：开启 `O_DIRECT` 并用预分配且写零过的定长 WAL + `fdatasync()` 减半落盘往返。
 - [ ] **6. 审计异步 I/O 阻塞点与 `io_uring` 护栏**：短采样 `strace -c -p <PID>` 并查 `sysctl kernel.io_uring_disabled`。阈值：Reactor 线程无 `io_submit` 同步阻塞；多租户宿主机 `io_uring_disabled == 2`，专有池内核 `>= 6.6 LTS` 最新补丁。动作：修正缓冲文件误调 `libaio` 路径，按租户分级下发 `seccompProfile`。
 - [ ] **7. 用 `iostat -xz 1` 查队列深度与均值时延**：采样 5 秒观察 `aqu-sz`、`r_await`、`w_await`。阈值：本地 NVMe `4 KiB` 随机读稳态 `r_await < 0.5 ms`；`%util = 100%` 但 `aqu-sz <= 2` 属应用串行瓶颈，`aqu-sz > 64` 且 `await > 5 ms` 属队列拥塞。动作：串行改异步批处理，拥塞转第 8–11 步。
 - [ ] **8. 用 `biolatency` / `biosnoop` 切分排队与盘内毛刺**：运行 `biolatency -d nvme0n1 -m 5 3` 与 `biosnoop -Q`。阈值：NVMe 读 `p99 < 2 ms`、`p999 < 10 ms`（冲至 `20–80 ms` 判为长尾异常）。动作：内核排队久查调度器与限流，盘内久查并发写与 FTL GC。
@@ -314,13 +312,13 @@ NAND 30.00 TB/day, effective 7.81 DWPD, lifetime 0.64 years
 
 [2] Linux Kernel Organization. ext4 Data Structures and Algorithms (Documentation/filesystems/ext4/index.rst) (2024) [https://docs.kernel.org/filesystems/ext4/index.html](https://docs.kernel.org/filesystems/ext4/index.html)
 
-[3] Dave Chinner & Linux Kernel Organization. XFS Delayed Logging Design (Documentation/filesystems/xfs/xfs-delayed-logging-design.rst) (2024) [https://docs.kernel.org/filesystems/xfs/xfs-delayed-logging-design.html](https://docs.kernel.org/filesystems/xfs/xfs-delayed-logging-design.html)
+[3] Dave Chinner & Linux Kernel Organization. XFS Logging Design (Documentation/filesystems/xfs/xfs-delayed-logging-design.rst) (2024) [https://docs.kernel.org/filesystems/xfs/xfs-delayed-logging-design.html](https://docs.kernel.org/filesystems/xfs/xfs-delayed-logging-design.html)
 
-[4] Linux Kernel Organization. Block Layer Writeback Cache Control (REQ_PREFLUSH and REQ_FUA) (2024) [https://docs.kernel.org/block/writeback_cache_control.html](https://docs.kernel.org/block/writeback_cache_control.html)
+[4] Linux Kernel Organization. Explicit volatile write back cache control (Documentation/block/writeback_cache_control.rst) (2024) [https://docs.kernel.org/block/writeback_cache_control.html](https://docs.kernel.org/block/writeback_cache_control.html)
 
 [5] Linux Kernel Organization. Documentation for /proc/sys/vm/ (dirty_background_ratio, dirty_ratio, dirty_bytes) (2024) [https://docs.kernel.org/admin-guide/sysctl/vm.html](https://docs.kernel.org/admin-guide/sysctl/vm.html)
 
-[6] Jonathan Corbet. No-I/O Dirty Throttling (balance_dirty_pages in Linux 3.2+) (LWN.net, 2011) [https://lwn.net/Articles/456904/](https://lwn.net/Articles/456904/)
+[6] Jonathan Corbet. No-I/O dirty throttling (LWN.net, 2011) [https://lwn.net/Articles/456904/](https://lwn.net/Articles/456904/)
 
 [7] Thanumalayan Sankaranarayana Pillai et al. All File Systems Are Not Created Equal: On the Complexity of Crafting Crash-Consistent Applications (USENIX OSDI, 2014) [https://www.usenix.org/conference/osdi14/technical-sessions/presentation/pillai](https://www.usenix.org/conference/osdi14/technical-sessions/presentation/pillai)
 
@@ -328,17 +326,17 @@ NAND 30.00 TB/day, effective 7.81 DWPD, lifetime 0.64 years
 
 [9] Jens Axboe. Efficient IO with io_uring (Linux Kernel Whitepaper, 2019) [https://kernel.dk/io_uring.pdf](https://kernel.dk/io_uring.pdf)
 
-[10] Matteo Rizzo. Learnings from kCTF VRP's 42 Linux Kernel Exploits — Disabling io_uring in Production (Google Security Blog, 2023) [https://security.googleblog.com/2023/06/learnings-from-kctf-vrps-42-linux.html](https://security.googleblog.com/2023/06/learnings-from-kctf-vrps-42-linux.html)
+[10] Tamás Koczka. Learnings from kCTF VRP's 42 Linux kernel exploits submissions (Google Security Blog, 2023) [https://security.googleblog.com/2023/06/learnings-from-kctf-vrps-42-linux.html](https://security.googleblog.com/2023/06/learnings-from-kctf-vrps-42-linux.html)
 
 [11] Matias Bjørling, Jens Axboe, David Nellans & Philippe Bonnet. Linux Block IO: Introducing Multi-queue SSD Access on Multi-core Systems (ACM SYSTOR, 2013) [https://dl.acm.org/doi/10.1145/2485732.2485740](https://dl.acm.org/doi/10.1145/2485732.2485740)
 
 [12] Linux Kernel Organization. Multi-Queue Block IO Queueing Mechanism (blk-mq) (2024) [https://docs.kernel.org/block/blk-mq.html](https://docs.kernel.org/block/blk-mq.html)
 
-[13] Linux Kernel Organization. Kyber Multiqueue I/O Scheduler Documentation (2024) [https://docs.kernel.org/block/kyber-iosched.html](https://docs.kernel.org/block/kyber-iosched.html)
+[13] Linux Kernel Organization. Kyber I/O scheduler tunables (Documentation/block/kyber-iosched.rst) (2024) [https://docs.kernel.org/block/kyber-iosched.html](https://docs.kernel.org/block/kyber-iosched.html)
 
 [14] Linux Kernel Organization. Control Group v2 — IO Interface and iocost Controller (2024) [https://docs.kernel.org/admin-guide/cgroup-v2.html](https://docs.kernel.org/admin-guide/cgroup-v2.html)
 
-[15] Brendan Gregg. Systems Performance: Enterprise and the Cloud, 2nd Edition — Disks and File Systems / iostat %util Traps (Addison-Wesley, 2020) [https://www.brendangregg.com/systems-performance-2nd-edition-book.html](https://www.brendangregg.com/systems-performance-2nd-edition-book.html)
+[15] Brendan Gregg. Systems Performance: Enterprise and the Cloud, 2nd Edition (Addison-Wesley, 2020) [https://www.brendangregg.com/systems-performance-2nd-edition-book.html](https://www.brendangregg.com/systems-performance-2nd-edition-book.html)
 
 [16] NVM Express Consortium. NVM Express Base Specification, Revision 2.0 (2021) [https://nvmexpress.org/specifications/](https://nvmexpress.org/specifications/)
 
@@ -349,6 +347,26 @@ NAND 30.00 TB/day, effective 7.81 DWPD, lifetime 0.64 years
 [19] Jonathan Corbet. Toward less-annoying background writeback (LWN.net, 2016) [https://lwn.net/Articles/682582/](https://lwn.net/Articles/682582/)
 
 [20] logrotate(8) — Linux manual page (copytruncate, postrotate) [https://man7.org/linux/man-pages/man8/logrotate.8.html](https://man7.org/linux/man-pages/man8/logrotate.8.html)
+
+[21] Linux Kernel Organization. Documentation for /proc/sys/kernel/ (io_uring_disabled) [https://docs.kernel.org/admin-guide/sysctl/kernel.html](https://docs.kernel.org/admin-guide/sysctl/kernel.html)
+
+[22] Linux kernel source v6.6. mm/page-writeback.c (dirty_background_ratio, vm_dirty_ratio, MAX_PAUSE) [https://github.com/torvalds/linux/blob/v6.6/mm/page-writeback.c](https://github.com/torvalds/linux/blob/v6.6/mm/page-writeback.c)
+
+[23] mke2fs.conf(5) — Linux manual page (inode_ratio) [https://man7.org/linux/man-pages/man5/mke2fs.conf.5.html](https://man7.org/linux/man-pages/man5/mke2fs.conf.5.html)
+
+[24] mke2fs(8) — Linux manual page (-i bytes-per-inode) [https://man7.org/linux/man-pages/man8/mke2fs.8.html](https://man7.org/linux/man-pages/man8/mke2fs.8.html)
+
+[25] mkfs.xfs(8) — Linux manual page (agcount) [https://man7.org/linux/man-pages/man8/mkfs.xfs.8.html](https://man7.org/linux/man-pages/man8/mkfs.xfs.8.html)
+
+[26] Moby Project. Default seccomp profile, v25.0.0 (profiles/seccomp/default.json) [https://github.com/moby/moby/blob/v25.0.0/profiles/seccomp/default.json](https://github.com/moby/moby/blob/v25.0.0/profiles/seccomp/default.json)
+
+[27] containerd. Default seccomp profile, v2.0.0 (contrib/seccomp/seccomp_default.go) [https://github.com/containerd/containerd/blob/v2.0.0/contrib/seccomp/seccomp_default.go](https://github.com/containerd/containerd/blob/v2.0.0/contrib/seccomp/seccomp_default.go)
+
+[28] Linux Kernel Organization. BFQ (Budget Fair Queueing) (Documentation/block/bfq-iosched.rst) [https://docs.kernel.org/block/bfq-iosched.html](https://docs.kernel.org/block/bfq-iosched.html)
+
+[29] Linux Kernel Organization. ext4 General Information (Documentation/admin-guide/ext4.rst) [https://docs.kernel.org/admin-guide/ext4.html](https://docs.kernel.org/admin-guide/ext4.html)
+
+[30] Linux Kernel Organization. The SGI XFS Filesystem (Documentation/admin-guide/xfs.rst) [https://docs.kernel.org/admin-guide/xfs.html](https://docs.kernel.org/admin-guide/xfs.html)
 
 ---
 
