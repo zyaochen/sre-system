@@ -311,6 +311,7 @@ $ lfs df -h /mnt/lustre && lfs df -i /mnt/lustre      # 巡检单颗 OST 容量�
 - 📎 [SYS-06｜硬件与虚拟化｜服务器拓扑：多路 NUMA、PCIe 根复合体、IOMMU 与跨跳带宽陷阱](./06-numa-pcie-iommu.md)：PCIe Gen5 带宽核算、Root Complex P2P 瓶颈与 `iommu=pt` 透传原理。
 - 📎 [SYS-15｜kubelet 资源治理](./15-kubelet-qos-eviction.md) 与 [SYS-17｜云原生存储栈](./17-cloud-native-storage.md)：容器文件页计费诱发 Kubelet 驱逐及本地 `8×NVMe` RAID0 年化故障率权衡。
 - 📎 [SYS-18｜AI 节点系统解剖](./18-ai-node-architecture.md)、[SYS-20｜异构调度与万卡节点 SRE](./20-gpu-cluster-sre.md) 与 [SYS-22｜系统工程算术速查](./22-system-arithmetic.md)：HGX PCIe Switch 机内拓扑、Pinned Memory 风暴、硬件故障自愈及 `ckpt`/`mtbf` 公式复算。
+- 📎 [CTL-19｜训练作业控制](https://zyaochen.github.io/sre-control/19-training-job-control/)（SRE-Control）：Young/Daly 最优 Checkpoint 间隔与自动重启预算
 
 ## 参考文献
 

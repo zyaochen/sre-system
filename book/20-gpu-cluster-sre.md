@@ -321,6 +321,8 @@ def verify_golden_gemm(dev_id: int, golden_sha256: str, rounds: int = 300):
 - 📎 [SYS-21｜索引｜系统排障 Runbook 总表与系统级故障案例库](./21-system-runbook-index.md)：汇总全书从内核、容器到万卡异构节点的跨层排障总表。
 - 📎 [`SRE-Network`（NET-20：AI 万卡集群网络 SRE 与慢链路自愈）](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)：覆盖 `400G/800G` 光模块闪断、PFC 死锁与通信侧慢节点隔离。
 - 📎 [`从 0 开始 GPU 优化`（GPU 系列）](https://zyaochen.github.io/zero-to-gpu/)：深入 SM Warp 调度、Tensor Core 核函数与集合通信算子流水线。
+- 📎 [CTL-18｜GPU 功耗墙与热降频](https://zyaochen.github.io/sre-control/18-gpu-power-thermal-throttling/)（SRE-Control）：功耗墙与热降频在同步训练中的慢节点放大
+- 📎 [FAC-18｜GPU 机群硬件故障统计](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)（SRE-Facility）：公开训练报告中的 GPU 中断来源与备机比例
 
 ## 参考文献
 
