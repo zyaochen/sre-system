@@ -11,14 +11,14 @@
 <text x="90" y="223.6" font-size="13" fill="#646A73">Device Plugin 虚拟副本</text>
 <line x1="60" y1="245" x2="377.3" y2="245" stroke="#EFF0F1" stroke-width="1"/>
 <text x="60" y="279" font-size="14" fill="#646A73">切分粒度</text>
-<text x="377.3" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">整卡伪造 4–8 份配额</text>
+<text x="377.3" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">整卡注册多份虚拟副本</text>
 <line x1="60" y1="293" x2="377.3" y2="293" stroke="#EFF0F1" stroke-width="1"/>
 <text x="60" y="317" font-size="14" fill="#646A73">显存边界</text>
 <rect x="218" y="302" width="159.3" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
 <text x="369.3" y="317" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">零隔离 · 一崩全崩</text>
 <line x1="60" y1="331" x2="377.3" y2="331" stroke="#EFF0F1" stroke-width="1"/>
 <text x="60" y="355" font-size="14" fill="#646A73">算力隔离</text>
-<text x="377.3" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">100–300 μs 切换气泡</text>
+<text x="377.3" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">时间片轮转无算力隔离</text>
 <line x1="60" y1="369" x2="377.3" y2="369" stroke="#EFF0F1" stroke-width="1"/>
 <text x="60" y="393" font-size="14" fill="#646A73">爆炸半径</text>
 <rect x="222.9" y="378" width="154.4" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>

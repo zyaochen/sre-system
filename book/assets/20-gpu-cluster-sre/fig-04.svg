@@ -1,32 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 430" width="1200" height="430">
 <rect x="0" y="0" width="1200" height="430" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Llama 3 万卡训练 419 次意外中断中 58.7% 源于 GPU 与 HBM</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">16,384 张 H100 连续 54 天预训练（集群 MTBF 3.09 h）的意外中断根因拆解</text>
-<text x="324" y="146.9" font-size="14" fill="#1F2329" text-anchor="end">GPU 处理器与 NVLink 故障 (35.3%)</text>
-<rect x="338" y="128" width="822" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="338" y="128" width="648.2" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Llama 3 万卡训练 419 次意外中断中 64.0% 源于 GPU 子系统</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">16,384 张 H100 连续 54 天预训练（折算 MTBF 3.09 h）表 5 前六大单项中断源</text>
+<text x="285.3" y="146.9" font-size="14" fill="#1F2329" text-anchor="end">通用 GPU 故障 Faulty GPU (35.3%)</text>
+<rect x="299.3" y="128" width="860.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="299.3" y="128" width="686.8" height="28" rx="4" fill="#F54A45" data-role="bar"/>
 <text x="994.1" y="146.5" font-size="13" fill="#D83931" font-weight="bold">148 次</text>
 <text x="1050.4" y="146.5" font-size="13" fill="#646A73">· 头号故障源</text>
-<text x="324" y="188.9" font-size="14" fill="#1F2329" text-anchor="end">主机 CPU / SSD / PSU 维护异常 (17.7%)</text>
-<rect x="338" y="170" width="822" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="338" y="170" width="324.1" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
-<text x="670.1" y="188.5" font-size="13" fill="#646A73">74 次</text>
-<text x="324" y="230.9" font-size="14" fill="#1F2329" text-anchor="end">GPU HBM3 显存故障 (17.2%)</text>
-<rect x="338" y="212" width="822" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="338" y="212" width="315.3" height="28" rx="4" fill="#F54A45" data-role="bar"/>
-<text x="661.3" y="230.5" font-size="13" fill="#D83931" font-weight="bold">72 次</text>
-<text x="707.7" y="230.5" font-size="13" fill="#646A73">· ECC / 重映射</text>
-<text x="324" y="272.9" font-size="14" fill="#1F2329" text-anchor="end">交换机 / 光模块 / NIC 网络异常 (12.9%)</text>
-<rect x="338" y="254" width="822" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="338" y="254" width="236.5" height="28" rx="4" fill="#FF8800" data-role="bar"/>
-<text x="582.5" y="272.5" font-size="13" fill="#D46B08" font-weight="bold">54 次</text>
-<text x="324" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">软件 Bug 与瞬态未明异常 (10.7%)</text>
-<rect x="338" y="296" width="822" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="338" y="296" width="197.1" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
-<text x="543.1" y="314.5" font-size="13" fill="#646A73">45 次</text>
-<text x="324" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">GPU 片上 SRAM 故障 (6.2%)</text>
-<rect x="338" y="338" width="822" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="338" y="338" width="113.9" height="28" rx="4" fill="#F54A45" data-role="bar"/>
-<text x="459.8" y="356.5" font-size="13" fill="#D83931" font-weight="bold">26 次</text>
-<text x="40" y="406" font-size="12" fill="#646A73" data-role="source">来源：Meta Llama 3 Herd of Models (Dubey et al., arXiv:2407.21783) §3.3</text>
+<text x="285.3" y="188.9" font-size="14" fill="#1F2329" text-anchor="end">GPU HBM3 显存故障 (17.2%)</text>
+<rect x="299.3" y="170" width="860.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="299.3" y="170" width="334.1" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="641.5" y="188.5" font-size="13" fill="#D83931" font-weight="bold">72 次</text>
+<text x="687.8" y="188.5" font-size="13" fill="#646A73">· ECC / 重映射</text>
+<text x="285.3" y="230.9" font-size="14" fill="#1F2329" text-anchor="end">软件 Bug (12.9%)</text>
+<rect x="299.3" y="212" width="860.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="299.3" y="212" width="250.6" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="557.9" y="230.5" font-size="13" fill="#D46B08" font-weight="bold">54 次</text>
+<text x="285.3" y="272.9" font-size="14" fill="#1F2329" text-anchor="end">网络交换机与线缆异常 (8.4%)</text>
+<rect x="299.3" y="254" width="860.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="299.3" y="254" width="162.4" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="469.8" y="272.5" font-size="13" fill="#646A73">35 次</text>
+<text x="285.3" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">主机非计划维护 (7.6%)</text>
+<rect x="299.3" y="296" width="860.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="299.3" y="296" width="148.5" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="455.8" y="314.5" font-size="13" fill="#646A73">32 次</text>
+<text x="285.3" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">GPU 片上 SRAM 故障 (4.5%)</text>
+<rect x="299.3" y="338" width="860.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="299.3" y="338" width="88.2" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="395.5" y="356.5" font-size="13" fill="#D83931" font-weight="bold">19 次</text>
+<text x="40" y="406" font-size="12" fill="#646A73" data-role="source">来源：The Llama 3 Herd of Models (Grattafiori, Dubey et al., arXiv:2407.21783) §3.3.4</text>
 </svg>

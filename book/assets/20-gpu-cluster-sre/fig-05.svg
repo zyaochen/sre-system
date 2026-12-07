@@ -78,5 +78,5 @@
 <text x="705.1" y="630.9" font-size="14" fill="#1F2329">nvidia-smi 挂死 D</text>
 <text x="705.1" y="652.9" font-size="14" fill="#1F2329">状态</text>
 <text x="913" y="641.9" font-size="14" fill="#1F2329">重置 GPU 或冷重启宿主节点</text>
-<text x="40" y="708" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA Xid Errors 官方排障手册与 Hopper RAS 架构白皮书</text>
+<text x="40" y="708" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA XID Errors 与 GPU Memory Error Management 官方文档</text>
 </svg>
