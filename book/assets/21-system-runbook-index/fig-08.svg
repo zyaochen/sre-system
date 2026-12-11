@@ -13,7 +13,7 @@
 <rect x="691.8" y="152" width="468.2" height="150" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="quadrant"/>
 <text x="711.8" y="192.3" font-size="18" fill="#D83931" font-weight="bold">全局死锁与静默污染（5 起）</text>
 <circle cx="715.8" cy="221" r="3" fill="#F54A45"/>
-<text x="727.8" y="225.9" font-size="14" fill="#1F2329">⑭ CrowdStrike 850 万台启动死锁</text>
+<text x="727.8" y="225.9" font-size="14" fill="#1F2329">⑭ CrowdStrike 约 850 万台崩溃</text>
 <circle cx="715.8" cy="243" r="3" fill="#F54A45"/>
 <text x="727.8" y="247.9" font-size="14" fill="#1F2329">⑮ 水银核心 SDC / ⑯ 万卡 419 次中断</text>
 <circle cx="715.8" cy="265" r="3" fill="#F54A45"/>

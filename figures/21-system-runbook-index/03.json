@@ -18,7 +18,7 @@
       "name": "集群混部",
       "note": "SYS-14~17",
       "items": [
-        {"label": "SYS-14 拓扑调度", "sub": "NUMA · 155 pods/s"},
+        {"label": "SYS-14 拓扑调度", "sub": "NUMA · 10% 采样"},
         {"label": "SYS-15 驱逐归因", "sub": "WorkingSet · 137"},
         {"label": "SYS-16 混部隔离", "sub": "RDT L3 · MBA"},
         {"label": "SYS-17 云存储栈", "sub": "CSI · FUSE"}

@@ -32,5 +32,5 @@
 <rect x="225.7" y="338" width="672.3" height="28" rx="4" fill="#F54A45" data-role="bar"/>
 <text x="906" y="356.5" font-size="13" fill="#D83931" font-weight="bold">80,000 us</text>
 <text x="990.2" y="356.5" font-size="13" fill="#646A73">· 多线程 20 ms 耗尽配额</text>
-<text x="40" y="406" font-size="12" fill="#646A73" data-role="source">来源：Linux 调度/内存公开基准与本文第 3.1 节典型实测数量级</text>
+<text x="40" y="406" font-size="12" fill="#646A73" data-role="source">来源：Linux 调度/内存机制与本文第 3.1 节典型数量级示意</text>
 </svg>
