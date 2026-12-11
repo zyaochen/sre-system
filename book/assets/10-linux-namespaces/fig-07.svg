@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">并行计算与浏览器负载对 /dev/shm 需求远超默认 64 MiB 红线</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">横轴采用对数坐标（单位 MiB）；超过 OCI 默认 64 MiB 阈值后触发缺页 SIGBUS 无 OOM 崩溃</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">横轴采用对数坐标（单位 MiB）；超过 Docker/containerd 默认 64 MiB 阈值后触发缺页 SIGBUS 无 OOM 崩溃</text>
 <text x="222.2" y="148.5" font-size="14" fill="#1F2329" text-anchor="end">无状态 Go/Java 微服务</text>
 <rect x="236.2" y="129.6" width="923.8" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
 <rect x="236.2" y="129.6" width="146.9" height="28" rx="4" fill="#34C724" data-role="bar"/>
@@ -28,6 +28,6 @@
 <text x="907.1" y="316.1" font-size="13" fill="#D83931" font-weight="bold">8,192 MiB</text>
 <text x="995.8" y="316.1" font-size="13" fill="#646A73">· SHM 传输通道</text>
 <line x1="570.7" y1="123.6" x2="570.7" y2="331.6" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="570.7" y="349.6" font-size="12" fill="#646A73" text-anchor="middle">OCI 默认上限 64 MiB</text>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Docker/containerd 默认 shm 规范、PyTorch 与 NCCL 运维实践</text>
+<text x="570.7" y="349.6" font-size="12" fill="#646A73" text-anchor="middle">Docker/containerd 默认上限 64 MiB</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Docker/containerd 默认 shm 配置与典型并发负载估算</text>
 </svg>

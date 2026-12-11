@@ -35,7 +35,7 @@
 <text x="758.7" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">tini 极简守护进程</text>
 <line x1="441.3" y1="293" x2="758.7" y2="293" stroke="#EFF0F1" stroke-width="1"/>
 <text x="441.3" y="317" font-size="14" fill="#646A73">SIGTERM 响应</text>
-<text x="758.7" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">透传子进程组实现秒退</text>
+<text x="758.7" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">透传子进程（-g 进程组）</text>
 <line x1="441.3" y1="331" x2="758.7" y2="331" stroke="#EFF0F1" stroke-width="1"/>
 <text x="441.3" y="355" font-size="14" fill="#646A73">孤儿僵尸收割</text>
 <text x="758.7" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">循环 waitpid 自动清零</text>
