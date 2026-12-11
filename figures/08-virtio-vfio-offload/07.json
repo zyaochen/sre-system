@@ -1,8 +1,8 @@
 {
   "type": "bars",
   "title": "DPU 硬件卸载较内核 vhost 压低 82% 尾延迟并归还宿主机核",
-  "subtitle": "单队列 QD=32 下 4 KiB 随机读 p99 尾延迟对比（越短越快，虚线为 5.0 μs 低延迟存储红线）",
-  "source": "来源：SPDK NVMe/vhost 测试基线与本文可复算排队模型",
+  "subtitle": "虚拟化 I/O 路径开销 p99 尾延迟示意对比（不含物理介质延迟，虚线为 5.0 μs 路径红线）",
+  "source": "来源：本文虚拟化路径开销示意模型（不含物理 NVMe 介质延迟）",
   "unit": " μs",
   "ref": {
     "value": 5.0,
@@ -16,7 +16,7 @@
       "note": "频繁同步 VM-Exit 放大抖动"
     },
     {
-      "label": "内核态 vhost-blk",
+      "label": "内核态 vhost-scsi",
       "value": 20.0,
       "tone": "contrast",
       "note": "受宿主机调度与软中断干扰"

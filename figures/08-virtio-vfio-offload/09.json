@@ -14,7 +14,7 @@
         "tone": "risk",
         "children": [
           {
-            "label": "rx_no_buffer > 0",
+            "label": "宿主机 vnet tx_drop > 0",
             "sub": "环深 256 扩至 1024"
           },
           {

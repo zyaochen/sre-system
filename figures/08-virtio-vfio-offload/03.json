@@ -2,7 +2,7 @@
   "type": "compare",
   "title": "Packed Virtqueue 合三环为一环，削减半数缓存行弹跳",
   "subtitle": "Virtio 1.0 分离环三区指针跳转触发频繁缓存未命中；Virtio 1.1+ 紧凑环对齐硬件 DMA 突发读写",
-  "source": "来源：OASIS Virtio v1.2 第 2.7/2.8 节与 Red Hat Packed Virtqueue 实测",
+  "source": "来源：OASIS Virtio v1.2 第 2.7/2.8 节与 Red Hat Packed Virtqueue 架构文档",
   "cards": [
     {
       "id": "①",
@@ -63,7 +63,7 @@
         },
         {
           "k": "单核包转发性能",
-          "v": "提升 15%–25%"
+          "v": "更高（减少缓存与 PCIe 开销）"
         }
       ]
     }

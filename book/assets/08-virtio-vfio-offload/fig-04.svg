@@ -36,5 +36,5 @@
 <polygon points="612,229 622,235 612,241" fill="#8F959E"/>
 <polyline points="872,235 906,235" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="906,229 916,235 906,241" fill="#8F959E"/>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：SPDK vhost 性能报告、Linux vhost 架构文档与本文测试口径</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Linux vhost 架构文档与本文 QD=8 虚拟化路径开销示意模型</text>
 </svg>

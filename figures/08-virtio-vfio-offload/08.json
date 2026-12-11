@@ -1,7 +1,7 @@
 {
   "type": "timeline",
   "title": "未配 reconnect 致 vhost-user 重启后虚机超过 30 s 永久只读",
-  "subtitle": "对比未开重连（第 2–3 泳道）与开启 reconnect=3 + inflight 保持（第 4 泳道）的秒级恢复时序",
+  "subtitle": "以 vhost-user-scsi 默认 30 s 超时为例（vhost-user-blk 无超时回调会持续卡 D 状态），对比开 reconnect=3 + inflight 恢复时序",
   "source": "来源：QEMU vhost-user 重连机制文档与第 5.1 节故障复盘",
   "axis": {
     "min": 0,

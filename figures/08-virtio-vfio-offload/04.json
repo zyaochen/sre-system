@@ -2,7 +2,7 @@
   "type": "flow",
   "title": "数据面四次下沉消除特权级切换与内核态内存拷贝",
   "subtitle": "从 QEMU 用户态陷入演进至 DPU 硬件卸载，大号数字为 4 KiB 平均延迟，吞吐跃升逾 27 倍",
-  "source": "来源：SPDK vhost 性能报告、Linux vhost 架构文档与本文测试口径",
+  "source": "来源：Linux vhost 架构文档与本文 QD=8 虚拟化路径开销示意模型",
   "numbered": true,
   "steps": [
     {
