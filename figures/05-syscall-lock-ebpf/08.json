@@ -2,7 +2,7 @@
   "type": "table",
   "title": "fentry 跳板将单次探测压至 20–50 ns，生产严禁裸跑 ptrace",
   "subtitle": "Linux 六类常见追踪与采样机制的单次开销、ABI 稳定性与生产准入边界",
-  "source": "来源：Linux Kernel ftrace/BPF 文档与 Brendan Gregg 基准测试",
+  "source": "来源：Linux Kernel ftrace/BPF 文档；开销区间为本文量级示意，需本机实测",
   "columns": [
     "机制",
     "底层触发方式",

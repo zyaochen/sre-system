@@ -178,13 +178,13 @@ eBPF 在内核内提供 11 个寄存器、`512 B` 栈的受控虚拟机，依靠
 
 ### 3.4 探针开销定界：`kprobe` vs `tracepoint` vs `fentry`
 
-不同内核与用户态挂载点的单次触发开销差异显著 [[21]](https://lwn.net/Articles/804937/) [[22]](https://www.brendangregg.com/offcpuanalysis.html)：
+不同内核与用户态挂载点的单次触发开销差异显著（下面的 ns 区间是本文给的量级示意，随内核版本与 CPU 变化，上线前用 `bpftool prog show` 的 `run_time_ns` / `run_cnt` 在本机实测）[[21]](https://lwn.net/Articles/804937/) [[22]](https://www.brendangregg.com/offcpuanalysis.html)：
 
 ![fentry 跳板将单次探测压至 20–50 ns，生产严禁裸跑 ptrace](assets/05-syscall-lock-ebpf/fig-08.svg)
 
 - **`kprobe` / `kretprobe`（`80–250 ns`）**：需将全套通用寄存器打包进 `struct pt_regs`，`kretprobe` 还需劫持返回栈帧，适合中低频内核函数临时排障。
 - **静态 `Tracepoint`（`40–100 ns`）**：未启用时为 5 字节 `NOP` 零损耗，启用时静态跳转且字段契约跨版本稳定，适合长期常驻守护监控。
-- **`fentry` / `fexit`（Linux 5.5+，仅 `20–50 ns`，典型约 `30 ns`）**：借助 BTF 签名动态生成专属汇编跳板（BPF Trampoline），像普通 C 调用一样传参，省去 `pt_regs` 压栈，且 `fexit` 可同时读取入口参数与返回值；补丁说明称其调用开销相比 `kprobe`/`kretprobe`「几乎为零」[[21]](https://lwn.net/Articles/804937/)（`3–5 倍` 与 `20–50 ns` 为量级示意）。
+- **`fentry` / `fexit`（Linux 5.5+，量级 `20–50 ns`）**：借助 BTF 签名动态生成专属汇编跳板（BPF Trampoline），像普通 C 调用一样传参，省去 `pt_regs` 压栈，且 `fexit` 可同时读取入口参数与返回值；补丁说明称其调用开销相比 `kprobe`/`kretprobe`「几乎为零」[[21]](https://lwn.net/Articles/804937/)（`3–5 倍` 与 `20–50 ns` 为量级示意）。
 - **慎用高频 `uprobe`（`600–1500 ns`）**：用户态 `int3` 软断点每次触发都要陷入 Ring 0 再返回，严禁挂在每秒百万次调用的内存分配或序列化热函数上。
 
 ## 第 4 章 · On-CPU 与 Off-CPU 双火焰图互补剖析方法论

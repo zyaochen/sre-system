@@ -50,5 +50,5 @@
 <text x="534.7" y="407.9" font-size="14" fill="#1F2329">99 Hz 下 ＜ 1% CPU</text>
 <text x="742.4" y="407.9" font-size="14" fill="#1F2329">不耦合函数参数</text>
 <text x="935.5" y="407.9" font-size="14" fill="#1F2329">全天候 On-CPU 火焰图</text>
-<text x="40" y="464" font-size="12" fill="#646A73" data-role="source">来源：Linux Kernel ftrace/BPF 文档与 Brendan Gregg 基准测试</text>
+<text x="40" y="464" font-size="12" fill="#646A73" data-role="source">来源：Linux Kernel ftrace/BPF 文档；开销区间为本文量级示意，需本机实测</text>
 </svg>
