@@ -9,10 +9,10 @@
 ## 导读 · 先给结论
 
 - **KVM 终结了 Type-1 与 Type-2 之争，每颗 vCPU 是受宿主机 CFS/EEVDF、cgroups 与 NUMA 支配的普通 `pthread` 线程**。借力 Intel VT-x / AMD-V 硬件双模式，客户机内核直接跑在 `VMX Non-Root Ring 0`，免除二进制翻译与特权级压缩 [[1]](https://www.kernel.org/doc/ols/2007/ols2007v1-pages-225-230.pdf) [[3]](https://doi.org/10.1145/1168857.1168860)；宿主机超卖或突发实例积分（CPU Credit）耗尽时，vCPU 排队等核时长经 `MSR_KVM_STEAL_TIME` 暴露为客户机 `mpstat` 的 `%steal`（`%st > 2%` 即需告警介入）[[5]](https://docs.kernel.org/virt/kvm/index.html) [[20]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-credits-baseline-concepts.html)。
-- **`VM-Exit` 分内核快路径与用户态慢路径两档，耗时相差十倍，高频陷入与锁持有者抢占（LHP）是虚机抖动主因**。`kvm-intel.ko` 在宿主机 `Ring 0` 闭环的轻量级陷入（`CPUID`、`MSR`、`EPT_VIOLATION`）约 `0.5–1.5 μs`；退回用户态 QEMU 争抢大锁模拟寄存器的重量级陷入高达 `5–20 μs` [[4]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) [[6]](https://www.qemu.org/docs/master/system/introduction.html)。单核非空闲 `VM-Exit > 50,000/s` 或持自旋锁 vCPU 被抢占会直接引爆尾延迟尖刺 [[7]](http://web.archive.org/web/20120714103352/http://xen.org/files/xensummitboston08/LHP.pdf)。
+- **`VM-Exit` 分内核快路径与用户态慢路径两档，耗时相差十倍，高频陷入与锁持有者抢占（LHP）是虚机抖动主因**。`kvm-intel.ko` 在宿主机 `Ring 0` 闭环的轻量级陷入（`CPUID`、`MSR`、`EPT_VIOLATION`）约 `0.5–1.5 μs`；退回用户态 QEMU 争抢大锁模拟寄存器的重量级陷入高达 `5–20 μs` [[4]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) [[6]](https://www.qemu.org/docs/master/system/introduction.html)。单核非空闲 `VM-Exit > 50,000/s` 或持自旋锁 vCPU 被抢占会直接引爆尾延迟尖刺 [[7]](https://web.archive.org/web/20120714103352/http://xen.org/files/xensummitboston08/LHP.pdf)。
 - **硬件二维页表（EPT/NPT）消除了改写页表的陷入，却将单次 TLB 未命中的最坏访存放大至 `24` 次（`5` 级页表下达 `35` 次）**。`4` 级客户机页表叠 `4` 级 EPT 最坏触发 $`G \times H + G + H = 4 \times 4 + 4 + 4 = 24`$ 次内存访问（裸机仅 `4` 次）[[9]](https://doi.org/10.1145/1346281.1346286)。双侧对齐 `2 MiB` 或 `1 GiB` 静态 `hugetlbfs` 大页可将最坏访存压回 `15` 次或 `8` 次；开启 `Virtio-Balloon` 或 `KSM` 则会劈裂大页并引入跨租户侧信道泄露 [[12]](https://docs.kernel.org/admin-guide/mm/ksm.html) [[13]](https://doi.org/10.1145/1972551.1972552)。
-- **无 `APICv / AVIC` 硬件中断加速时，每次收包与写 `EOI` 至少付两次 `VM-Exit`**。开启 Intel `APICv` 与投递中断（Posted Interrupts）后，IOMMU 原子置位 `64 B` 描述符位图并发核间通知向量，让运行态 vCPU 以 `0` 次 `VM-Exit` 完成中断响应与虚拟 `EOI` 清理 [[4]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) [[14]](https://doi.org/10.1145/2150976.2151020)。
-- **在线热迁移（Pre-Copy）收敛取决于「写脏速率 / 迁移带宽」比值，写脏超限将陷入死循环**。`128 GiB` 虚机走 `25 Gbps` 专线首轮需 `43.98 s`（`300 ms` 停机窗口上限搬运 `894.1 MiB`）；`4 Gbps` 低写脏（占链路 `16.0%`）第 `4` 轮即可收敛，而 `28 Gbps` 高写脏（达链路 `112.0%`）永不收敛，须靠 `Multifd`、`Auto-Converge` 或评估源机掉电风险的 `Post-Copy` 兜底 [[15]](https://www.usenix.org/conference/nsdi-05/live-migration-virtual-machines) [[17]](https://www.qemu.org/docs/master/devel/migration/main.html)。
+- **无 `APICv / AVIC` 硬件中断加速时，每次收包与写 `EOI` 至少付两次 `VM-Exit`**。开启 Intel `APICv` 与投递中断（Posted Interrupts）后，IOMMU 原子置位 `64 B` 描述符位图并发核间通知向量，让运行态 vCPU 以 `0` 次 `VM-Exit` 完成中断响应与虚拟 `EOI` 清理 [[4]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html)。
+- **在线热迁移（Pre-Copy）收敛取决于「写脏速率 / 迁移带宽」比值，写脏超限将陷入死循环**。`128 GiB` 虚机走 `25 Gbps` 专线首轮需 `43.98 s`（`300 ms` 停机窗口上限搬运 `894.1 MiB`）；`4 Gbps` 低写脏（占链路 `16.0%`）第 `4` 轮即可收敛，而 `28 Gbps` 高写脏（达链路 `112.0%`）永不收敛，须靠 `Multifd`、`Auto-Converge` 或评估源机掉电风险的 `Post-Copy` 兜底 [[15]](https://www.usenix.org/conference/nsdi-05/live-migration-virtual-machines) [[17]](https://www.qemu.org/docs/master/interop/qemu-qmp-ref.html)。
 
 本篇将四个核心维度锚定到虚拟化边界：执行与调度穿透 `VMX` 切换、vCPU 排队产生的 `%st` 与 `PLE / pvqspinlock` 锁协作；地址与容量量化四层映射、`24 / 35` 次二维遍历、TDP MMU 与气球/KSM 超卖代价；持久化与吞吐复算热迁移脏页带宽争用与停机窗口；隔离与护栏给出物理绑核、双侧静态大页、禁用 `KSM` 与安全迁移水线。
 
@@ -56,30 +56,30 @@ Intel VT-x 为每颗活跃 vCPU 配有一块物理地址 `4 KiB` 对齐的 VMCS�
 
 ### 1.3 perf kvm stat 现场解剖、PLE 锁持有者抢占与 %st（Steal Time）飙高根因
 
-线上遭遇虚机莫名卡顿，盲目在客户机里抓火焰图往往只能看到业务函数甚至普通的自旋锁指令平白变慢。此时若有宿主机权限，第一把手术刀应当是 `perf kvm stat live`（或按 PID 采样 `perf kvm stat record -p <qemu_pid> sleep 10 && perf kvm stat report`），它挂载 `kvm:kvm_exit` 与 `kvm:kvm_entry` 静态 tracepoint，实时统计每一类退出原因的频率与内核滞留微秒数 [[19]](https://www.brendangregg.com/perf.html)：
+线上遭遇虚机莫名卡顿，盲目在客户机里抓火焰图往往只能看到业务函数甚至普通的自旋锁指令平白变慢。此时若有宿主机权限，第一把手术刀应当是 `perf kvm stat live`（或按 PID 采样 `perf kvm stat record -p <qemu_pid> sleep 10 && perf kvm stat report`），它挂载 `kvm:kvm_exit` 与 `kvm:kvm_entry` 静态 tracepoint，实时统计每一类退出原因的频率与内核滞留微秒数 [[19]](https://man7.org/linux/man-pages/man1/perf-kvm.1.html)：
 
 ```bash
 # 在宿主机上针对目标虚机进程实时观测 5 秒窗口内的 VM-Exit 分布
-$ sudo perf kvm stat live -d -p $(pgrep -f "guest=prod-order-db")
+$ sudo perf kvm stat live -d 5 -p $(pgrep -f "guest=prod-order-db")
 
 Analyze events for pid(s) 48291, all VCPUs:
 
              VM-EXIT    Samples  Samples%     Time%    Min Time    Max Time         Avg time
-                 HLT      18420    14.20%    89.45%      2.10us   9984.30us    312.40us ( +-   4.12% )
-   PAUSE_INSTRUCTION      76510    58.98%     6.82%      0.48us     42.60us      0.57us ( +-   1.05% )
-       EPT_VIOLATION      14890    11.48%     2.15%      0.85us    186.40us      0.93us ( +-   3.40% )
-           MSR_WRITE      11240     8.66%     0.64%      0.39us      4.20us      0.41us ( +-   0.88% )
-  EXTERNAL_INTERRUPT       6980     5.38%     0.42%      0.42us      8.90us      0.46us ( +-   1.20% )
-      IO_INSTRUCTION       1680     1.30%     0.52%      6.20us     38.50us     19.85us ( +-   5.60% )
+                 HLT      18420    14.20%    98.31%      2.10us   9984.30us    312.40us ( +-   4.12% )
+   PAUSE_INSTRUCTION      76510    58.98%     0.75%      0.48us     42.60us      0.57us ( +-   1.05% )
+       EPT_VIOLATION      14890    11.48%     0.24%      0.85us    186.40us      0.93us ( +-   3.40% )
+           MSR_WRITE      11240     8.66%     0.08%      0.39us      4.20us      0.41us ( +-   0.88% )
+  EXTERNAL_INTERRUPT       6980     5.38%     0.05%      0.42us      8.90us      0.46us ( +-   1.20% )
+      IO_INSTRUCTION       1680     1.30%     0.57%      6.20us     38.50us     19.85us ( +-   5.60% )
 
-Total Samples:129720, Total events handled time:6428190.40us.
+Total Samples:129720, Total events handled time:5853033.60us.
 ```
 
 读懂这份面板要避开三个经典误区，并揪出两类生产顽疾：
 
-1. **`HLT` 占近 `90%` `Time%` 属正常空闲**。客户机核心无任务执行 `HLT` 时，KVM 调用 `kvm_vcpu_block()` 挂起线程直至中断唤醒；关键隐患是非 `HLT` 退出率突破单核 `50,000/s`，或 `IO_INSTRUCTION / MMIO` 均值超 `19.85 μs`。
-2. **`PAUSE_INSTRUCTION` 上涨（占比 `58.98%`）：超卖诱发的锁持有者抢占（LHP）** [[7]](http://web.archive.org/web/20120714103352/http://xen.org/files/xensummitboston08/LHP.pdf)。CPU 超卖时，持自旋锁的 `vCPU 0` 耗尽时间片被抢占下核，等锁的 `vCPU 1..15` 却占住物理核死循环执行 `PAUSE`，反而饿死待调度的 `vCPU 0`。Intel VT-x PLE（Pause-Loop Exiting）在连续 `PAUSE` 间隔小于 `ple_gap`（`128` 周期）且累计超 `ple_window`（`4096` 周期）时强制触发陷入，由 `kvm_vcpu_on_spin()` 调 `yield_to()` 把核让给持锁兄弟线程 [[7]](http://web.archive.org/web/20120714103352/http://xen.org/files/xensummitboston08/LHP.pdf)；Linux 客户机开启半虚拟化自旋锁 `pvqspinlock`（`/proc/cpuinfo` 含 `kvm_pv_unhalt`）后，等锁超限直接 `VMCALL` 睡眠，解锁时定点唤醒队首线程 [[8]](https://lwn.net/Articles/558284/)。
-3. **客户机内识别宿主机争抢的金标准：`mpstat` 的 `%steal`（`top` 的 `%st`）**。客户机通过 `MSR_KVM_STEAL_TIME` 注册每核 `64 B` 共享结构 `struct kvm_steal_time`；当 vCPU 线程想运行（非 `HLT`）却在宿主机运行队列排队、被 cgroups `cpu.max` 节流，或突发实例（如 AWS `t3`/`t4g`）耗光 CPU Credit 积分被压回 `20%` 基线时 [[20]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-credits-baseline-concepts.html)，排队纳秒数会在 `VM-Entry` 前写入客户机共享页 [[5]](https://docs.kernel.org/virt/kvm/index.html)，体现为 `mpstat` 的 `%steal`：
+1. **`HLT` 占超 `98%` `Time%` 属正常空闲**。客户机核心无任务执行 `HLT` 时，KVM 调用 `kvm_vcpu_block()` 挂起线程直至中断唤醒；关键隐患是非 `HLT` 退出率突破单核 `50,000/s`，或 `IO_INSTRUCTION / MMIO` 均值超 `19.85 μs`。
+2. **`PAUSE_INSTRUCTION` 上涨（占比 `58.98%`）：超卖诱发的锁持有者抢占（LHP）** [[7]](https://web.archive.org/web/20120714103352/http://xen.org/files/xensummitboston08/LHP.pdf)。CPU 超卖时，持自旋锁的 `vCPU 0` 耗尽时间片被抢占下核，等锁的 `vCPU 1..15` 却占住物理核死循环执行 `PAUSE`，反而饿死待调度的 `vCPU 0`。Intel VT-x PLE（Pause-Loop Exiting）在连续 `PAUSE` 间隔小于 `ple_gap`（`128` 周期）且累计超 `ple_window`（`4096` 周期）时强制触发陷入，由 `kvm_vcpu_on_spin()` 调 `yield_to()` 把核让给持锁兄弟线程 [[4]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) [[5]](https://docs.kernel.org/virt/kvm/index.html)；Linux 客户机开启半虚拟化自旋锁 `pvqspinlock`（可在客户机 `dmesg` 中确认 `PV spinlocks enabled`）后，等锁超限执行 `HLT` 睡眠，解锁时经 `KVM_HC_KICK_CPU`（`VMCALL`）定点唤醒队首线程 [[8]](https://docs.kernel.org/virt/kvm/x86/hypercalls.html)。
+3. **客户机内识别宿主机争抢的金标准：`mpstat` 的 `%steal`（`top` 的 `%st`）**。客户机通过 `MSR_KVM_STEAL_TIME` 注册每核 `64 B` 共享结构 `struct kvm_steal_time`；当 vCPU 线程想运行（非 `HLT`）却在宿主机运行队列排队、被 cgroups `cpu.max` 节流，或 Standard 模式下的突发实例（如 AWS `t3`/`t4g` 关闭默认 Unlimited 模式后）耗光 CPU Credit 积分被压回对应规格基线（如 `small`/`medium` 为 `20%`）时 [[20]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-credits-baseline-concepts.html)，排队纳秒数会在 `VM-Entry` 前写入客户机共享页 [[5]](https://docs.kernel.org/virt/kvm/index.html)，体现为 `mpstat` 的 `%steal`：
 
 ```bash
 # 客户机内部执行：核 0 与核 1 的 %steal 飙升至 28%–34%，铁证指向宿主机侧算力被夺走
@@ -104,10 +104,10 @@ Linux 6.6.32-cloud-amd64 (api-gw-vm-04)     12/03/2026     _x86_64_    (4 CPU)
 
 1. **GVA（客户机虚拟地址）**：客户机进程看到的 `48-bit`（4 级）或 `57-bit`（LA57 5 级）线性地址，由客户机 `gCR3` 页表维护。
 2. **GPA（客户机物理地址）**：客户机 `gPTE` 输出的伪物理地址，宿主机视角下仍是逻辑偏移。
-3. **HVA（宿主机虚拟地址）**：QEMU 启动时 `mmap()` 申请并经 `KVM_SET_USER_MEMORY_REGION` 注册槽位表（`struct kvm_memory_slot`），满足常数时间映射 $`\text{HVA} = \text{slot.userspace\_addr} + (\text{GPA} - \text{slot.base\_gfn}) \times 4096`$，可直接复用宿主机大页与 NUMA `mbind` 策略。
+3. **HVA（宿主机虚拟地址）**：QEMU 启动时 `mmap()` 申请并经 `KVM_SET_USER_MEMORY_REGION` 注册槽位表（`struct kvm_memory_slot`），按页帧号 `gfn = GPA >> 12` 满足常数时间映射 $`\text{HVA} = \text{slot.userspace\_addr} + (\text{gfn} - \text{slot.base\_gfn}) \times 4096 + (\text{GPA} \bmod 4096)`$，可直接复用宿主机大页与 NUMA `mbind` 策略。
 4. **HPA（宿主机物理地址）**：宿主机页表为该 `HVA` 分配的真实 DRAM 物理页帧。
 
-早期无硬件二维页表时，KVM 只能维护软件影子页表（Shadow Page Tables, SPT） [[3]](https://doi.org/10.1145/1168857.1168860) [[10]](https://docs.kernel.org/virt/kvm/x86/mmu.html)：把直接映射 `GVA → HPA` 的影子表装入物理 `CR3`，并将客户机所有页表页设为只读写保护；客户机每改一个 `8 B` `gPTE` 便触发 `#PF` `VM-Exit` 解码仿真，切换进程写 `CR3` 更引发大规模影子重建，在 `fork / mmap` 密集负载下消耗 `30%–60%` CPU [[3]](https://doi.org/10.1145/1168857.1168860)。
+早期无硬件二维页表时，KVM 只能维护软件影子页表（Shadow Page Tables, SPT） [[3]](https://doi.org/10.1145/1168857.1168860) [[10]](https://docs.kernel.org/virt/kvm/x86/mmu.html)：把直接映射 `GVA → HPA` 的影子表装入物理 `CR3`，并将客户机所有页表页设为只读写保护；客户机每改一个 `8 B` `gPTE` 便触发 `#PF` `VM-Exit` 解码仿真，切换进程写 `CR3` 更引发大规模影子重建，在 `forkwait` 进程创建微基准下较裸机慢 `14.8–17.7` 倍，内核编译（`kerncomp`）耗时增加 `38%–82%` [[3]](https://doi.org/10.1145/1168857.1168860)。
 
 ### 2.2 硬件二维页表（Intel EPT / AMD NPT）与 24 次 / 35 次访存放大算术
 
@@ -160,7 +160,7 @@ pages 65,536, leaf PTE 0.50 MiB, TLB reach 3072.00 MiB
 
 ![双侧开启大页可将二维页表最坏访存从 35 次压至 8 次](assets/07-kvm-qemu-memory/fig-04.svg)
 
-此外，虚机首次触碰未映射 GPA 会触发 `EPT_VIOLATION`（Exit Reason `48`）陷入宿主机分配 HPA。早期 KVM MMU 修改 EPT 需争抢全局写锁 `kvm->mmu_lock`，百核虚机预热期易锁死数秒；Linux `5.10+` 默认启用的 TDP MMU（`tdp_mmu=Y`）改用共享读锁加原子 `cmpxchg`，消除了并发缺页瓶颈 [[10]](https://docs.kernel.org/virt/kvm/x86/mmu.html)。
+此外，虚机首次触碰未映射 GPA 会触发 `EPT_VIOLATION`（Exit Reason `48`）陷入宿主机分配 HPA。早期 KVM MMU 修改 EPT 需争抢全局写锁 `kvm->mmu_lock`，百核虚机预热期易锁死数秒；Linux `5.10` 引入、`5.15+` 默认启用的 TDP MMU（`tdp_mmu=Y`）改用共享读锁加原子 `cmpxchg`，消除了并发缺页瓶颈 [[10]](https://docs.kernel.org/virt/kvm/x86/mmu.html)。
 
 ### 2.3 双侧静态大页刚需 vs 内存超卖陷阱（Virtio-Balloon 与 KSM 侧信道）
 
@@ -187,7 +187,7 @@ x86 设备经 PCIe MSI-X 写事务把中断送入核心 LAPIC / x2APIC：置位 
 
 ### 3.2 Intel APICv 与 Posted Interrupts（投递中断）：0 次 VM-Exit 直达运行态 vCPU
 
-Intel APICv（SDM Vol. `3C` Chapter `29`，AMD 对应 AVIC）协同芯片组 VT-d 中断重映射 实现了端到端零陷入直投 [[4]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) [[14]](https://doi.org/10.1145/2150976.2151020)：
+Intel APICv（SDM Vol. `3C` Chapter `32`《APIC Virtualization and Virtual Interrupts》，AMD 对应 AVIC）协同芯片组 VT-d 中断重映射实现了端到端零陷入直投 [[4]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html)：
 
 ![APICv 硬件直投消除收包中断与 EOI 两道 VM-Exit](assets/07-kvm-qemu-memory/fig-06.svg)
 
@@ -239,40 +239,38 @@ round-1 44.0 s, dirty/link ratio 112.0%, stop-copy cap 894.1 MiB
 
 ![写脏速率逼近迁移带宽时，Pre-Copy 脏页将拒绝收敛](assets/07-kvm-qemu-memory/fig-07.svg)
 
-- **低写脏 `4 Gbps`（$`r = 16.0\%`$，绿色曲线）**：第 `1` 轮全量传 `128.0` `GiB` 精确耗时 `43.98 s`（脚本一位小数显示 `44.0 s`）；期间新产生脏页 `20.48` `GiB` 进入第 `2` 轮，第 `3`、`4`、`5` 轮待传量按公比 `0.16` 指数坍缩至 `3.28`、`0.52`、`0.08` `GiB`。早在第 `4` 轮（`0.52 GiB` = `532.5 MiB < 894.1 MiB`），残余脏页便已跌破 `300 ms` 停机红线，QEMU 当即冻结虚机在约 `180 ms` 内完成无感切流。
-- **高写脏 `20 Gbps`（$`r = 80.0\%`$，橙色曲线）**：前 `5` 轮待传量缓慢滑落为 `128.0`、`102.4`、`81.92`、`65.54`、`52.43` `GiB`。要压进 `0.87 GiB` 阈值需连续迭代 `23` 轮以上、累计在网络上倾泻超 `630 GiB` 重复页，长时段挤占同机架东西向带宽。
+- **低写脏 `4 Gbps`（$`r = 16.0\%`$，绿色曲线）**：第 `1` 轮全量传 `128.0` `GiB` 精确耗时 `43.98 s`（脚本一位小数显示 `44.0 s`）；期间新产生脏页 `20.48` `GiB` 进入第 `2` 轮，第 `3`、`4`、`5` 轮待传量按公比 `0.16` 指数坍缩至 `3.28`、`0.52`、`0.08` `GiB`。早在第 `4` 轮（约 `0.52 GiB`，精确 `536.9 MiB < 894.1 MiB`），残余脏页便已跌破 `300 ms` 停机红线，QEMU 当即冻结虚机在约 `180 ms` 内完成无感切流。
+- **高写脏 `20 Gbps`（$`r = 80.0\%`$，橙色曲线）**：前 `5` 轮待传量缓慢滑落为 `128.0`、`102.4`、`81.92`、`65.54`、`52.43` `GiB`。要压进 `0.87 GiB` 阈值需连续迭代 `23` 轮以上、累计在网络上传输超 `630 GiB`（其中第 `2` 轮起重复重传逾 `508 GiB` 脏页），长时段挤占同机架东西向带宽。
 - **超限写脏 `28 Gbps`（$`r = 112.0\% > 100\%`$，红色曲线）**：客户机造脏速度超过网卡发包速度，每传完一轮 `128.0` `GiB`（`43.98 s`），全盘内存早已重新脏透，第 `1` 至第 `5` 轮死锁在 `128.0`、`128.0`、`128.0`、`128.0`、`128.0` `GiB`。此时若不介入外部手段，Pre-Copy 跑上一整天也只会在 `99%` 进度条原地空转 [[15]](https://www.usenix.org/conference/nsdi-05/live-migration-virtual-machines)。
 
 ### 4.3 不收敛兜底三板斧：Multifd 多流并发、Auto-Converge 与 Post-Copy
 
-面对热迁移停滞，QEMU / Libvirt 提供了三套机理截然不同的工程破局方案 [[16]](https://doi.org/10.1145/1618525.1618528) [[17]](https://www.qemu.org/docs/master/devel/migration/main.html)：
+面对热迁移停滞，QEMU / Libvirt 提供了三套机理截然不同的工程破局方案 [[16]](https://doi.org/10.1145/1618525.1618528) [[17]](https://www.qemu.org/docs/master/interop/qemu-qmp-ref.html)：
 
 ![热迁移不收敛时按吞吐瓶颈与故障半径选定兜底策略](assets/07-kvm-qemu-memory/fig-08.svg)
 
-1. **Multifd（多线程并行通道，扩大分母 $`R_{\text{link}}`$，生产默认首选）**：传统 QEMU 单线程迁移受限于单核封包吞吐，单流上限卡在 `8–12 Gbps`。开启 `multifd` 并配置 `4–16` 个并发线程后，发送负载分摊至多核多条 TCP 流，轻松跑满 `25–100 Gbps` 线速，且切换前权威状态留在源机，随时 `virsh migrate-cancel` 零损回退。
-2. **Auto-Converge（自动收敛节流，压小分子 $`R_{\text{dirty}}`$）**：链路已满仍不收敛时，启用 `--auto-converge` 会在迭代停滞期周期性冻结 vCPU 线程，起始节流 `20%` 并按 `10%` 步长递加（幅度 `20%–99%`）[[17]](https://www.qemu.org/docs/master/devel/migration/main.html)，以可控吞吐降级强压脏页率低于带宽。
+1. **Multifd（多线程并行通道，扩大分母 $`R_{\text{link}}`$，生产默认首选）**：传统 QEMU 单线程迁移受限于单核封包吞吐，单流上限卡在 `8–12 Gbps`。开启 `multifd` 并配置 `4–16` 个并发线程后，发送负载分摊至多核多条 TCP 流，轻松跑满 `25–100 Gbps` 线速，且切换前权威状态留在源机，随时可执行 `virsh domjobabort <dom>` 零损回退。
+2. **Auto-Converge（自动收敛节流，压小分子 $`R_{\text{dirty}}`$）**：链路已满仍不收敛时，启用 `--auto-converge` 会在迭代停滞期周期性冻结 vCPU 线程，起始节流 `20%` 并按 `10%` 步长递加（幅度 `20%–99%`）[[17]](https://www.qemu.org/docs/master/interop/qemu-qmp-ref.html)，以可控吞吐降级强压脏页率低于带宽。
 3. **Post-Copy（后拷贝切流，Hines et al. 2009）** [[16]](https://doi.org/10.1145/1618525.1618528)：Pre-Copy `1–2` 轮不收敛后调 `virsh migrate-postcopy`，立即暂停源端并仅传几 MiB 寄存器与设备状态到目的端恢复运行；目的端借 `userfaultfd` 拦截未达内存页向源端按需高优拉取（后台同步推送余页）。关键风险：切换初期伴随跨网缺页毫秒毛刺，且全量推完前最新状态横跨两机——一旦源宿主机在此窗口掉电或断网，目的端虚机将丢页故障；硬件濒危撤离应避免盲切 Post-Copy。
 
 ## 第 5 章 · 典型故障复盘
 
-> 说明：本章案例按引用文献描述的机制构造，场景与数字为示意，不对应某一起公开事故。
-
-### 5.1 案例一：宿主机超卖诱发 LHP 自旋锁雪崩，32 核数据库虚机吞吐跌掉 85%
+### 5.1 【示意】案例一：宿主机超卖诱发 LHP 自旋锁雪崩，32 核数据库虚机吞吐跌掉 85%
 
 - **故障现场**：某私有云集群为提升资源利用率，将承载 `32` vCPU、`128 GiB` 关系型数据库从库的宿主机 CPU 超卖比从 `1:1` 调至 `2.5:1`。晚高峰读写流量上涨后，客户机内 `top` 显示 `%sys` 从平时的 `8%` 涨至 `75%`，查询吞吐下降 `85%`，大量 SQL 卡死在百毫秒以上。
-- **定位链路**：起初 DBA 怀疑 SQL 执行计划退化，但在客户机内抓 `perf top` 发现超过 `68%` 的时钟周期停在 `native_queued_spin_lock_slowpath`；转查客户机 `mpstat` 发现 `%steal` 升至 `11%`，且 `/proc/cpuinfo` 中缺失 `kvm_pv_unhalt` 标志——追查发现基础架构组裁剪精简客户机内核时误将 `CONFIG_PARAVIRT_SPINLOCKS` 设为 `n`。切到宿主机执行 `perf kvm stat live`，单台虚机的 `PAUSE_INSTRUCTION` 陷入高达 `920,000/s`：持内核自旋锁的 vCPU 线程被宿主机邻居挤下物理核，其余 `31` 个 vCPU 线程占住物理核疯狂空转 `PAUSE`，反过来饿死待调度的持锁线程，形成教科书级锁持有者抢占（LHP）活锁 [[7]](http://web.archive.org/web/20120714103352/http://xen.org/files/xensummitboston08/LHP.pdf) [[8]](https://lwn.net/Articles/558284/)。
+- **定位链路**：起初 DBA 怀疑 SQL 执行计划退化，但在客户机内抓 `perf top` 发现超过 `68%` 的时钟周期停在 `native_queued_spin_lock_slowpath`；转查客户机 `mpstat` 发现 `%steal` 升至 `11%`，再查 `dmesg` 发现缺少 `PV spinlocks enabled` 日志——追查内核配置发现基础架构组裁剪精简客户机内核时误将 `CONFIG_PARAVIRT_SPINLOCKS` 设为 `n`。切到宿主机执行 `perf kvm stat live`，单台虚机的 `PAUSE_INSTRUCTION` 陷入高达 `920,000/s`：持内核自旋锁的 vCPU 线程被宿主机邻居挤下物理核，其余 `31` 个 vCPU 线程占住物理核疯狂空转 `PAUSE`，反过来饿死待调度的持锁线程，形成教科书级锁持有者抢占（LHP）活锁 [[7]](https://web.archive.org/web/20120714103352/http://xen.org/files/xensummitboston08/LHP.pdf) [[8]](https://docs.kernel.org/virt/kvm/x86/hypercalls.html)。
 - **修复闭环**：紧急将该虚机迁移至独占宿主机并配置 `virsh vcpupin` `1:1` 物理核绑定，吞吐秒级恢复；长期推动全量客户机镜像恢复开启 `CONFIG_PARAVIRT` 与 `pvqspinlock`，并建议：`vCPU >= 16` 的有状态数据库与低延迟中间件不应进入 CPU 超卖池。
 
-### 5.2 案例二：宿主机维护热迁移 128 GiB Redis 虚机，脏页不收敛触发 4.2 秒断连
+### 5.2 【示意】案例二：宿主机维护热迁移 128 GiB Redis 虚机，脏页不收敛触发 4.2 秒断连
 
 - **故障现场**：运维批次升级宿主机微码，自动化平台对一台 `128 GiB` 核心 Redis 主实例发起在线热迁移。进度条卡在 `98%` 悬停 `25` 分钟迟迟不结束；值班脚本命中超时分支后，自动执行 `virsh migrate-setmaxdowntime 5000`（将允许停机上限从默认 `300 ms` 暴力放宽至 `5000 ms`），紧接着上游业务大规模报 Redis 连接超时，哨兵集群判定主节点失联触发非预期主从切换。
-- **定位链路**：复盘宿主机 `virsh domjobinfo` 历史遥测发现，该 Redis 节点每秒承受 `35` 万次写入，散落在全盘哈希槽的 `4 KiB` 页修改折合等效写脏速率达 `18.5 Gbps`；而宿主机虽配了 `25 Gbps` 网卡，Libvirt 却仍沿用老旧单线程 Pre-Copy 默认配置，单核发送速率封顶在 `9.4 Gbps`（实际收敛比 $`r = 197\% > 100\%`$），每轮恒定剩余约 `5.1 GiB` 热脏页无法消减。超时脚本强行把停机窗口放大到 `5 s` 后，QEMU 误以为满足切流条件直接冻结源端，在单线程 `9.4 Gbps` 通道上硬传 `4.9 GiB` 残余脏页，造成整整 `4.2 s` 绝对断网停顿。
+- **定位链路**：复盘宿主机 `virsh domjobinfo` 历史遥测发现，该 Redis 节点每秒承受 `35` 万次写入，每次修改波及键值与元数据结构、折合每秒脏化约 `56.5` 万个互不重复的 `4 KiB` 页，等效写脏速率达 `18.5 Gbps`；而宿主机虽配了 `25 Gbps` 网卡，Libvirt 却仍沿用老旧单线程 Pre-Copy 默认配置，单核发送速率封顶在 `9.4 Gbps`（实际收敛比 $`r = 197\% > 100\%`$），每轮恒定剩余约 `5.1 GiB` 热脏页无法消减。超时脚本强行把停机窗口放大到 `5 s` 后，QEMU 误以为满足切流条件直接冻结源端，在单线程 `9.4 Gbps` 通道上硬传 `4.6 GiB` 残余脏页，造成约 `4.2 s` 停机断连。
 - **修复闭环**：全网开启 QEMU `multifd`（`8` 通道并发，实测迁移吞吐提至 `23.6 Gbps`）；同时删除管控脚本中「超时自动放大 `max-downtime`」的危险逻辑——规定在线主库 `max-downtime` 刚性锁死 `<= 300 ms`，若 `3` 分钟内脏页收敛率小于 `10%`，立即自动取消底层虚机热迁移，改走应用层 `CLUSTER FAILOVER` 毫秒级平滑切主后再下线空宿主机。
 
-### 5.3 案例三：公有云突发性能实例 CPU 积分耗尽，网关集群早高峰 `%st` 升至 65%
+### 5.3 【示意】案例三：公有云突发性能实例 CPU 积分耗尽，网关集群早高峰 `%st` 升至 65%
 
-- **故障现场**：某边缘接入团队为压缩测试与预发环境成本，选用云厂商突发性能实例规格（基线算力 `20%`，空闲时按分钟累积 CPU Credit 积分以支撑短时 `100%` 满核突发 [[20]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-credits-baseline-concepts.html)），并在大促扩容时因 IaC 模板复制失误将该规格混入了生产网关池。压测 `15` 分钟期间一切平稳；次日早高峰持续 `2` 小时流量冲刷下，这批节点延迟突增十倍并抛出大批 `504 Gateway Timeout`。
-- **定位链路**：登录故障节点看 `top`，`%us` 仅 `17%`、`%sy` `3%`，表面看似负载极低，但同行右侧的 `%st` 高达 `65.0%`。核对云监控 `CPUCreditBalance` 曲线，早高峰第 `42` 分钟积分余额耗尽，宿主机底层 Hypervisor 令牌桶将每颗 vCPU 限速至 `20%` 基线份额，其余 `80%` 时间片在宿主机侧冻结计入 `%steal`。
+- **故障现场**：某边缘接入团队为压缩测试与预发环境成本，选用云厂商 Standard 模式下的突发性能实例规格（基线算力 `20%`，空闲时按分钟累积 CPU Credit 积分以支撑短时 `100%` 满核突发 [[20]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-credits-baseline-concepts.html)），并在大促扩容时因 IaC 模板复制失误将该规格混入了生产网关池。压测 `15` 分钟期间一切平稳；次日早高峰持续 `2` 小时流量冲刷下，这批节点延迟突增十倍并抛出大批 `504 Gateway Timeout`。
+- **定位链路**：登录故障节点看 `top`，`%us` 仅 `17%`、`%sy` `3%`，表面看似负载极低，但同行右侧的 `%st` 高达 `65.0%`。核对云监控 `CPUCreditBalance` 曲线，早高峰第 `42` 分钟积分余额耗尽，宿主机底层 Hypervisor 令牌桶将每颗 vCPU 限速至 `20%` 基线份额，超出基线的可运行时间片在宿主机侧被冻结并计入 `%steal`（峰值逼近 `80%` 上限，当前观测窗为 `65.0%`）。
 - **修复闭环**：立即摘除突发规格节点流量并替换为计算型独占 vCPU 实例；在 Prometheus 告警规则库新增刚性探针 `rate(node_cpu_seconds_total{mode="steal"}[2m]) > 0.02`，并在 CI 基础设施静态扫描（Terraform Sentinel）中拦截任何 `t2 / t3 / t4g` 等积分制规格流入生产命名空间。
 
 ## 第 6 章 · Runbook：云主机 `%st` 抖动、VM-Exit 风暴与热迁移排障清单
@@ -281,17 +279,17 @@ round-1 44.0 s, dirty/link ratio 112.0%, stop-copy cap 894.1 MiB
 
 ![虚机性能退化先按 Steal Time 与 VM-Exit 四路定界](assets/07-kvm-qemu-memory/fig-09.svg)
 
-- [ ] **1. 识别虚拟化底座类型与半虚拟化特性（客户机内）**：执行 `systemd-detect-virt` 与 `grep -oE 'hypervisor|kvm_pv_unhalt|kvm_pv_eoi|constant_tsc' /proc/cpuinfo | sort -u`。判据：KVM 客户机必须具备 `kvm_pv_unhalt`（半虚拟化自旋锁）与 `kvm_pv_eoi`；缺失时多核锁争用与中断尾延迟将成倍恶化，需升级客户机内核或修正 QEMU `-cpu host,+kvm_pv_unhalt` 参数。
+- [ ] **1. 识别虚拟化底座类型与半虚拟化特性（客户机内）**：执行 `systemd-detect-virt`、`grep -oE 'hypervisor|constant_tsc' /proc/cpuinfo | sort -u` 与 `dmesg | grep -iE 'PV spinlocks|kvm-guest'`（或用 `cpuid -1 -l 0x40000001` 查 KVM CPUID 特性位 `KVM_FEATURE_PV_UNHALT`/`KVM_FEATURE_PV_EOI`）。判据：KVM 客户机应具备 `PV spinlocks enabled` 与 PV EOI 特性；缺失时多核锁争用与中断尾延迟将显著恶化，需确认客户机内核开启 `CONFIG_PARAVIRT_SPINLOCKS` 及 QEMU `-cpu host,+kvm_pv_unhalt,+kvm_pv_eoi` 参数。
 - [ ] **2. 核查客户机 `%steal`（`%st`）算力窃取水位（客户机内）**：执行 `mpstat -P ALL 1 5`。判据：在线低延迟服务单核持续 `%st > 2%` 或峰值 `> 5%`，铁证指向宿主机 CPU 超卖争抢、宿主机 cgroups 限流或公有云突发实例积分耗尽；立即查看云监控 `CPUCreditBalance`，迁往计算型独占实例或降低宿主机超卖比。
 - [ ] **3. 核查客户机 TLB 未命中率与页表遍历停顿（客户机内）**：执行 `perf stat -e cycles,instructions,dTLB-loads,dTLB-load-misses -p <pid> -- sleep 5`（若云主机开放虚拟 PMU，叠加 `dtlb_load_misses.walk_pending`）。判据：`dTLB-load-misses / dTLB-loads > 1.0%` 且 `IPC < 0.70`，表明工作集击穿 `6.00 MiB` 标准页 TLB 并承受最高 `24 / 35` 次二维页表惩罚，转第 `4`、`8` 步启用双侧大页。
 - [ ] **4. 核验客户机内部静态大页挂载与生效（客户机内）**：检查 `grep -E 'HugePages_Total|HugePages_Free|Hugepagesize' /proc/meminfo`。判据：承载 `>= 32 GiB` 缓冲池的数据库或 JVM 虚机若 `HugePages_Total: 0`，需配置 `vm.nr_hugepages` 预留 `2 MiB`（或内核启动参数预留 `1 GiB`）静态大页并重启实例挂载。
-- [ ] **5. 实时剖析宿主机 `VM-Exit` 频率与轻量/重量占比（宿主机侧）**：执行 `sudo perf kvm stat live -d -p <qemu_pid>`。判据：剔除正常空闲 `HLT` 后，单颗 vCPU 非 `HLT` 陷入率 `> 50,000/s`，或 `IO_INSTRUCTION / MMIO` 平均耗时 `> 5 μs`，说明存在锁抢占风暴或残留未半虚拟化的模拟硬件（如串口高频输出、`e1000` 网卡），需切换 Virtio 并关闭串口高频日志。
+- [ ] **5. 实时剖析宿主机 `VM-Exit` 频率与轻量/重量占比（宿主机侧）**：执行 `sudo perf kvm stat live -d 5 -p <qemu_pid>`。判据：剔除正常空闲 `HLT` 后，单颗 vCPU 非 `HLT` 陷入率 `> 50,000/s`，或 `IO_INSTRUCTION / MMIO` 平均耗时 `> 5 μs`，说明存在锁抢占风暴或残留未半虚拟化的模拟硬件（如串口高频输出、`e1000` 网卡），需切换 Virtio 并关闭串口高频日志。
 - [ ] **6. 排查 `PAUSE_INSTRUCTION` 锁持有者抢占（LHP）（宿主机侧）**：在 `perf kvm stat` 中观察 `PAUSE_INSTRUCTION` 样本占比。判据：占比 `> 20%` 且宿主机 `load average > 物理逻辑核数`，说明持锁 vCPU 正被频繁抢占；对核心虚机实施 `virsh vcpupin` 物理绑核，切勿跨超卖池混跑大核数虚机。
 - [ ] **7. 审计 vCPU 线程 NUMA 亲和性与跨插槽漂移（宿主机侧）**：执行 `virsh vcpuinfo <dom>` 与 `numastat -p <qemu_pid>`。判据：单台虚机的 vCPU 与 `qemu` 内存横跨两个物理 NUMA 节点而客户机内部未暴露虚拟 vNUMA 拓扑，将引发隐性 `140 ns` 远端访存；使用 `<numatune mode="strict">` 将虚机严格收敛在单颗物理 Socket 内（详见 [SYS-06](./06-numa-pcie-iommu.md)）。
-- [ ] **8. 核验宿主机 TDP MMU 与底层 `hugetlbfs` 映射（宿主机侧）**：检查 `cat /sys/module/kvm/parameters/tdp_mmu` 与 `grep -A 6 'hugetlb' /proc/<qemu_pid>/smaps | head -n 20`。判据：`tdp_mmu` 必须为 `Y`；核心数据库虚机的 QEMU 内存后端必须绑定 `/dev/hugepages`（`1:1` 静态锁页），实现客户机与宿主机双侧 `2 MiB / 1 GiB` 对齐，将最坏二维遍历压回 `15` 次或 `8` 次。
+- [ ] **8. 核验宿主机 TDP MMU 与底层 `hugetlbfs` 映射（宿主机侧）**：检查 `cat /sys/module/kvm/parameters/tdp_mmu` 与 `grep -i -A 6 'hugetlb' /proc/<qemu_pid>/smaps | head -n 20`。判据：`tdp_mmu` 必须为 `Y`；核心数据库虚机的 QEMU 内存后端必须绑定 `/dev/hugepages`（`1:1` 静态锁页），实现客户机与宿主机双侧 `2 MiB / 1 GiB` 对齐，将最坏二维遍历压回 `15` 次或 `8` 次。
 - [ ] **9. 排查 `Virtio-Balloon` 充气与 `KSM` 同页合并干扰（宿主机侧）**：检查 `cat /sys/kernel/mm/ksm/run` 与 `virsh dommemstat <dom>` 中 `actual` 是否小于额定 `max_memory`。判据：生产低延迟与多租户宿主机必须强制 `echo 0 > /sys/kernel/mm/ksm/run`（防 CoW 毛刺与跨虚机侧信道泄露），并对核心库禁用气球动态缩容（配置 `<memballoon model='none'/>`）。
-- [ ] **10. 确认 `APICv / AVIC` 与投递中断硬件加速就绪（宿主机侧）**：检查 `cat /sys/module/kvm_intel/parameters/enable_apicv`（AMD 查 `kvm_amd/parameters/avic`）及 `dmesg | grep -i 'Posted-Interrupts'`。判据：必须返回 `Y` 且 IOMMU 开启中断重映射；若为 `N`，每次网卡收包与写 `EOI` 将额外付出 `2` 次 `VM-Exit`，需核查 BIOS `VT-d` 与内核启动参数 `intremap=on`。
-- [ ] **11. 监控热迁移实时脏页速率与剩余收敛量（宿主机侧）**：迁移期间执行 `virsh domjobinfo <dom> --completed`（关注 `Memory bandwidth`、`Dirty rate` 与 `Iteration`）。判据：当 `Dirty rate * PageSize >= Memory bandwidth` 且连续 `3` 轮 `Data remaining` 不下降，判定 Pre-Copy 发散；严禁盲目把 `max-downtime` 调高到秒级（刚性守住 `<= 300 ms`）。
+- [ ] **10. 确认 `APICv / AVIC` 与投递中断硬件加速就绪（宿主机侧）**：检查 `cat /sys/module/kvm_intel/parameters/enable_apicv`（AMD 查 `kvm_amd/parameters/avic`）及 `dmesg | grep -iE 'IRQ remapping|DMAR-IR'`。判据：必须返回 `Y` 且 IOMMU 开启中断重映射；若为 `N`，每次网卡收包与写 `EOI` 将额外付出 `2` 次 `VM-Exit`，需核查 BIOS `VT-d` 与内核启动参数 `intremap=on`。
+- [ ] **11. 监控热迁移实时脏页速率与剩余收敛量（宿主机侧）**：迁移期间执行 `virsh domjobinfo <dom>`（关注 `Memory bandwidth`、`Dirty rate` 与 `Iteration`；迁移结束后才加 `--completed` 查历史统计）。判据：当 `Dirty rate * PageSize >= Memory bandwidth` 且连续 `3` 轮 `Data remaining` 不下降，判定 Pre-Copy 发散；严禁盲目把 `max-downtime` 调高到秒级（刚性守住 `<= 300 ms`）。
 - [ ] **12. 按故障场景分级启用 `Multifd`、`Auto-Converge` 或 `Post-Copy`（宿主机侧）**：先开启 `multifd`（`4–16` 通道）打满 `25–100 Gbps` 专线；若业务写脏仍超线速且允许短暂降速，追加 `--auto-converge`；若宿主机硬件健康、仅为计划内撤离且业务不接受节流，可在 Pre-Copy `2` 轮后切 `--postcopy`（硬件濒危随时掉电的宿主机严禁启用 Post-Copy，一律改走应用层主从切流）。
 
 ## 延伸阅读
@@ -315,15 +313,15 @@ round-1 44.0 s, dirty/link ratio 112.0%, stop-copy cap 894.1 MiB
 
 [5] Linux Kernel Organization. Kernel-based Virtual Machine (KVM) Documentation (virt/kvm) (2024) [https://docs.kernel.org/virt/kvm/index.html](https://docs.kernel.org/virt/kvm/index.html)
 
-[6] QEMU Project. QEMU System Emulation & KVM Accelerator Architecture Documentation (2024) [https://www.qemu.org/docs/master/system/introduction.html](https://www.qemu.org/docs/master/system/introduction.html)
+[6] QEMU Project. Introduction — QEMU System Emulation Documentation [https://www.qemu.org/docs/master/system/introduction.html](https://www.qemu.org/docs/master/system/introduction.html)
 
-[7] Thomas Friebel & Sebastian Biemueller. How to Deal with Lock Holder Preemption (Xen Summit North America, 2008; Wayback archive) [http://web.archive.org/web/20120714103352/http://xen.org/files/xensummitboston08/LHP.pdf](http://web.archive.org/web/20120714103352/http://xen.org/files/xensummitboston08/LHP.pdf)
+[7] Thomas Friebel. Preventing Guests from Spinning Around: How to Deal with Lock-Holder Preemption (Xen Summit Boston, 2008; Wayback archive) [https://web.archive.org/web/20120714103352/http://xen.org/files/xensummitboston08/LHP.pdf](https://web.archive.org/web/20120714103352/http://xen.org/files/xensummitboston08/LHP.pdf)
 
-[8] Jonathan Corbet. Paravirtualized Spinlocks in KVM (qspinlock & pvqspinlock) (LWN.net, 2013) [https://lwn.net/Articles/558284/](https://lwn.net/Articles/558284/)
+[8] Linux Kernel Organization. Linux KVM Hypercall Documentation (KVM_HC_KICK_CPU) [https://docs.kernel.org/virt/kvm/x86/hypercalls.html](https://docs.kernel.org/virt/kvm/x86/hypercalls.html)
 
 [9] Ravi Bhargava, Benjamin Serebrin, Francesco Spadini & Srilatha Manne. Accelerating Two-Dimensional Page Walks for Virtualized Systems (ACM ASPLOS, 2008) [https://doi.org/10.1145/1346281.1346286](https://doi.org/10.1145/1346281.1346286)
 
-[10] Linux Kernel Organization. KVM x86 MMU Virtualization & TDP MMU Documentation (2024) [https://docs.kernel.org/virt/kvm/x86/mmu.html](https://docs.kernel.org/virt/kvm/x86/mmu.html)
+[10] Linux Kernel Organization. The x86 kvm shadow mmu [https://docs.kernel.org/virt/kvm/x86/mmu.html](https://docs.kernel.org/virt/kvm/x86/mmu.html)
 
 [11] Carl A. Waldspurger. Memory Resource Management in VMware ESX Server (USENIX OSDI, 2002) [https://doi.org/10.1145/844128.844146](https://doi.org/10.1145/844128.844146)
 
@@ -337,13 +335,13 @@ round-1 44.0 s, dirty/link ratio 112.0%, stop-copy cap 894.1 MiB
 
 [16] Michael R. Hines, Umesh Deshpande & Kartik Gopalan. Post-Copy Live Migration of Virtual Machines (ACM SIGOPS Operating Systems Review, 2009) [https://doi.org/10.1145/1618525.1618528](https://doi.org/10.1145/1618525.1618528)
 
-[17] QEMU Project. QEMU Live Migration Framework, Multifd, Auto-Converge & Post-Copy Documentation (2024) [https://www.qemu.org/docs/master/devel/migration/main.html](https://www.qemu.org/docs/master/devel/migration/main.html)
+[17] QEMU Project. QEMU QMP Reference Manual (Migration Capabilities & Parameters) [https://www.qemu.org/docs/master/interop/qemu-qmp-ref.html](https://www.qemu.org/docs/master/interop/qemu-qmp-ref.html)
 
-[18] Linux Kernel Organization. KVM Dirty Ring Logging & Page Modification Logging API Documentation (2024) [https://docs.kernel.org/virt/kvm/api.html](https://docs.kernel.org/virt/kvm/api.html)
+[18] Linux Kernel Organization. The Definitive KVM (Kernel-based Virtual Machine) API Documentation [https://docs.kernel.org/virt/kvm/api.html](https://docs.kernel.org/virt/kvm/api.html)
 
-[19] Brendan Gregg. Linux perf Examples & KVM Virtualization Tracing (2020) [https://www.brendangregg.com/perf.html](https://www.brendangregg.com/perf.html)
+[19] Linux man-pages Project. perf-kvm(1) — Tool to trace/measure KVM guest OS [https://man7.org/linux/man-pages/man1/perf-kvm.1.html](https://man7.org/linux/man-pages/man1/perf-kvm.1.html)
 
-[20] Amazon Web Services. Key Concepts and Definitions for Burstable Performance Instances (CPU Credits & Steal Time) (2024) [https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-credits-baseline-concepts.html](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-credits-baseline-concepts.html)
+[20] Amazon Web Services. Key concepts for burstable performance instances [https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-credits-baseline-concepts.html](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-credits-baseline-concepts.html)
 
 ---
 

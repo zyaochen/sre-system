@@ -37,5 +37,5 @@
 <polygon points="612,231.8 622,237.8 612,243.8" fill="#8F959E"/>
 <polyline points="872,237.8 906,237.8" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="906,231.8 916,237.8 906,243.8" fill="#8F959E"/>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Intel SDM Vol. 3C Chap. 29 APIC Virtualization</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Intel SDM Vol. 3C Chap. 32 APIC Virtualization</text>
 </svg>
