@@ -2,7 +2,7 @@
   "type": "bars",
   "title": "容器启动平均仅读 6% 镜像数据，EROFS 内核态懒加载将 20 GiB 冷启动压至 3.2 s",
   "subtitle": "20 GiB AI 推理镜像在 500 MB/s 仓库带宽与 NVMe 节点上的首包就绪耗时对比（示意基准）",
-  "source": "来源：Harter et al. FAST 2016 Slacker、LWN 886985 EROFS+fscache 与本文第 2 章算例",
+  "source": "来源：Harter et al. FAST 2016 Slacker、Linux 6.6 EROFS+fscache 文档与本文第 2 章算例",
   "unit": " s",
   "rows": [
     {

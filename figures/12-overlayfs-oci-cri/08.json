@@ -1,7 +1,7 @@
 {
   "type": "timeline",
   "title": "Generic PLEG 阻塞超 180 s 即判节点 NotReady，Evented PLEG 靠事件流破局",
-  "subtitle": "横轴为故障演进秒数；90% 以上的 PLEG 超时根因在下层存储 I/O、CNI 或内核锁阻塞 CRI 响应",
+  "subtitle": "横轴为故障演进秒数；绝大多数 PLEG 超时根因在下层存储 I/O、CNI 或内核锁阻塞 CRI 响应",
   "source": "来源：Kubernetes pkg/kubelet/pleg 源码阈值与 KEP-3386 Evented PLEG 规范",
   "axis": {
     "min": 0,
@@ -70,12 +70,12 @@
       ]
     },
     {
-      "label": "Evented PLEG (1.27+)",
+      "label": "Evented PLEG (Alpha)",
       "spans": [
         {
           "start": 0,
           "end": 195,
-          "text": "订阅 CRI 事件流推送 + 兜底 Relist 拉宽至 300 s",
+          "text": "订阅 CRI 事件流加速感知（1.30 退回 Alpha，1.37 保留全局轮询）",
           "tone": "main"
         }
       ]

@@ -41,7 +41,7 @@
         "clone 空间 + 写入 cgroups",
         "pivot_root 切根拉起容器"
       ],
-      "metric": "约 42 ms 即退出",
+      "metric": "初始化完成即退出",
       "tone": "contrast"
     },
     {
