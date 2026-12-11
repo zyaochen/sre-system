@@ -2,7 +2,7 @@
   "type": "compare",
   "title": "裸金属开 passthrough=1 消除 15%–30% IOMMU 损耗",
   "subtitle": "Linux 内核三种 IOMMU DMA 映射策略的 IOTLB 刷新代价与隔离边界",
-  "source": "来源：Linux Kernel IOMMU 文档与 Peleg USENIX ATC 2015",
+  "source": "来源：Linux Kernel IOMMU 文档、Peleg USENIX ATC 2015 与 100G 场景量级示意",
   "cards": [
     {
       "title": "Strict 严格模式",

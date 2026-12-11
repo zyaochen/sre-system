@@ -2,7 +2,7 @@
   "type": "flow",
   "title": "开启 ACS 迫使同 Switch P2P DMA 绕回根复合体",
   "subtitle": "ACS Upstream Forwarding 置位时，同颗 PCIe Switch 下网卡到 GPU 的折返路径",
-  "source": "来源：PCIe Base Spec ACS 章节与 NVIDIA GPUDirect RDMA 指南",
+  "source": "来源：PCIe Base Spec ACS 章节与 NVIDIA NCCL GPU Troubleshooting 文档",
   "numbered": true,
   "steps": [
     {
@@ -25,7 +25,7 @@
       "lines": [
         "上行经 IOMMU 翻译再折返"
       ],
-      "metric": "-55%",
+      "metric": "绕行降速",
       "tone": "risk"
     },
     {

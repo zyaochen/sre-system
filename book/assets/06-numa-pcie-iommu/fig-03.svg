@@ -36,7 +36,7 @@
 <text x="470" y="437.6" font-size="13" fill="#1F2329">跌破 low 水线触发本地回收</text>
 <polyline points="460,446 1008,446" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="1008,440 1018,446 1008,452" fill="#8F959E"/>
-<text x="1010" y="478.6" font-size="13" fill="#1F2329" text-anchor="end">zone_reclaim=1 拒借远端页</text>
+<text x="1010" y="478.6" font-size="13" fill="#1F2329" text-anchor="end">zone_reclaim=1 优先本地回收</text>
 <polyline points="1020,487 752,487" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="752,481 742,487 752,493" fill="#8F959E"/>
 <text x="1010" y="519.5" font-size="13" fill="#1F2329" text-anchor="end">狂换匿名页 · 延迟飙百倍</text>

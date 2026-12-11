@@ -2,7 +2,7 @@
   "type": "layers",
   "title": "服务器拓扑四层物理边界决定访存与 DMA 真实吞吐",
   "subtitle": "自上而下穿透内核分配策略、跨路互联、IOMMU 页表与 PCIe/CXL 根复合体",
-  "source": "来源：Linux 6.x NUMA/IOMMU 文档与 PCIe Base Spec 6.0",
+  "source": "来源：Linux 6.x NUMA/IOMMU 文档、PCIe Base Spec 6.0 与典型场景量级示意",
   "layers": [
     {
       "name": "内核策略层",

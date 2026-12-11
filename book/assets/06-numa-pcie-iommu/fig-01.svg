@@ -50,5 +50,5 @@
 <text x="1080" y="319" font-size="14" fill="#1F2329" text-anchor="middle">lspci -vvv</text>
 <rect x="1016" y="346" width="128" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
 <text x="1080" y="373" font-size="14" fill="#1F2329" text-anchor="middle">perf stat</text>
-<text x="40" y="524" font-size="12" fill="#646A73" data-role="source">来源：Linux 6.x NUMA/IOMMU 文档与 PCIe Base Spec 6.0</text>
+<text x="40" y="524" font-size="12" fill="#646A73" data-role="source">来源：Linux 6.x NUMA/IOMMU 文档、PCIe Base Spec 6.0 与典型场景量级示意</text>
 </svg>

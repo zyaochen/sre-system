@@ -2,7 +2,7 @@
   "type": "bars",
   "title": "CXL.mem 延迟 250 ns，填平跨路内存与闪存断层",
   "subtitle": "对数坐标（log10）对比本地 DDR5、跨跳 DRAM、CXL Type 3 内存池与 NVMe 读延迟",
-  "source": "来源：Pond (ASPLOS 2023) 与 CXL Consortium 3.0 实测典型值",
+  "source": "来源：TPP (ASPLOS 2023) Fig. 2 介质延迟区间与典型量级示意",
   "log": true,
   "unit": " ns",
   "rows": [
