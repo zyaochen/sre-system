@@ -45,8 +45,8 @@
         },
         {
           "id": "lock",
-          "title": "内核全局锁",
-          "sub": "mmap_lock 争抢",
+          "title": "内核共享锁",
+          "sub": "zone->lock / lru_lock 争抢",
           "tone": "base"
         }
       ]

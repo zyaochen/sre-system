@@ -2,7 +2,7 @@
   "type": "bars",
   "title": "纯在线集群声明 75% 却仅跑 18%，混部将实跑拉升至 55%",
   "subtitle": "单集群平均 CPU 与内存水位对比（%）；蓝色为开启微架构隔离后的混部稳态",
-  "source": "来源：Tirmazi et al. EuroSys 2020 (Borg) 与 CNCF 混部公开基准整理",
+  "source": "来源：参照 Tirmazi et al. EuroSys 2020 (Borg) 剪刀差现象构造的典型混部示意水位",
   "unit": "%",
   "series": [
     {
