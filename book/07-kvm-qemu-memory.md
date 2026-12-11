@@ -51,8 +51,8 @@ Intel VT-x 为每颗活跃 vCPU 配有一块物理地址 `4 KiB` 对齐的 VMCS�
 
 ![轻重两类 VM-Exit 耗时差十倍，退回用户态 QEMU 最昂贵](assets/07-kvm-qemu-memory/fig-02.svg)
 
-- **路径 A：Lightweight VM-Exit（轻量级陷入，全程 `0.5–1.5 μs`）**。执行 `CPUID`、读写内核托管 `MSR`、触发 `EPT_VIOLATION` 缺页或访问内核态虚拟中断控制器（In-kernel `irqchip`）时，硬件写 VMCS 切入 `VMX Root Ring 0`（硅片切换约 `400–900` 周期），`vcpu_enter_guest()` 在宿主机内核原地处理后直接 `VMRESUME` 返回，单次稳定在 `0.5–1.5 μs`。
-- **路径 B：Heavyweight VM-Exit（重量级陷入，全程 `5–20 μs`）**。读写传统全模拟硬件（模拟 `e1000` 网卡、IDE、串口 `/dev/ttyS0` `0x3f8` 端口）的 PIO/MMIO 时，KVM 内核将原因写入共享页 `struct kvm_run`，令 `ioctl(KVM_RUN)` 退回宿主机 `Ring 3` 的 QEMU 进程；QEMU 争抢全局互斥锁 BQL（Big QEMU Lock）模拟寄存器并执行宿主机系统调用后，再重调 `ioctl(KVM_RUN)` 返回客户机，往返耗时涨至 `5–20 μs`。生产高吞吐虚机因此应改用 Virtio 共享环与 `vhost` 异步机制（见 [SYS-08](./08-virtio-vfio-offload.md)）。
+- **路径 A：Lightweight VM-Exit（轻量级陷入，经验量级 `0.5–1.5 μs`）**。执行 `CPUID`、读写内核托管 `MSR`、触发 `EPT_VIOLATION` 缺页或访问内核态虚拟中断控制器（In-kernel `irqchip`）时，硬件写 VMCS 切入 `VMX Root Ring 0`（硅片切换约 `400–900` 周期），`vcpu_enter_guest()` 在宿主机内核原地处理后直接 `VMRESUME` 返回，单次稳定在 `0.5–1.5 μs`。
+- **路径 B：Heavyweight VM-Exit（重量级陷入，经验量级 `5–20 μs`）**。读写传统全模拟硬件（模拟 `e1000` 网卡、IDE、串口 `/dev/ttyS0` `0x3f8` 端口）的 PIO/MMIO 时，KVM 内核将原因写入共享页 `struct kvm_run`，令 `ioctl(KVM_RUN)` 退回宿主机 `Ring 3` 的 QEMU 进程；QEMU 争抢全局互斥锁 BQL（Big QEMU Lock）模拟寄存器并执行宿主机系统调用后，再重调 `ioctl(KVM_RUN)` 返回客户机，往返耗时涨至 `5–20 μs`。生产高吞吐虚机因此应改用 Virtio 共享环与 `vhost` 异步机制（见 [SYS-08](./08-virtio-vfio-offload.md)）。
 
 ### 1.3 perf kvm stat 现场解剖、PLE 锁持有者抢占与 %st（Steal Time）飙高根因
 
@@ -249,7 +249,7 @@ round-1 44.0 s, dirty/link ratio 112.0%, stop-copy cap 894.1 MiB
 
 ![热迁移不收敛时按吞吐瓶颈与故障半径选定兜底策略](assets/07-kvm-qemu-memory/fig-08.svg)
 
-1. **Multifd（多线程并行通道，扩大分母 $`R_{\text{link}}`$，生产默认首选）**：传统 QEMU 单线程迁移受限于单核封包吞吐，单流上限卡在 `8–12 Gbps`。开启 `multifd` 并配置 `4–16` 个并发线程后，发送负载分摊至多核多条 TCP 流，轻松跑满 `25–100 Gbps` 线速，且切换前权威状态留在源机，随时可执行 `virsh domjobabort <dom>` 零损回退。
+1. **Multifd（多线程并行通道，扩大分母 $`R_{\text{link}}`$，生产默认首选）**：传统 QEMU 单线程迁移受限于单核封包吞吐，单流经验上限常在 `8–12 Gbps` 左右（视 CPU 与网卡而异）。开启 `multifd` 并配置 `4–16` 个并发线程后，发送负载分摊至多核多条 TCP 流，轻松跑满 `25–100 Gbps` 线速，且切换前权威状态留在源机，随时可执行 `virsh domjobabort <dom>` 零损回退。
 2. **Auto-Converge（自动收敛节流，压小分子 $`R_{\text{dirty}}`$）**：链路已满仍不收敛时，启用 `--auto-converge` 会在迭代停滞期周期性冻结 vCPU 线程，起始节流 `20%` 并按 `10%` 步长递加（幅度 `20%–99%`）[[17]](https://www.qemu.org/docs/master/interop/qemu-qmp-ref.html)，以可控吞吐降级强压脏页率低于带宽。
 3. **Post-Copy（后拷贝切流，Hines et al. 2009）** [[16]](https://doi.org/10.1145/1618525.1618528)：Pre-Copy `1–2` 轮不收敛后调 `virsh migrate-postcopy`，立即暂停源端并仅传几 MiB 寄存器与设备状态到目的端恢复运行；目的端借 `userfaultfd` 拦截未达内存页向源端按需高优拉取（后台同步推送余页）。关键风险：切换初期伴随跨网缺页毫秒毛刺，且全量推完前最新状态横跨两机——一旦源宿主机在此窗口掉电或断网，目的端虚机将丢页故障；硬件濒危撤离应避免盲切 Post-Copy。
 
