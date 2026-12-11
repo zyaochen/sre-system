@@ -14,13 +14,13 @@
       "memory.min",
       "硬内存保护下界",
       "全局回收绝不触碰该组页面",
-      "极高优保底（慎防整机 OOM）"
+      "Guaranteed 映射 requests（慎防 OOM）"
     ],
     [
       "memory.low",
       "尽力而为软保护",
       "有其他可回收组时跳过本组",
-      "Memory QoS 映射 requests"
+      "Burstable 映射 requests"
     ],
     [
       "memory.high",
@@ -33,7 +33,7 @@
         "text": "分配返回前同步直接回收降速",
         "tone": "main"
       },
-      "KEP-2570 推荐约 0.8×limits"
+      "KEP-2570 默认因子 0.9 差值公式"
     ],
     [
       "memory.max",
