@@ -256,7 +256,7 @@ $ cat /proc/34901/task/34901/stack
 
 上述双栈揭示了凶险的 `D` 态锁连坐 [[21]](https://lwn.net/Articles/787629/)：源头线程 `31088` 读 `mmap` 映射的故障 NFS/慢盘文件缺页持 `mmap_lock` 卡入 `D` 态，同进程另一线程排队请求 `mmap_lock` 写锁；由于内核 `rw_semaphore` 有写者排队时阻塞后续读者，`node_exporter` 或 `ps aux` 读 `/proc/31042/cmdline`（调 `access_remote_vm` 拿读锁）当场连坐变 `D`。若 SSH 已失联，通过带外串口执行 `echo w > /proc/sysrq-trigger` 即可把所有阻塞栈打印至 `dmesg` [[18]](https://docs.kernel.org/admin-guide/sysrq.html)。
 
-同时必须严管 `khungtaskd` 参数 [[19]](https://docs.kernel.org/admin-guide/sysctl/kernel.html)：`kernel.hung_task_timeout_secs`（默认 `120` 秒）在任务连续 `120 s` 零切换时打印栈告警；而 `kernel.hung_task_panic` 在挂载共享存储或运行有状态数据库的节点上应锁定为 `0`（若误设为 `1`，一次 `130 s` 存储抖动就会触发全集群同时 Panic 重启）。
+同时必须严管 `khungtaskd` 参数 [[19]](https://docs.kernel.org/admin-guide/sysctl/kernel.html)：`kernel.hung_task_timeout_secs`（默认 `120` 秒）在任务连续 `120 s` 零切换时打印栈告警；而 `kernel.hung_task_panic` 在挂载共享存储或运行有状态数据库的节点上应锁定为 `0`（若误设为 `1`，一次超过阈值的共享存储抖动就可能让挂同一存储的节点同时 Panic 重启）。
 
 ## 第 5 章 · 经典反模式与三起故障复盘
 
@@ -272,7 +272,7 @@ $ cat /proc/34901/task/34901/stack
 
 ### 5.3 【示意】故障三：网关开启 `SCHED_FIFO` 且设 `sched_rt_runtime_us=-1`，死循环 `10 s` 冻死整机管控
 
-现象与根因：某流媒体转发容器为压低抖动，在启动脚本写入 `sched_rt_runtime_us = -1` 并用 `chrt -f 80` 将 `16` 个工作线程设为 `SCHED_FIFO`（宿主机共 `16` vCPU）。遭遇畸形包触发纯用户态重试死循环后，`16` 个无时间片的实时线程焊死全部核心，普通优先级的 `sshd`、`kubelet` 与 `ksoftirqd/N` 连 `1 μs` 都抢不到，`10 s` 内失联被标 `NotReady` [[6]](https://docs.kernel.org/scheduler/sched-rt-group.html)。防线：严守 `sched_rt_runtime_us = 950000`（预留 `5%` 救生带宽）；容器默认剥夺 `CAP_SYS_NICE`；专用实时节点应用 `cpuset` 预留 `CPU 0-1` 为 Housekeeping 管控核。
+现象与根因：某流媒体转发容器为压低抖动，在启动脚本写入 `sched_rt_runtime_us = -1` 并用 `chrt -f 80` 将 `16` 个工作线程设为 `SCHED_FIFO`（宿主机共 `16` vCPU）。遭遇畸形包触发纯用户态重试死循环后，`16` 个无时间片的实时线程焊死全部核心，普通优先级的 `sshd`、`kubelet` 与 `ksoftirqd/N` 连 `1 μs` 都抢不到，kubelet 心跳中断，超过 `node-monitor-grace-period` 后被标 `NotReady` [[6]](https://docs.kernel.org/scheduler/sched-rt-group.html)。防线：严守 `sched_rt_runtime_us = 950000`（预留 `5%` 救生带宽）；容器默认剥夺 `CAP_SYS_NICE`；专用实时节点应用 `cpuset` 预留 `CPU 0-1` 为 Housekeeping 管控核。
 
 ## 第 6 章 · Runbook：CPU 调度延迟、Load 飙高与 D/Z 进程排障清单
 
@@ -320,7 +320,6 @@ $ cat /proc/34901/task/34901/stack
 [7] Ingo Molnar. CFS Nice Levels and Multiplicative Weight Design (Documentation/scheduler/sched-nice-design.rst) (2024) [https://docs.kernel.org/scheduler/sched-nice-design.html](https://docs.kernel.org/scheduler/sched-nice-design.html)
 
 [8] Jonathan Corbet. Per-Entity Load Tracking (PELT in Linux 3.8) (LWN.net, 2013) [https://lwn.net/Articles/531853/](https://lwn.net/Articles/531853/)
-
 
 [9] Jonathan Corbet. An EEVDF CPU Scheduler for Linux (LWN.net, 2023) [https://lwn.net/Articles/925371/](https://lwn.net/Articles/925371/)
 
