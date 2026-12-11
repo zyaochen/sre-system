@@ -1,13 +1,13 @@
 {
   "type": "bars",
   "title": "并行计算与浏览器负载对 /dev/shm 需求远超默认 64 MiB 红线",
-  "subtitle": "横轴采用对数坐标（单位 MiB）；超过 OCI 默认 64 MiB 阈值后触发缺页 SIGBUS 无 OOM 崩溃",
-  "source": "来源：Docker/containerd 默认 shm 规范、PyTorch 与 NCCL 运维实践",
+  "subtitle": "横轴采用对数坐标（单位 MiB）；超过 Docker/containerd 默认 64 MiB 阈值后触发缺页 SIGBUS 无 OOM 崩溃",
+  "source": "来源：Docker/containerd 默认 shm 配置与典型并发负载估算",
   "unit": " MiB",
   "log": true,
   "ref": {
     "value": 64,
-    "label": "OCI 默认上限 64 MiB"
+    "label": "Docker/containerd 默认上限 64 MiB"
   },
   "rows": [
     {

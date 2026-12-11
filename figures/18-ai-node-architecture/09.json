@@ -33,7 +33,7 @@
         "tone": "contrast",
         "children": [
           {
-            "label": "cudaInit 卡 2–5 s",
+            "label": "cudaInit 卡 1–3 s/卡",
             "sub": "启用 nvidia-persistenced"
           },
           {
@@ -52,7 +52,7 @@
         "tone": "good",
         "children": [
           {
-            "label": "Mlocked 逼近物理上限",
+            "label": "主机锁页逼近物理上限",
             "sub": "收敛 num_workers 与预取"
           },
           {

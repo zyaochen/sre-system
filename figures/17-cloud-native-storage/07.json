@@ -45,7 +45,7 @@
         {
           "id": "meta_mem",
           "title": "客户端属性缓存",
-          "sub": "attr-timeout=60 s 挡 stat",
+          "sub": "--attr-cache=60 挡 stat",
           "tone": "main"
         },
         {

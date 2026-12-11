@@ -2,7 +2,7 @@
   "type": "milestones",
   "title": "十六年演进终结双轨制，K8s 1.31 起 v1 退入维护模式",
   "subtitle": "从 Linux 2.6.24 合入 v1 到 Kubernetes 全面切换 cgroups v2 的关键节点",
-  "source": "来源：Linux Kernel Release Notes 与 Kubernetes SIG-Node KEP-3104",
+  "source": "来源：Linux Kernel Release Notes 与 Kubernetes SIG-Node KEP-4569",
   "items": [
     {
       "when": "2008 · 2.6.24",

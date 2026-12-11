@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">DPU 硬件卸载较内核 vhost 压低 82% 尾延迟并归还宿主机核</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单队列 QD=32 下 4 KiB 随机读 p99 尾延迟对比（越短越快，虚线为 5.0 μs 低延迟存储红线）</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">虚拟化 I/O 路径开销 p99 尾延迟示意对比（不含物理介质延迟，虚线为 5.0 μs 路径红线）</text>
 <text x="191.7" y="148.5" font-size="14" fill="#1F2329" text-anchor="end">QEMU 纯软件全模拟</text>
 <rect x="205.7" y="129.6" width="954.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
 <rect x="205.7" y="129.6" width="668.2" height="28" rx="4" fill="#F54A45" data-role="bar"/>
 <text x="881.9" y="148.1" font-size="13" fill="#D83931" font-weight="bold">68 μs</text>
 <text x="931.1" y="148.1" font-size="13" fill="#646A73">· 频繁同步 VM-Exit 放大抖动</text>
-<text x="191.7" y="190.5" font-size="14" fill="#1F2329" text-anchor="end">内核态 vhost-blk</text>
+<text x="191.7" y="190.5" font-size="14" fill="#1F2329" text-anchor="end">内核态 vhost-scsi</text>
 <rect x="205.7" y="171.6" width="954.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
 <rect x="205.7" y="171.6" width="196.5" height="28" rx="4" fill="#FF8800" data-role="bar"/>
 <text x="410.2" y="190.1" font-size="13" fill="#D46B08" font-weight="bold">20 μs</text>
@@ -32,5 +32,5 @@
 <line x1="254.8" y1="285.6" x2="254.8" y2="295.6" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
 <line x1="254.8" y1="327.6" x2="254.8" y2="331.6" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="254.8" y="349.6" font-size="12" fill="#646A73" text-anchor="middle">低延迟存储 p99 红线 5.0 μs</text>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：SPDK NVMe/vhost 测试基线与本文可复算排队模型</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本文虚拟化路径开销示意模型（不含物理 NVMe 介质延迟）</text>
 </svg>

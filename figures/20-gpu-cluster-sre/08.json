@@ -2,7 +2,7 @@
   "type": "cycle",
   "title": "四级纵深防御在 AllReduce 扩散前拦截静默数据损坏",
   "subtitle": "针对零 Xid、零 ECC 报错的劣质 SM 算错（SDC），从准入压测到弹性热恢复的闭环护栏",
-  "source": "来源：Meta Revisiting Reliability (arXiv:2410.21680) 与 NVIDIA DCGM 诊断指南",
+  "source": "来源：Llama 3 (arXiv:2407.21783)、arXiv:2410.21680 与 NVIDIA DCGM 诊断指南",
   "center": "零污染守护全局权重",
   "steps": [
     {

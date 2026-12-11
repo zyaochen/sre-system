@@ -28,7 +28,7 @@
 <text x="588.6" y="207.9" font-size="14" fill="#1F2329">4–6 核 (重型陷出)</text>
 <text x="773.6" y="207.9" font-size="14" fill="#1F2329">原生无感支持</text>
 <text x="947.8" y="207.9" font-size="14" fill="#1F2329">纯软件零硬件依赖</text>
-<text x="58" y="259.9" font-size="14" fill="#1F2329">内核 vhost (net/blk)</text>
+<text x="58" y="259.9" font-size="14" fill="#1F2329">内核 vhost (net/scsi)</text>
 <text x="354.1" y="259.9" font-size="14" fill="#1F2329" text-anchor="middle">10–15 μs</text>
 <text x="445.5" y="259.9" font-size="14" fill="#1F2329">400k–600k</text>
 <text x="588.6" y="259.9" font-size="14" fill="#1F2329">2–4 核 (内核线程)</text>

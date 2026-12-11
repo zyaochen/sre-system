@@ -30,5 +30,5 @@
 <line x1="338.7" y1="123.6" x2="338.7" y2="295.6" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
 <line x1="338.7" y1="327.6" x2="338.7" y2="331.6" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="338.7" y="349.6" font-size="12" fill="#646A73" text-anchor="middle">在线推理弹性扩容 5.0 s 目标线</text>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Harter et al. FAST 2016 Slacker、LWN 886985 EROFS+fscache 与本文第 2 章算例</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Harter et al. FAST 2016 Slacker、Linux 6.6 EROFS+fscache 文档与本文第 2 章算例</text>
 </svg>

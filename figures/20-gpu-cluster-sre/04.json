@@ -1,20 +1,15 @@
 {
   "type": "bars",
-  "title": "Llama 3 万卡训练 419 次意外中断中 58.7% 源于 GPU 与 HBM",
-  "subtitle": "16,384 张 H100 连续 54 天预训练（集群 MTBF 3.09 h）的意外中断根因拆解",
-  "source": "来源：Meta Llama 3 Herd of Models (Dubey et al., arXiv:2407.21783) §3.3",
+  "title": "Llama 3 万卡训练 419 次意外中断中 64.0% 源于 GPU 子系统",
+  "subtitle": "16,384 张 H100 连续 54 天预训练（折算 MTBF 3.09 h）表 5 前六大单项中断源",
+  "source": "来源：The Llama 3 Herd of Models (Grattafiori, Dubey et al., arXiv:2407.21783) §3.3.4",
   "unit": " 次",
   "rows": [
     {
-      "label": "GPU 处理器与 NVLink 故障 (35.3%)",
+      "label": "通用 GPU 故障 Faulty GPU (35.3%)",
       "value": 148,
       "tone": "risk",
       "note": "头号故障源"
-    },
-    {
-      "label": "主机 CPU / SSD / PSU 维护异常 (17.7%)",
-      "value": 74,
-      "tone": "base"
     },
     {
       "label": "GPU HBM3 显存故障 (17.2%)",
@@ -23,18 +18,23 @@
       "note": "ECC / 重映射"
     },
     {
-      "label": "交换机 / 光模块 / NIC 网络异常 (12.9%)",
+      "label": "软件 Bug (12.9%)",
       "value": 54,
       "tone": "contrast"
     },
     {
-      "label": "软件 Bug 与瞬态未明异常 (10.7%)",
-      "value": 45,
+      "label": "网络交换机与线缆异常 (8.4%)",
+      "value": 35,
       "tone": "base"
     },
     {
-      "label": "GPU 片上 SRAM 故障 (6.2%)",
-      "value": 26,
+      "label": "主机非计划维护 (7.6%)",
+      "value": 32,
+      "tone": "base"
+    },
+    {
+      "label": "GPU 片上 SRAM 故障 (4.5%)",
+      "value": 19,
       "tone": "risk"
     }
   ]

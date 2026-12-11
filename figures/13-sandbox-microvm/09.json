@@ -1,8 +1,8 @@
 {
   "type": "sequence",
   "title": "Dirty Pipe 借残留合并标志绕过只读校验，直接覆写宿主共享页缓存",
-  "subtitle": "CVE-2022-0847 逃逸时序：普通 pipe2/splice/write 均在 seccomp 白名单内，唯独立内核可彻底阻断",
-  "source": "来源：Max Kellermann Dirty Pipe 披露报告（Linux 5.8–5.16.10，2022）",
+  "subtitle": "CVE-2022-0847 容器逃逸推演时序：普通 pipe2/splice/write 均在 seccomp 白名单内，共享宿主内核防线失效",
+  "source": "来源：据 Max Kellermann Dirty Pipe 披露报告（Linux 5.8–5.16.10，2022）机制推演的容器场景",
   "actors": [
     {
       "name": "非特权容器",

@@ -50,5 +50,5 @@
 <text x="899.1" y="453.4" font-size="13" fill="#D83931" font-weight="bold">全命名空间无界 PodAntiAffinity</text>
 <text x="899.1" y="469.4" font-size="12" fill="#D83931">5pods/s</text>
 <text x="879.1" y="436" font-size="13" fill="#D83931" font-weight="bold" text-anchor="end">对称扫描雪崩</text>
-<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes SIG-Scheduling SchedulerPerf 模型与本文 1.3–1.4 节复算</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：按 Kubernetes 5,000 节点默认基线（100–150 pods/s）与复杂度退化趋势构造的示意曲线</text>
 </svg>

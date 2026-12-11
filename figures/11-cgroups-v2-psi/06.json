@@ -1,8 +1,8 @@
 {
   "type": "flow",
-  "title": "残留页缓存钉住销毁容器，Linux 5.9 重归属根治僵尸泄漏",
-  "subtitle": "从 rmdir 删除容器目录到数万个 Dying mem_cgroup 堆积，及 5.9+ obj_cgroup 解耦修复",
-  "source": "来源：Linux mm/memcontrol.c 演进与 Roman Gushchin 补丁集",
+  "title": "残留缓存钉住销毁容器，Linux 5.9 用 obj_cgroup 解除 Slab 钉住",
+  "subtitle": "从 rmdir 删除容器目录到 Dying mem_cgroup 堆积（示意量级），及 5.9+ Slab 重归属优化",
+  "source": "来源：Linux 5.9 提交 eedc4e5a142c（Roman Gushchin）与 LSFMM 2019 实测",
   "numbered": true,
   "per_row": 3,
   "steps": [
@@ -40,11 +40,11 @@
       "tone": "risk"
     },
     {
-      "title": "5.9+ 重归属",
+      "title": "5.9+ Slab 重归属",
       "lines": [
         "obj_cgroup 上移父组"
       ],
-      "metric": "-60%",
+      "metric": "-35%–45%",
       "tone": "good"
     }
   ]

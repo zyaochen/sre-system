@@ -6,7 +6,7 @@
   "actors": [
     {
       "name": "DRA 节点插件",
-      "sub": "k8s-dra-driver"
+      "sub": "dra-driver-nvidia"
     },
     {
       "name": "API Server",
@@ -41,7 +41,7 @@
     {
       "from": "kube-scheduler",
       "to": "kube-scheduler",
-      "text": "对齐同 PCIe Switch (PIX)"
+      "text": "对齐同 pcieRoot 拓扑域"
     },
     {
       "from": "kube-scheduler",

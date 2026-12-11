@@ -40,5 +40,5 @@
 <text x="940.6" y="313.6" font-size="13" fill="#245BDB" font-weight="bold">2024 · K8s 1.31</text>
 <text x="940.6" y="341.1" font-size="16" fill="#1F2329" font-weight="bold">v1 退入维护模式</text>
 <text x="940.6" y="362.6" font-size="13" fill="#646A73">v2 成为云原生默认底座</text>
-<text x="40" y="426" font-size="12" fill="#646A73" data-role="source">来源：Linux Kernel Release Notes 与 Kubernetes SIG-Node KEP-3104</text>
+<text x="40" y="426" font-size="12" fill="#646A73" data-role="source">来源：Linux Kernel Release Notes 与 Kubernetes SIG-Node KEP-4569</text>
 </svg>

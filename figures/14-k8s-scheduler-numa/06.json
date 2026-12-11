@@ -2,7 +2,7 @@
   "type": "compare",
   "title": "CPU、内存与外设同属 Node 0，消除跨跳惩罚与重建风暴",
   "subtitle": "双路 NUMA / 8 卡节点上盲目调度默认绑核与 NRT 协同 single-numa-node 对比",
-  "source": "来源：Kubernetes Topology Manager KEP-693 与 NRT KEP-2644",
+  "source": "来源：Kubernetes Topology Manager KEP-693 与 NRT（scheduler-plugins KEP-119）",
   "cards": [
     {
       "title": "盲调度 + 默认分配",
@@ -58,7 +58,7 @@
         ],
         [
           "准入后果",
-          "Filter 预筛，0 次盲重试"
+          "Filter 预筛，大幅减少盲重试"
         ]
       ]
     }

@@ -2,7 +2,7 @@
   "type": "flow",
   "title": "APICv 硬件直投消除收包中断与 EOI 两道 VM-Exit",
   "subtitle": "物理网卡 MSI-X 中断经 Posted-Interrupt Descriptor 直注运行态 vCPU",
-  "source": "来源：Intel SDM Vol. 3C Chap. 29 APIC Virtualization",
+  "source": "来源：Intel SDM Vol. 3C Chap. 32 APIC Virtualization",
   "numbered": true,
   "steps": [
     {

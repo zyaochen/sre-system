@@ -25,8 +25,8 @@
 <rect x="860" y="129.6" width="240" height="76" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
 <circle cx="1080" cy="151.6" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
 <text x="1080" y="156.1" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">3</text>
-<text x="876" y="161.5" font-size="14" fill="#1F2329" font-weight="bold">两级异步转储</text>
-<text x="876" y="184.2" font-size="13" fill="#646A73">暴露开销压至 C=2 min</text>
+<text x="876" y="161.5" font-size="14" fill="#1F2329" font-weight="bold">端到端存盘开销</text>
+<text x="876" y="184.2" font-size="13" fill="#646A73">含屏障与长尾计 C=2 min</text>
 <rect x="670" y="277.6" width="240" height="76" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="step"/>
 <circle cx="890" cy="299.6" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
 <text x="890" y="304.1" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">4</text>
@@ -38,5 +38,5 @@
 <text x="306" y="309.5" font-size="14" fill="#1F2329" font-weight="bold">Young-Daly 周期</text>
 <text x="306" y="332.2" font-size="13" fill="#646A73">每隔 101.3 min 存盘一次</text>
 <text x="600" y="247.9" font-size="18" fill="#1F2329" font-weight="bold" text-anchor="middle">最优间隔 101.3 min</text>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Daly 2006 公式与 tools/arith.py ckpt / mtbf 复算输出</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Young 1974 / Daly 2006 公式与 tools/arith.py ckpt / mtbf 复算输出</text>
 </svg>

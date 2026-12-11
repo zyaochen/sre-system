@@ -12,7 +12,7 @@
   "rows": [
     [
       "1. 权重冷加载",
-      "只读，2 MiB–140 GiB",
+      "只读，2 MiB–140 GB",
       "单机 > 20 GB/s",
       "safetensors mmap / GDS",
       "千节点惊群拉满网卡与缺页 D 状态"

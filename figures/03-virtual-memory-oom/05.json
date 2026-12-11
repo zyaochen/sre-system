@@ -29,7 +29,7 @@
         "低于 256.00 MiB",
         "陷 Direct Reclaim"
       ],
-      "metric": "15–120 ms",
+      "metric": "毫秒级（示意）",
       "tone": "contrast",
       "emph": true
     },

@@ -22,5 +22,5 @@
 <rect x="309.8" y="283.6" width="621.3" height="28" rx="4" fill="#F54A45" data-role="bar"/>
 <text x="939.1" y="302.1" font-size="13" fill="#D83931" font-weight="bold">15,000 ns</text>
 <text x="1023.4" y="302.1" font-size="13" fill="#646A73">· 187.5x (15 μs)</text>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Pond (ASPLOS 2023) 与 CXL Consortium 3.0 实测典型值</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：TPP (ASPLOS 2023) Fig. 2 介质延迟区间与典型量级示意</text>
 </svg>

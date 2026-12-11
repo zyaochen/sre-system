@@ -1,8 +1,8 @@
 {
   "type": "table",
-  "title": "深睡眠 C6 断电可省功耗，但唤醒需 100 μs 且清空私有缓存",
+  "title": "深睡眠 C6 断电可省功耗，但唤醒需上百微秒且清空私有缓存",
   "subtitle": "x86 服务器常见 C-State 档位对比；红色高亮行是低延迟服务尾延迟尖刺源",
-  "source": "来源：Intel Xeon C-State 白皮书与 Linux cpupower 实测典型值",
+  "source": "来源：Linux intel_idle 驱动 Skylake-SP C-State 表（skx_cstates）",
   "columns": [
     "睡眠档位",
     "核心时钟与电压",
@@ -37,7 +37,7 @@
       "核心电压降至 0 V",
       "刷回 L3 并清空",
       {
-        "text": "100 μs",
+        "text": "133 μs",
         "tone": "risk",
         "bold": true
       },

@@ -5,7 +5,7 @@
 <line x1="180" y1="186" x2="180" y2="684" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
 <text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">DRA 节点插件</text>
-<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">k8s-dra-driver</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">dra-driver-nvidia</text>
 <line x1="460" y1="186" x2="460" y2="684" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="360" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
 <text x="460" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">API Server</text>
@@ -33,7 +33,7 @@
 <text x="750" y="370.6" font-size="13" fill="#1F2329">CEL 校验 HBM ≥ 80 GiB</text>
 <polyline points="740,379 766,379 766,397 754,397" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="754,391 744,397 754,403" fill="#8F959E"/>
-<text x="750" y="437.6" font-size="13" fill="#1F2329">对齐同 PCIe Switch (PIX)</text>
+<text x="750" y="437.6" font-size="13" fill="#1F2329">对齐同 pcieRoot 拓扑域</text>
 <polyline points="740,446 766,446 766,464 754,464" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="754,458 744,464 754,470" fill="#8F959E"/>
 <text x="730" y="504.6" font-size="13" fill="#1F2329" text-anchor="end">写入 Claim 分配结果</text>

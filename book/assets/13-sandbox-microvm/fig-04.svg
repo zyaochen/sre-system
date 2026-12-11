@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 455" width="1200" height="455">
 <rect x="0" y="0" width="1200" height="455" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Systrap 用 5 B 跳转补丁省掉陷入开销，空调用压至 350 ns</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">gVisor 三代平台拦截后端实测对比；Systrap 兼顾公有云无嵌套虚拟化环境与亚微秒延迟</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Systrap 用 7 B 跳转补丁省掉陷入开销，getpid 压至 1,017 ns</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">gVisor 三代平台拦截后端实测对比；Systrap 兼顾公有云无嵌套虚拟化环境与微秒级延迟</text>
 <rect x="40" y="128" width="357.3" height="263" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
 <rect x="266.3" y="148" width="111" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
 <text x="321.8" y="164.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">切换过重已淘汰</text>
@@ -14,8 +14,8 @@
 <text x="377.3" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">PTRACE_SYSEMU 陷入</text>
 <line x1="60" y1="261" x2="377.3" y2="261" stroke="#EFF0F1" stroke-width="1"/>
 <text x="60" y="285" font-size="14" fill="#646A73">getpid 延迟</text>
-<rect x="209.8" y="270" width="167.6" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
-<text x="369.3" y="285" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">12,000 ns (12 us)</text>
+<rect x="193.4" y="270" width="183.9" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="369.3" y="285" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">15,400 ns (15.4 us)</text>
 <line x1="60" y1="299" x2="377.3" y2="299" stroke="#EFF0F1" stroke-width="1"/>
 <text x="60" y="323" font-size="14" fill="#646A73">依赖 /dev/kvm</text>
 <text x="377.3" y="323" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">不需要</text>
@@ -33,8 +33,8 @@
 <text x="441.3" y="247" font-size="14" fill="#646A73">拦截路径</text>
 <text x="758.7" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Guest Ring 3 陷 Ring 0</text>
 <line x1="441.3" y1="261" x2="758.7" y2="261" stroke="#EFF0F1" stroke-width="1"/>
-<text x="441.3" y="285" font-size="14" fill="#646A73">getpid 延迟</text>
-<text x="758.7" y="285" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">1,500 ns (1.5 us)</text>
+<text x="441.3" y="285" font-size="14" fill="#646A73">拦截延迟</text>
+<text x="758.7" y="285" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">0.63–5.96 us (gtod)</text>
 <line x1="441.3" y1="299" x2="758.7" y2="299" stroke="#EFF0F1" stroke-width="1"/>
 <text x="441.3" y="323" font-size="14" fill="#646A73">依赖 /dev/kvm</text>
 <rect x="604.3" y="308" width="154.4" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
@@ -52,11 +52,11 @@
 <text x="852.7" y="188.6" font-size="13" fill="#646A73">原地补丁 + 共享内存</text>
 <line x1="822.7" y1="213" x2="1140" y2="213" stroke="#EFF0F1" stroke-width="1"/>
 <text x="822.7" y="247" font-size="14" fill="#646A73">拦截路径</text>
-<text x="1140" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">2 B 指令换 5 B jmp</text>
+<text x="1140" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">7 B 序列换 jmp *%gs:offset</text>
 <line x1="822.7" y1="261" x2="1140" y2="261" stroke="#EFF0F1" stroke-width="1"/>
 <text x="822.7" y="285" font-size="14" fill="#646A73">getpid 延迟</text>
-<rect x="1019.7" y="270" width="120.3" height="24" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="value-chip"/>
-<text x="1132" y="285" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">350–600 ns</text>
+<rect x="971.6" y="270" width="168.4" height="24" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="value-chip"/>
+<text x="1132" y="285" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">1,017 ns (约 1 us)</text>
 <line x1="822.7" y1="299" x2="1140" y2="299" stroke="#EFF0F1" stroke-width="1"/>
 <text x="822.7" y="323" font-size="14" fill="#646A73">依赖 /dev/kvm</text>
 <text x="1140" y="323" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">不需要（纯用户态）</text>

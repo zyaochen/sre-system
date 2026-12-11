@@ -38,5 +38,5 @@
 <text x="306" y="309.5" font-size="14" fill="#1F2329" font-weight="bold">离线扫频与 RMA</text>
 <text x="306" y="332.2" font-size="13" fill="#646A73">多频点 Vdroop 复现退换坏芯</text>
 <text x="600" y="247.9" font-size="18" fill="#1F2329" font-weight="bold" text-anchor="middle">零污染守护全局权重</text>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Meta Revisiting Reliability (arXiv:2410.21680) 与 NVIDIA DCGM 诊断指南</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Llama 3 (arXiv:2407.21783)、arXiv:2410.21680 与 NVIDIA DCGM 诊断指南</text>
 </svg>

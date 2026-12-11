@@ -1,8 +1,8 @@
 {
   "type": "timeline",
   "title": "1.8 s GC 停顿叠 1 s 探针超时，93 s 内酿成 Exit 137 雪崩",
-  "subtitle": "第 5.3 节公开故障复盘：探针过于敏感叠加 30 s 停机阻塞，在零 OOM 下制造全集群重启风暴",
-  "source": "来源：第 5.3 节网关集群 livenessProbe 级联重启复盘时序",
+  "subtitle": "第 5.3 节示意故障场景：探针过于敏感叠加 30 s 停机阻塞，在零 OOM 下制造全集群重启风暴",
+  "source": "来源：第 5.3 节网关集群 livenessProbe 级联重启示意时序",
   "axis": {
     "min": 0,
     "max": 93,

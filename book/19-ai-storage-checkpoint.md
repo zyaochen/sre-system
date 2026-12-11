@@ -1,6 +1,6 @@
 # SYS-19｜AI 系统｜AI 存储与 Checkpoint 工程：数据供给瓶颈、GPUDirect Storage 与百 GB 秒级落盘
 
-> **一句话**：千卡至万卡级 AI 集群的存储瓶颈从不在单块企业级 NVMe 的物理带宽，而在四股极性相反的 I/O 洪流同时撞上以 CPU 和内核 Page Cache 为中心的传统存储路径——千节点冷加载 `140 GiB` 权重会引发远端缺页 `D` 状态卡死，千万碎文件遍历会打垮元数据锁，`70B` 混合精度模型单次 `1120.0 GB`（`1043.1 GiB`）的同步 Checkpoint 写入会让全集群 GPU 空转干等 `44.80 s`；唯有通过流式归档与硬件解码消除供给断流、用 GPUDirect Storage（GDS）打通 PCIe P2P 零拷贝直通、再借两阶段异步快照把落盘停顿压进 `2.0 s` 以内，才能守住万卡集群的有效训练算力。
+> **一句话**：千卡至万卡级 AI 集群的存储瓶颈从不在单块企业级 NVMe 的物理带宽，而在四股极性相反的 I/O 洪流同时撞上以 CPU 和内核 Page Cache 为中心的传统存储路径——千节点冷加载 `140 GB`（约 `130.4 GiB`）权重会引发远端缺页 `D` 状态卡死，千万碎文件遍历会打垮元数据锁，`70B` 混合精度模型单次 `1120.0 GB`（`1043.1 GiB`）的同步 Checkpoint 写入会让全集群 GPU 空转干等 `44.80 s`；唯有通过流式归档与硬件解码消除供给断流、用 GPUDirect Storage（GDS）打通 PCIe P2P 零拷贝直通、再借两阶段异步快照把落盘停顿压进 `2.0 s` 以内，才能守住万卡集群的有效训练算力。
 >
 > 🎯 **这篇文档解决什么问题**：线上 AI 存储排障常陷入三类误区——见训练时 GPU SM 利用率呈周期性跌至 `0%` 的锯齿波就盲目扩容共享存储带宽，漏掉 `1000 万` 级 `4 KiB` 小文件 `stat` 元数据风暴或宿主机 CPU 软解码满载；见节点插满 `8` 块 PCIe Gen5 NVMe 阵列却只跑出 `24.0 GB/s` 吞吐，不知 IOMMU 或 PCIe ACS 拦截迫使 GDS 静默退化回主存双拷贝兼容模式；见作业每跑两小时就因单颗慢盘触发 `NCCL Watchdog Timeout` 全员崩溃，仍沿用阻塞式 `torch.save` 直写远端 NAS。本文围绕 Linux `6.6` 存储栈、`cuFile`/`nvidia-fs.ko` 驱动、Young-Daly 容错算术及并行文件系统（Lustre 与开源 `3FS`），给出从内核路径、容量复算到两阶段秒级落盘的工程方案。
 >
@@ -8,8 +8,8 @@
 
 ## 导读 · 先给结论
 
-- **AI 四阶段 I/O 的粒度横跨五个数量级，单一通用 NAS 在千卡并发下必然出现故障**。权重冷加载追求单机 `> 20 GB/s` 广播读；预训练供给需把 `1000 万` 级碎文件转为 `2–8 MiB` 顺序流以防 GPU SM 跌至 `0%` [[4]](https://ieeexplore.ieee.org/document/9005703)；长上下文 KV Cache 卸载要求 `16–256 KiB` 粒度下读 `p99 < 2 ms` [[8]](https://www.usenix.org/conference/fast25/presentation/qin)；分布式 Checkpoint 则在数秒内突发倾泻数 TB 纯写流量 [[1]](https://www.usenix.org/conference/fast21/presentation/mohan)。
-- **`safetensors` 零拷贝 `mmap` 在本地 NVMe 上秒级就绪，直挂慢速远端网络盘却会诱发主线程缺页 `D` 状态冻结**。`mmap` 仅创建 `vm_area_struct`，访问权重触发主缺页异常（Major Page Fault）同步拉取远端块 [[2]](https://huggingface.co/docs/safetensors/index) [[3]](https://docs.kernel.org/mm/index.html)，还会将 `140 GiB` 文件页塞进容器页缓存引发内存回收抖动。
+- **AI 四阶段 I/O 的粒度横跨五个数量级，单一通用 NAS 在千卡并发下极易触发瓶颈或故障**。权重冷加载追求单机 `> 20 GB/s` 广播读；预训练供给需把 `1000 万` 级碎文件转为 `2–8 MiB` 顺序流以防 GPU SM 跌至 `0%` [[4]](https://ieeexplore.ieee.org/document/9005703)；长上下文 KV Cache 卸载强调低时延细粒度随机读写与跨层复用 [[8]](https://www.usenix.org/conference/fast25/presentation/qin)（本地闪存层工程上常以 `16–256 KiB` 粒度、`p99 < 2 ms` 为目标）；分布式 Checkpoint 则在数秒内突发倾泻数 TB 纯写流量 [[17]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng) [[21]](https://arxiv.org/abs/2407.21783)。
+- **`safetensors` 零拷贝 `mmap` 在本地 NVMe 上秒级就绪，直挂慢速远端网络盘却会诱发主线程缺页 `D` 状态冻结**。`mmap` 仅创建 `vm_area_struct`，访问权重触发主缺页异常（Major Page Fault）同步拉取远端块 [[2]](https://huggingface.co/docs/safetensors/index) [[3]](https://docs.kernel.org/mm/index.html)，还会将 `140 GB`（约 `130.4 GiB`）文件页塞进容器页缓存引发内存回收抖动。
 - **GPUDirect Storage（GDS）借 `nvidia-fs.ko` 与 PCIe P2P DMA 消除主存双拷贝，将单机 `8×NVMe` 读吞吐从 `24.0 GB/s` 翻倍至 `56.0 GB/s`**。传统路径横穿 `2` 次主存并吃满 `16–32` 颗 CPU 核；GDS 经 PCIe Switch 向 GPU `BAR1` 窗口发起 `1` 次 DMA 直写，CPU 开销压至 `< 4` 核且零页缓存污染 [[11]](https://docs.nvidia.com/gpudirect-storage/design-guide/index.html)，但强依赖 `iommu=pt`、关闭桥接 ACS 与 `4 KiB` `O_DIRECT` 对齐 [[12]](https://docs.nvidia.com/gpudirect-storage/troubleshooting-guide/index.html)。
 - **`70B` 混合精度单次全量状态达 `1120.0 GB`（`1043.1 GiB`），万卡 `MTBF` 坍缩迫使落盘转向两阶段异步架构**。按 `16 B/param` 核算，同步写 `25 GB/s` 存储需干等 `44.80 s`；单机 `MTBF = 43800 h`（`5 年`）扩至 `1024` 与 `16384` 节点时，集群 `MTBF` 降至 `42.77 h` 与 `2.67 h` [[15]](https://doi.org/10.1016/j.future.2004.11.016) [[21]](https://arxiv.org/abs/2407.21783)。采用「HBM → Host Pinned DRAM 秒级 D2H 快照 + 后台 `O_DIRECT` 异步刷盘」可将停顿压至 `1.80 s`（`< 2 s`）[[1]](https://www.usenix.org/conference/fast21/presentation/mohan) [[18]](https://pytorch.org/docs/stable/distributed.checkpoint.html)，令 `16384` 节点综合算力损耗从 `15.79%` 降至 `2.50%`。
 - **高性能 AI 存储（Lustre / `3FS`）遵循「元数据解耦 + 放弃客户端页缓存 + RDMA 直连全闪存」**。`3FS` 借助 `FUSE + USRBIO`、`200–400 Gbps` RDMA 与 CRAQ 链式复制直写 NVMe [[20]](https://github.com/deepseek-ai/3FS)，配合条带均衡规避单存储目标（OST）满盘拖垮全局的木桶效应 [[19]](https://doc.lustre.org/lustre_manual.xhtml)。
@@ -32,9 +32,9 @@
 
 ### 1.1 模型权重与容器冷加载：`safetensors` 零拷贝 `mmap` 与慢盘缺页 `D` 状态陷阱
 
-千卡断点续训或推理集群弹性扩缩容的第一关，是冷加载容器镜像（见 [SYS-12](./12-overlayfs-oci-cri.md)）与数十至数百 GiB 模型权重。以 `70B` 模型为例，纯 `BF16`（`2 B/param`）推理权重即达 `140 GB`（约 `130.4 GiB`，生产分片或整包跨度常为 `2 MiB–140 GiB`）；当千台节点在同一秒拉取共享存储上的同一权重目录时，瞬时广播读流量直冲数 TB [[22]](https://github.com/stas00/ml-engineering)。
+千卡断点续训或推理集群弹性扩缩容的第一关，是冷加载容器镜像（见 [SYS-12](./12-overlayfs-oci-cri.md)）与数十至数百 GiB 模型权重。以 `70B` 模型为例，纯 `BF16`（`2 B/param`）推理权重即达 `140 GB`（约 `130.4 GiB`，生产分片或整包跨度常为 `2 MiB–140 GB`）；当千台节点在同一秒拉取共享存储上的同一权重目录时，瞬时广播读流量直冲数 TB [[22]](https://github.com/stas00/ml-engineering)。
 
-早期 `torch.load()`（基于 `pickle` 与 ZIP）需先读入内核 Page Cache、再拷贝至用户态解压反序列化后送入显存，峰值主机内存达权重体积的 `2` 倍且受限于单核反序列化。Hugging Face `safetensors` [[2]](https://huggingface.co/docs/safetensors/index) 用紧凑 JSON 头部记录张量偏移并按页对齐排布原始字节，直接经 `mmap()` 映射进虚拟地址空间：
+早期 `torch.load()`（基于 `pickle` 与 ZIP）需先读入内核 Page Cache、再拷贝至用户态解压反序列化后送入显存，峰值主机内存达权重体积的 `2` 倍且受限于单核反序列化。Hugging Face `safetensors` [[2]](https://huggingface.co/docs/safetensors/index) 用紧凑 JSON 头部记录各张量在连续字节缓冲区中的起止偏移（缓冲区紧密排布、不允许空洞），直接经 `mmap()` 映射进虚拟地址空间：
 
 ```c
 int fd = open("/mnt/models/llama-70b/model-00001-of-00030.safetensors", O_RDONLY);
@@ -44,8 +44,8 @@ void *addr = mmap(NULL, file_size, PROT_READ, MAP_SHARED, fd, 0);
 
 在单机带宽 `> 20 GB/s` 的本地 NVMe 上，`safetensors` `mmap` 可秒级完成加载；但若直接指向高延迟远端 NFS 或 FUSE 对象挂载点，则会踩中两道内核陷阱：
 
-1. **主缺页异常（Major Page Fault）拖死主线程进入 `D` 状态**：`mmap()` 返回时尚无磁盘 I/O；当主线程首次读取张量指针时，CPU 触发缺页进入 `handle_mm_fault() -> filemap_fault()` [[3]](https://docs.kernel.org/mm/index.html)，按默认预读窗口（`128 KiB`）向远端存储同步发起小块网络读，并将线程置为 `TASK_UNINTERRUPTIBLE`（`D` 状态）等页锁。千节点惊群拉满存储网关后，单次缺页等待升至数十毫秒，`140 GiB` 权重被切碎成上百万次串行往返，Python GIL 与健康探针全部假死。
-2. **文件页撑爆容器内存水线**：`mmap` 读入的 `140 GiB` 权重悉数计入 cgroups `file` 页，极易触发内核同步 Direct Reclaim（见 [SYS-03](./03-virtual-memory-oom.md)）乃至 Kubelet 驱逐（见 [SYS-15](./15-kubelet-qos-eviction.md)）。远端冷加载应改用 `O_DIRECT` 大块顺序流预热本地 NVMe、P2P 分发树或 GDS `cuFileRead` 直灌显存。
+1. **主缺页异常（Major Page Fault）拖死主线程进入 `D` 状态**：`mmap()` 返回时尚无磁盘 I/O；当主线程首次读取张量指针时，CPU 触发缺页进入 `handle_mm_fault() -> filemap_fault()` [[3]](https://docs.kernel.org/mm/index.html)，按默认预读窗口（`128 KiB`）向远端存储同步发起小块网络读，并将线程置为 `TASK_UNINTERRUPTIBLE`（`D` 状态）等页锁。千节点惊群拉满存储网关后，单次缺页等待升至数十毫秒，`140 GB`（约 `130.4 GiB`）权重被切碎成上百万次串行往返，Python GIL 与健康探针全部假死。
+2. **文件页撑爆容器内存水线**：`mmap` 读入的 `140 GB`（约 `130.4 GiB`）权重悉数计入 cgroups `file` 页，极易触发内核同步 Direct Reclaim（见 [SYS-03](./03-virtual-memory-oom.md)）乃至 Kubelet 驱逐（见 [SYS-15](./15-kubelet-qos-eviction.md)）。远端冷加载应改用 `O_DIRECT` 大块顺序流预热本地 NVMe、P2P 分发树或 GDS `cuFileRead` 直灌显存。
 
 ### 1.2 预训练与多模态数据供给：从千万碎文件元数据风暴到 WebDataset 与 DALI 硬件卸载
 
@@ -60,11 +60,11 @@ void *addr = mmap(NULL, file_size, PROT_READ, MAP_SHARED, fd, 0);
 
 ### 1.3 长上下文推理 KV Cache 三层卸载：HBM、Pinned DRAM 与本地 NVMe 直通时延博弈
 
-在线长上下文推理（`32K`–`128K` Token）依赖前缀复用（Prefix Caching）压低首字延迟（TTFT）。以 `70B` 模型（`80` 层、`8` 个 KV 头、维度 `128`、`BF16`）核算，单 Token KV 占用 $`2 \times 80 \times 8 \times 128 \times 2\text{ B} = 320\text{ KiB}`$，单条 `128K` 会话即占 `40.0 GiB`。即便 vLLM `PagedAttention` [[7]](https://dl.acm.org/doi/10.1145/3600006.3613165) 按 `16 Token` 块管理物理页（跨层或单层传输块常落在 `16–256 KiB` 区间），单卡 `80–141 GiB` HBM3e 也很快溢出。Mooncake [[8]](https://www.usenix.org/conference/fast25/presentation/qin)、LMCache [[9]](https://dl.acm.org/doi/10.1145/3651890.3672274) 与 SGLang `HiCache` [[10]](https://github.com/sgl-project/sglang) 由此构建了四级缓存金字塔：
+在线长上下文推理（`32K`–`128K` Token）依赖前缀复用（Prefix Caching）压低首字延迟（TTFT）。以 `70B` 模型（`80` 层、`8` 个 KV 头、维度 `128`、`BF16`）核算，单 Token KV 占用 $`2 \times 80 \times 8 \times 128 \times 2\text{ B} = 320\text{ KiB}`$，单条 `128K` 会话即占 `40.0 GiB`。即便 vLLM `PagedAttention` [[7]](https://dl.acm.org/doi/10.1145/3600006.3613165) 按 `16 Token` 块管理物理页（跨层或单层传输块常落在 `16–256 KiB` 区间），单卡 `80–141 GB` HBM3/HBM3e 也很快溢出。Mooncake [[8]](https://www.usenix.org/conference/fast25/presentation/qin)、LMCache [[9]](https://github.com/LMCache/LMCache) 与 SGLang `HiCache` [[10]](https://github.com/sgl-project/sglang) 由此构建了四级缓存金字塔：
 
 ![KV Cache 三级卸载按带宽与容量跨三个数量级分层缓存](assets/19-ai-storage-checkpoint/fig-03.svg)
 
-- **`L1` 显存池（`< 1 μs`）**：单卡 `80–141 GiB` HBM3e，片上带宽 `3.35–4.8 TB/s`，承载当前活跃 Token 块。
+- **`L1` 显存池（`< 1 μs`）**：单卡 `80–141 GB` HBM3/HBM3e（H100 为 `80 GB` HBM3 / `3.35 TB/s`，H200 为 `141 GB` HBM3e / `4.8 TB/s`），承载当前活跃 Token 块。
 - **`L2` 主机锁页内存（`10–50 μs`）**：单机 `1–2 TiB` DDR5，经 PCIe Gen5 x16（`python3 tools/arith.py pcie 5 16` 复算单向 `63.015 GB/s`、双向 `126.031 GB/s`）以 `cudaMemcpyAsync` 逐层异步换入，用第 $`l`$ 层计算隐藏第 $`l+1`$ 层搬移。
 - **`L3` 本地全闪存阵列（`0.2–2 ms`）**：单机 `8×NVMe` RAID0 提供 `30–60 TB` 容量与 `56.0 GB/s` 聚合读带宽（`python3 tools/arith.py raid0 8 7.0 1.2`）。硬红线：必须控制读 `p99 < 2 ms`、块粒度 `>= 16 KiB` 且走 `cuFile` GDS 直通；若落入缓冲 I/O 污染 `L2` 内存或撞上 SSD GC 毛刺，加载耗时将反超 GPU 直接重算 Prefill。
 - **`L4` 远端 RDMA KV 池（`1–5 ms`）**：Mooncake [[8]](https://www.usenix.org/conference/fast25/presentation/qin) 与 `3FS` [[20]](https://github.com/deepseek-ai/3FS) 经 `200–400 Gbps` RoCE/IB 网卡拉取跨机内存与闪存（无损 RoCE 流控与拥塞治理见 [`SRE-Network` NET-20](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)）。
@@ -83,7 +83,7 @@ void *addr = mmap(NULL, file_size, PROT_READ, MAP_SHARED, fd, 0);
 
 ![GPUDirect Storage 消除主存双拷贝，单机读带宽翻倍至 56.0 GB/s](assets/19-ai-storage-checkpoint/fig-04.svg)
 
-- **传统缓冲与中转路径（`2` 次 DMA + `1` 次 CPU `memcpy`）**：调用标准 `read()` 时，NVMe 先发起第 `1` 次 DMA 写进内核 Page Cache，CPU 执行 `copy_to_user()` 拷入用户态缓冲，最后由 GPU DMA 穿过 CPU PCIe Root Complex（根复合体，见 [SYS-06](./06-numa-pcie-iommu.md)）发起第 `2` 次 DMA 读入 HBM。即便改用手动 `O_DIRECT` + 锁页 Bounce Buffer 省掉 `memcpy`，因标准内核 `get_user_pages()` 不认识 `cudaMalloc` 显存页，数据仍须先落主机 DRAM 再读进 HBM。在单机 `8×NVMe`（单盘 `7.0 GB/s`、年故障率 `1.2%`，阵列聚合 `56.0 GB/s`、年化故障率 `9.21%`）节点上，传统路径受制于主存带宽与根复合体拥塞，实测吞吐常卡在 `24.0 GB/s`，白白消耗 `16–32` 颗 CPU 核并撑满页缓存。
+- **传统缓冲与中转路径（`2` 次 DMA + `1` 次 CPU `memcpy`）**：调用标准 `read()` 时，NVMe 先发起第 `1` 次 DMA 写进内核 Page Cache，CPU 执行 `copy_to_user()` 拷入用户态缓冲，最后由 GPU DMA 穿过 CPU PCIe Root Complex（根复合体，见 [SYS-06](./06-numa-pcie-iommu.md)）发起第 `2` 次 DMA 读入 HBM。即便改用手动 `O_DIRECT` + 锁页 Bounce Buffer 省掉 `memcpy`，因标准内核 `get_user_pages()` 不认识 `cudaMalloc` 显存页，数据仍须先落主机 DRAM 再读进 HBM。在单机 `8×NVMe`（单盘 `7.0 GB/s`、年故障率 `1.2%`，阵列聚合 `56.0 GB/s`、年化故障率 `9.21%`）节点算例上，传统路径受制于主存带宽与根复合体拥塞，吞吐常卡在约 `24.0 GB/s`，并消耗 `16–32` 颗 CPU 核与大量页缓存。
 - **GDS P2P 直通路径（`1` 次 PCIe P2P DMA）**：用户态 `libcufile.so` 联合开源驱动 `nvidia-fs.ko` [[11]](https://docs.nvidia.com/gpudirect-storage/design-guide/index.html) [[13]](https://docs.kernel.org/driver-api/pci/p2pdma.html)，让 NVMe 或 RDMA 网卡经同级 PCIe Switch 直接把数据块写进 GPU `BAR1` 物理地址窗口，全程零 Page Cache 污染、不进 CPU Root Complex，宿主机仅耗 `< 4` 颗核下发控制描述符。
 
 ### 2.2 `cuFile` 与 `nvidia-fs.ko` 零拷贝解剖：GPU `BAR1` 映射、`pci_p2pdma` 与文件系统回调
@@ -100,7 +100,7 @@ ssize_t ret = cuFileRead(fh, dev_ptr, buf_size, file_offset, 0); // 1 次 P2P DM
 ```
 
 1. **锁定 GPU `BAR1` 窗口**：数据中心 GPU（H100/H200，见 [SYS-18](./18-ai-node-architecture.md)）通过 64-bit `BAR1` 在宿主机物理地址空间暴露完整显存窗口；`cuFileBufRegister` 调用 `nvidia_p2p_get_pages()` 钉住 HBM 物理页并获取 PCIe 总线地址。
-2. **下发直接 I/O 请求**：`cuFileRead` 经 `ioctl` 进入 `nvidia-fs.ko`，向底层已适配文件系统（`XFS`、`ext4`、`Lustre`、`WEKA`、`3FS`）提交异步 `kiocb`。
+2. **下发直接 I/O 请求**：`cuFileRead` 经 `ioctl` 进入 `nvidia-fs.ko`，向底层已适配文件系统（如 `XFS`、`ext4`、`Lustre`、`WekaFS`）提交异步 `kiocb`。
 3. **替换 DMA 目标地址**：文件系统解析完磁盘 Extent 后，回调 `nvidia-fs` 映射钩子（或内核 `pci_p2pdma` [[13]](https://docs.kernel.org/driver-api/pci/p2pdma.html)），将 NVMe PRP/SGL 描述符的目标地址直接填为 GPU `BAR1` 总线地址。
 4. **PCIe Switch 本地转发**：当 NVMe/网卡与目标 GPU 挂在同一颗 PCIe Gen5 Switch（如 Broadcom PEX89104）下时，Memory Write TLP 报文直接在 Switch 内部转发至 GPU 端口，旁路 CPU 与主存 CPU 与主存。
 
@@ -110,8 +110,8 @@ ssize_t ret = cuFileRead(fh, dev_ptr, buf_size, file_offset, 0); // 1 次 P2P DM
 
 1. **同 PCIe Switch 亲和（`PIX`）**：`nvidia-smi topo -m` 中 NVMe/网卡与 GPU 须为 `PIX`；若跨 CPU Root Complex（`NODE`）或跨 NUMA Socket（`SYS`），x86 根复合体对 P2P 转发严重限速甚至拒收。
 2. **关闭 PCIe 桥接器 ACS 重定向**：若 BIOS 默认开启 PCIe Switch 端口 `ACS` 的 `ReqRedir+`（见 [SYS-08](./08-virtio-vfio-offload.md)），P2P TLP 会被强行劫持上送 CPU Root Complex 绕圈甚至触发 `Unsupported Request` 错误；裸金属节点须关闭 ACS 重定向（确认 `ReqRedir-`）。
-3. **内核配置 `iommu=pt` 透传**：开启严格地址转换（`IOMMU: Translated`）会拦截跨设备 BAR 映射，裸金属 GPU 节点启动参数须配 `intel_iommu=on iommu=pt`（或 `amd_iommu=on iommu=pt`）。
-4. **`O_DIRECT` 与 `4 KiB` 块对齐**：文件须带 `O_DIRECT` 打开且偏移/长度按 `4 KiB` 对齐；`ext4` 严禁使用 `data=journal` 模式 [[12]](https://docs.nvidia.com/gpudirect-storage/troubleshooting-guide/index.html)。
+3. **关闭 IOMMU 或配 `iommu=pt` 透传**：开启严格地址转换（`IOMMU: Translated`）会拦截跨设备 BAR 映射，NVIDIA GDS 安装指南首选关闭 IOMMU（`intel_iommu=off` / `amd_iommu=off`），仅在部分已验证平台（如 DGX A100、DGX-2）支持 `iommu=pt`。
+4. **`O_DIRECT` 与 `4 KiB` 块对齐**：获得真 P2P 直通性能须按 `4 KiB` 对齐偏移、长度与显存地址并建议使用 `O_DIRECT`（CUDA 12.2 / GDS 1.7 起虽兼容非 `O_DIRECT` 描述符，但直通收益仍依赖直接 I/O）；`ext4` 须显式以 `data=ordered` 挂载（`data=journal` 与 `data=writeback` 均会被拒绝）[[12]](https://docs.nvidia.com/gpudirect-storage/troubleshooting-guide/index.html)。
 
 ### 2.4 `gdscheck -p` 诊断与单机 `8×NVMe` RAID0 吞吐实测：从 `24.0 GB/s` 到 `56.0 GB/s` 满速
 
@@ -119,7 +119,7 @@ ssize_t ret = cuFileRead(fh, dev_ptr, buf_size, file_offset, 0); // 1 次 P2P DM
 
 ```bash
 # 1. 验收驱动加载、文件系统支持与 IOMMU Pass-through 状态
-$ /usr/local/cuda/gds/tools/gdscheck -p
+$ /usr/local/cuda/gds/tools/gdscheck.py -p
  GDS release version: 1.9.1.3   nvidia_fs version: 2.19   libcufile version: 2.12
  NVMe : Supported   NVMeOF : Supported   DDN EXAScaler : Supported   Userspace RDMA : Supported
  NFS  : Unsupported   properties.use_compat_mode : false
@@ -131,14 +131,14 @@ $ sudo lspci -vvv | grep -E "^[0-9a-f]{2}:|ACSCtl:" | grep -B1 "ACSCtl:"
 16:00.0 PCI bridge: Broadcom / LSI PEX89104 PCIe Gen 5 Switch
         ACSCtl: SrcValid- TransBlk- ReqRedir- CmpltRedir- UpstreamFwd- EgressCtrl- DirectTrans-
 
-# 3. 8×NVMe XFS RAID0 实测：-x 2 (传统 CPU_GPU 双拷贝) vs -x 0 (GDS P2P 直通)
+# 3. 8×NVMe XFS RAID0 压测命令与预期量级示意（CPU 占用需另用 mpstat/htop 采集）：-x 2 (CPU_GPU) vs -x 0 (GDS 直通)
 $ /usr/local/cuda/gds/tools/gdsio -f /mnt/nvme_raid0/testfile -d 0 -w 8 -s 16G -i 1M -x 2 -I 0
-IoType: READ XferType: CPU_GPU Threads: 8 Throughput: 24.021 GiB/sec, CPU_Util: 2180%
+IoType: READ XferType: CPU_GPU Threads: 8 Throughput: 22.352 GiB/sec  # 约 24.0 GB/s
 $ /usr/local/cuda/gds/tools/gdsio -f /mnt/nvme_raid0/testfile -d 0 -w 8 -s 16G -i 1M -x 0 -I 0
-IoType: READ XferType: GPUDirect Threads: 8 Throughput: 52.154 GiB/sec (56.0 GB/s), CPU_Util: 290%
+IoType: READ XferType: GPUD Threads: 8 Throughput: 52.154 GiB/sec  # 约 56.0 GB/s
 ```
 
-实测结果清晰印证理论：传统路径烧掉约 `22` 颗核且卡在 `24.0 GB/s`，切换 GDS 直通后 CPU 降至 `< 4` 核，十进制读带宽直接跑满 `56.0 GB/s`（`52.15 GiB/s`）。
+按 `8×7.0 GB/s` 阵列算例对比：传统双拷贝路径受主存与 CPU 搬运制约常停在约 `24.0 GB/s`（`22.35 GiB/s`，伴随数十核高 CPU 占用），切换 GDS P2P 直通后 CPU 开销显著下降，读吞吐可逼近阵列聚合上限 `56.0 GB/s`（`52.15 GiB/s`）。
 
 ## 第 3 章 · Checkpoint 容量算术、Young-Daly 最优间隔与两阶段异步秒级落盘
 
@@ -166,7 +166,7 @@ $$\text{State}_{\text{total}} = 70 \times 10^9 \times 16\text{ B} = 1120.0\text{
 
 ### 3.2 万卡集群 `MTBF` 坍缩定律与 Young-Daly 最优保存间隔推导
 
-能否拉长到每 `12` 小时存一次来摊薄开销？绝对不能。紧耦合同步训练是典型的串联系统：单机综合硬件与驱动平均无故障时间即便高达乐观的 `5 年`（`43800 h`），扩至 $`N`$ 台节点时集群整体 `MTBF` 也会按 $`\text{MTBF}_{\text{cluster}} = \text{MTBF}_{\text{node}} / N`$ 急剧坍缩 [[15]](https://doi.org/10.1016/j.future.2004.11.016)。代入 John T. Daly（FGCS 2006）给出的 Young-Daly 最优间隔公式 [[15]](https://doi.org/10.1016/j.future.2004.11.016)（设单次保存停顿为 $`C`$）：
+能否拉长到每 `12` 小时存一次来摊薄开销？在千卡至万卡级集群上不可行。紧耦合同步训练是典型的串联系统：单机综合硬件与驱动平均无故障时间即便高达乐观的 `5 年`（`43800 h`），扩至 $`N`$ 台节点时集群整体 `MTBF` 也会按 $`\text{MTBF}_{\text{cluster}} = \text{MTBF}_{\text{node}} / N`$ 急剧坍缩 [[15]](https://doi.org/10.1016/j.future.2004.11.016)。代入 John T. Daly（FGCS 2006）给出的 Young-Daly 最优间隔公式 [[15]](https://doi.org/10.1016/j.future.2004.11.016)（设单次保存停顿为 $`C`$）：
 
 $$T_{\text{opt}} = \sqrt{2 \cdot C \cdot \text{MTBF}_{\text{cluster}}}, \qquad W_{\min} \approx \frac{C}{T_{\text{opt}}} + \frac{T_{\text{opt}}}{2 \cdot \text{MTBF}_{\text{cluster}}} = \sqrt{\frac{2 \cdot C}{\text{MTBF}_{\text{cluster}}}}$$
 
@@ -191,17 +191,17 @@ cluster MTBF 2.67 h, Young-Daly optimal ckpt every 4.0 min
 | `4096` 节点 | `10.69 h` | `50.7 min` / `7.90%`（`7.9%`） | `8.0 min` / `1.25%` |
 | `16384` 节点 | `2.67 h` | `25.3 min` / `15.79%` | `4.0 min` / `2.50%`（`2.5%`） |
 
-这与公开实测完全吻合：Llama 3 `405B` 在 `16,384` 卡集群上 `54` 天经历 `419` 次意外中断，实测集群 `MTBF` 仅 `3.09 h` [[21]](https://arxiv.org/abs/2407.21783)。表内数据（图纵轴上限 `18%`）证明：在 `16384` 节点下固守同步写，哪怕卡准 `25.3 min` 最优间隔，仍有 `15.79%` 算力蒸发；唯有把同步停顿 $`C`$ 压进 `0.05 min`，每 `4.0 min` 做一次轻量快照，才能把综合损耗压回 `2.50%`。
+公开大规模训练的故障频率甚至更严峻：Llama 3 `405B` 在最多 `16,384` 张 H100（`2,048` 台 `8` 卡节点）集群上 `54` 天经历 `419` 次意外中断，实测集群 `MTBF` 约 `3.09 h` [[21]](https://arxiv.org/abs/2407.21783)（折合单节点 `MTBF` 约 `6,335 h`，远低于上表 `43800 h` 的乐观假设）。表内数据（图纵轴上限 `18%`）证明：在 `16384` 节点下固守同步写，哪怕卡准 `25.3 min` 最优间隔，仍有 `15.79%` 算力蒸发；唯有把同步停顿 $`C`$ 压进 `0.05 min`，每 `4.0 min` 做一次轻量快照，才能把综合损耗压回 `2.50%`。
 
 ### 3.3 两阶段异步秒级 Checkpoint：GPU HBM 到 Host Pinned DRAM 快照与后台流式刷盘
 
-CheckFreq [[1]](https://www.usenix.org/conference/fast21/presentation/mohan)、Gemini [[16]](https://dl.acm.org/doi/10.1145/3600006.3613145)、MegaScale [[17]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng) 与 PyTorch DCP `async_save` [[18]](https://pytorch.org/docs/stable/distributed.checkpoint.html) 均采用两阶段异步快照将落盘延迟彻底移出训练关键路径：
+CheckFreq [[1]](https://www.usenix.org/conference/fast21/presentation/mohan)、Gemini [[16]](https://dl.acm.org/doi/10.1145/3600006.3613145)、MegaScale [[17]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng) 与 PyTorch DCP `async_save` [[18]](https://pytorch.org/docs/stable/distributed.checkpoint.html) 均采用两阶段异步快照将远端持久化延迟移出训练主循环（前台仅保留秒级内存拷贝停顿）：
 
 ![两阶段异步 Checkpoint 将 44.80 s 落盘隐藏在下一轮训练计算背后](assets/19-ai-storage-checkpoint/fig-07.svg)
 
 观察 `0`–`60 s` 时间轴（刻度 `0`、`10`、`20`、`30`、`40`、`54.8`、`60`）上同步写（前 `2` 行）与异步流水线（后 `3` 行）的差异：
 
-- **第一阶段（D2H 锁页内存快照，`t = 10 s` → `t = 11.8 s`）**：`16` 节点（`128` 卡）跑 `70B` FSDP 时，单机去重状态仅 `70.0 GB`；`8` 卡经 PCIe Gen5 x16 并发执行 `cudaMemcpyAsync` 拷入预留的 `Host Pinned DRAM` 池（单机聚合带宽 `400 GB/s` 以上），包含流同步仅停顿 `1.80 s`（`1.8 s`），在 `t = 11.8 s` 即放行 GPU 连续跑满 `Step N+1..N+5`（对比同步写直等到 `t = 54.8 s` 才结束）。
+- **第一阶段（D2H 锁页内存快照，`t = 10 s` → `t = 11.8 s`）**：`16` 节点（`128` 卡）跑 `70B` FSDP 时，单机去重状态仅 `70.0 GB`；`8` 卡经 PCIe Gen5 x16 并发执行 `cudaMemcpyAsync` 拷入预留的 `Host Pinned DRAM` 池，受主机内存写带宽、状态整理与流同步制约，示意算例中前台停顿约 `1.80 s`（`1.8 s`，折合有效吞吐约 `38.9 GB/s`），在 `t = 11.8 s` 即放行 GPU 连续跑满 `Step N+1..N+5`（对比同步写直等到 `t = 54.8 s` 才结束）。
 - **第二阶段（后台持久化与跨机内存互备，`t = 11.8 s` → `t = 56.6 s`）**：独立后台进程以 `O_DIRECT` 流式写向本地 NVMe 或远端存储，花 `44.80 s` 于 `t = 56.6 s` 落盘完毕。Gemini [[16]](https://dl.acm.org/doi/10.1145/3600006.3613145) 还会同步经空闲 RDMA 将快照镜像至相邻伙伴节点（Buddy Node）DRAM，单机故障重调度时直接从伙伴内存秒级拉回，省去远端读盘时间。
 
 使用 PyTorch DCP `async_save` 落地时须严守四条工程护栏 [[18]](https://pytorch.org/docs/stable/distributed.checkpoint.html)：
@@ -214,9 +214,10 @@ for step, batch in enumerate(loader):
     if step > 0 and step % ckpt_interval == 0:
         if ckpt_future is not None:
             ckpt_future.result()         # 2. 单槽位背压：防存储降速时两轮快照叠加打爆 Pinned DRAM
+        state_dict = {"app": AppState(model, optimizer), "step": step} # 需实现 Stateful 或用 get_state_dict 提取
         ckpt_future = dcp.async_save(
-            {"model": model, "optim": optimizer, "step": step},
-            checkpoint_id=f"/mnt/pfs/job/.tmp_step_{step}", # 3. 先写临时目录，全员落盘后原子 rename
+            state_dict,
+            checkpoint_id=f"/mnt/pfs/job/step_{step}", # 3. 由外部回调或完成后再做目录原子切换
             process_group=ckpt_pg,
         )
 ```
@@ -248,7 +249,7 @@ $ lfs setstripe -c 1 /mnt/lustre/code_and_logs        # 小文件限制单条带
 $ lfs df -h /mnt/lustre && lfs df -i /mnt/lustre      # 巡检单颗 OST 容量与 inode 偏斜
 ```
 
-- **严防单颗 OST 水位超 `90%` 引发木桶效应**：当某颗 OST 使用率突破 `90%` 时，后端空闲块查找退化为慢速碎片扫描，写延迟上升十倍。千卡保存中只要 `1` 个 Rank 分片落在该慢速 OST 上，全集群都会在屏障前陪等。须配置单 OST `> 85%` 自动降权并触发 `lfs_migrate` 均衡。
+- **严防单颗 OST 水位超 `90%` 引发木桶效应**：当某颗 OST 使用率逼近满盘（如 `> 90%`）时，后端空闲块碎片化加剧、分配效率下降，写延迟显著劣化。千卡保存中只要 `1` 个 Rank 分片落在该慢速 OST 上，全集群都会在屏障前陪等。须配置单 OST `> 85%` 自动降权并触发 `lfs_migrate` 均衡。
 
 ### 4.3 DeepSeek `3FS`（Fire-Flyer File System）设计拆解：`USRBIO` 零拷贝与 CRAQ 链式复制
 
@@ -256,32 +257,30 @@ $ lfs df -h /mnt/lustre && lfs df -i /mnt/lustre      # 巡检单颗 OST 容量�
 
 ![现代 AI 并行文件系统分离元数据与数据流，靠 RDMA 直写全闪存阵列](assets/19-ai-storage-checkpoint/fig-08.svg)
 
-1. **`FUSE` 控制面 + `USRBIO` 零拷贝数据面**：轻量 `FUSE` 保留标准路径语义；重吞吐热路径走用户态 `USRBIO` 共享内存环，结合预注册 RDMA Memory Region（或 GPU `BAR1`）经 `200–400 Gbps` IB/RoCEv2 直传，全程零内核拷贝、零页缓存占用 [[20]](https://github.com/deepseek-ai/3FS)。
+1. **`FUSE` 控制面 + `USRBIO` 零拷贝数据面**：轻量 `FUSE` 保留标准路径语义；重吞吐热路径走用户态 `USRBIO` 共享内存环（`Ior`）与共享内存缓冲（`Iov`），由 FUSE 守护进程预注册 RDMA Memory Region 并经 `200–400 Gbps` IB/RoCEv2 直传，绕开内核页缓存与 FUSE 数据拷贝 [[20]](https://github.com/deepseek-ai/3FS)。
 2. **无状态元数据层**：目录树与分块布局存入分布式事务 KV（FoundationDB），元数据节点无状态水平扩展以抗住高并发 `open`/`stat`。
 3. **分块随机打散 + CRAQ 链式复制**：文件按固定 Chunk 随机打散至全集群 NVMe，根除单大文件偏斜；副本采用 CRAQ（Chain Replication with Apportioned Queries）——写从链首流向链尾强一致提交（刚写完的 Checkpoint 立即可见），读可由链上任意干净副本就近并发服务，吃满全集群 NVMe 总带宽 [[20]](https://github.com/deepseek-ai/3FS)。
 
 ## 第 5 章 · 典型系统级故障复盘：元数据雪崩、慢盘触发 NCCL 超时与 `mmap` 页缓存误驱逐
 
-> 说明：本章案例按引用文献描述的机制构造，场景与数字为示意，不对应某一起公开事故。
-
 以下按开源大模型社区与超大规模集群报告描述的机制，复盘三起典型存储级故障 [[19]](https://doc.lustre.org/lustre_manual.xhtml) [[21]](https://arxiv.org/abs/2407.21783) [[22]](https://github.com/stas00/ml-engineering)。
 
-### 5.1 事故一：千卡全 Rank 并发 `os.listdir` 打垮 MDS，连带锁死跳板机交互式 `ls`
+### 5.1 【示意】事故一：千卡全 Rank 并发 `os.listdir` 打垮 MDS，连带锁死跳板机交互式 `ls`
 
 - **现象**：某千卡多模态作业拉起 `2` 分钟内，共享存储上数十个其他训练任务 SM 利用率跌至 `0%`，开发机挂载点敲 `ls` 全部陷入 `D` 状态卡死，MDS 元数据 RPC `p99` 从 `< 1 ms` 冲破 `50 ms` 直抵数秒 [[22]](https://github.com/stas00/ml-engineering)。
 - **根因**：`Dataset.__init__()` 未做 Rank 过滤，直接对含 `200 万` 样本的目录执行 `os.listdir()` 与 `os.path.isfile()`；`256` 节点 × `8` 卡 × `8` Worker = `16,384` 个进程同秒并发遍历并 `stat`，瞬时砸出超 `300 亿` 次元数据请求耗尽 MDS 锁令牌。
 - **护栏**：① Lustre MDS 启用 TBF 按作业限流元数据 RPC [[19]](https://doc.lustre.org/lustre_manual.xhtml)；② 严禁在线 `listdir`/`glob`，统一归档为 WebDataset `TAR` 或离线生成 Parquet 清单，仅由每机 `Local Rank 0` 读取后经共享内存广播。
 
-### 5.2 事故二：单颗慢速存储节点阻塞同步 `torch.save`，跨越 `600 s` 触发全集群 `NCCL Timeout`
+### 5.2 【示意】事故二：单颗慢速存储节点阻塞同步 `torch.save`，跨越 `600 s` 触发全集群 `NCCL Timeout`
 
 - **现象**：`1024` 卡训练作业每逢整点无规律崩溃，全员报 `WorkNCCL(OpType=ALLREDUCE) ran out of time after 600000 ms`，彻查 RoCE 交换机丢包与光模块误码均无异常 [[21]](https://arxiv.org/abs/2407.21783) [[22]](https://github.com/stas00/ml-engineering)。
 - **根因**：故障均发生在同步 Checkpoint 阶段——少数 Rank 分片落在使用率达 `93%` 且撞上整点批处理写入的慢速 OST 上，写盘加 `fsync` 耗时 `640 s`；其余在 `18 s` 内写完的快节点已跨入下一步 `AllReduce`，苦等慢节点超默认 `600 s` 触发 `NCCL Watchdog Timeout` 集体自杀。
 - **护栏**：① 切换 PyTorch DCP 两阶段异步快照（独立 `gloo` 组汇报状态，不阻塞前台 NCCL）[[18]](https://pytorch.org/docs/stable/distributed.checkpoint.html)；② 开启多 OST 条带打散，清理 `> 90%` 高水位节点并独立埋点落盘耗时。
 
-### 5.3 事故三：容器内 `safetensors` `mmap` 直读远端 `140 GiB` 权重，诱发缺页卡死与内存误驱逐
+### 5.3 【示意】事故三：容器内 `safetensors` `mmap` 直读远端 `140 GB` 权重，诱发缺页卡死与内存误驱逐
 
 - **现象**：批量滚动升级 `70B` 推理实例时，大批 Pod 就绪探针连续数分钟超时重启，同机正常实例甚至被 Kubelet 以 `MemoryPressure` 驱逐。
-- **根因**：容器通过 FUSE 挂载远端对象网关并用 `safetensors` `mmap` 加载 `140 GiB` 权重 [[2]](https://huggingface.co/docs/safetensors/index)；并发冷启动打满网关令主线程卡死在 `filemap_fault()` `D` 状态 [[3]](https://docs.kernel.org/mm/index.html)，同时上百 GiB `active_file` 页缓存叠加 `Pinned Memory` 吃光节点 `memory.available` 触发驱逐（见 [SYS-15](./15-kubelet-qos-eviction.md)）。
+- **根因**：容器通过 FUSE 挂载远端对象网关并用 `safetensors` `mmap` 加载 `140 GB`（约 `130.4 GiB`）权重 [[2]](https://huggingface.co/docs/safetensors/index)；并发冷启动打满网关令主线程卡死在 `filemap_fault()` `D` 状态 [[3]](https://docs.kernel.org/mm/index.html)，同时上百 GiB `active_file` 页缓存叠加 `Pinned Memory` 吃光节点 `memory.available` 触发驱逐（见 [SYS-15](./15-kubelet-qos-eviction.md)）。
 - **护栏**：① DaemonSet 预拉权重至本地 NVMe，推理走 GDS `cuFileRead` 零页缓存直灌显存 [[11]](https://docs.nvidia.com/gpudirect-storage/design-guide/index.html)；② 受限环境 `mmap` 拷入显存后立即调 `madvise(..., MADV_DONTNEED)` 释放页缓存，并固化宿主机 `vm.dirty_bytes = 1073741824`（`1.00 GiB`）。
 
 ## 第 6 章 · Runbook：AI 训练数据断供、GDS 退化与 Checkpoint 阻塞排障清单
@@ -293,7 +292,7 @@ $ lfs df -h /mnt/lustre && lfs df -i /mnt/lustre      # 巡检单颗 OST 容量�
 - [ ] **1. 甄别 GPU SM 空转锯齿与数据供给断流**：执行 `nvidia-smi dmon -s u -d 1` 联看 `mpstat -P ALL 1`。阈值：训练稳态 SM 利用率应平稳 `> 95%`；若周期性跌至 `0%` 且宿主机 `usr%` 逼近 `100%` 为 CPU 软解码瓶颈，若 `iowait% > 15%` 为存储读取阻塞。动作：图像/视频预处理迁入 NVIDIA DALI（`nvJPEG` 硬解），调优 DataLoader `num_workers` 与 `pin_memory=True`。
 - [ ] **2. 排查进程不可中断睡眠（`D` 状态）内核调用栈**：执行 `ps -eo pid,stat,comm,wchan:32 | awk '$2 ~ /D/'` 并查看 `/proc/<pid>/stack`。阈值：训练/推理主进程持续处于 `D` 状态时长应 `< 1 s`。动作：若栈顶停在 `filemap_fault` 说明远端 `mmap` 缺页卡死，立即改走本地 NVMe 预热或 `O_DIRECT` 大块顺序读取；若停在 `balance_dirty_pages` 则收紧脏页字节上限。
 - [ ] **3. 审计碎文件风暴与共享存储 MDS 延迟**：检查数据集单文件大小与 MDS 监控（或 `lfs getstripe`）。阈值：共享存储元数据 `open`/`stat` 延迟 `p99 < 50 ms`，严禁千卡全 Rank 并发执行 `os.listdir`/`glob`。动作：将千万级碎文件归档为 `1 GB` 分片的 WebDataset `TAR`（按 `2–8 MiB` 顺序流读取）或带离线偏移索引的 `StreamingDataset`/Parquet。
-- [ ] **4. 核验 GPUDirect Storage（GDS）驱动与 IOMMU 直通状态**：执行 `/usr/local/cuda/gds/tools/gdscheck -p`。阈值：目标存储介质须显示 `Supported`，`properties.use_compat_mode : false`，且 `IOMMU: Pass-through`、`Pci Bar1 Verification : Passed`。动作：若退化为兼容模式或显示 `Translated`，加载 `nvidia-fs` 模块并在内核启动参数补配 `iommu=pt` 重启生效。
+- [ ] **4. 核验 GPUDirect Storage（GDS）驱动与 IOMMU 直通状态**：执行 `/usr/local/cuda/gds/tools/gdscheck.py -p`。阈值：目标存储介质须显示 `Supported`，`properties.use_compat_mode : false`，且 `IOMMU: Pass-through`、`Pci Bar1 Verification : Passed`。动作：若退化为兼容模式或显示 `Translated`，加载 `nvidia-fs` 模块并在内核启动参数补配 `iommu=pt` 重启生效。
 - [ ] **5. 检查 PCIe Switch 拓扑亲和与桥接器 ACS 拦截**：执行 `nvidia-smi topo -m` 与 `sudo lspci -vvv | grep -B1 "ACSCtl:"`。阈值：NVMe / 存储 RDMA 网卡与对应 GPU 应处同一颗 PCIe Switch（`PIX`），且桥接端口 `ACSCtl` 中 `ReqRedir-`、`CmpltRedir-` 均为关闭态。动作：在 BIOS 关闭 ACS 或启动时通过 `setpci` 清除 Switch 下游端口 ACS 重定向位。
 - [ ] **6. 压测本地 NVMe 阵列 GDS 实际线速**：执行 `gdsio -f /mnt/nvme/test -d 0 -w 8 -s 16G -i 1M -x 0 -I 0` 并联看 `iostat -xz 1`。阈值：`8×NVMe` Gen4/Gen5 阵列 GDS 读吞吐应逼近 `56.0 GB/s`（宿主机 CPU `< 4` 核），单盘 `await < 2.0 ms`。动作：确保文件以 `O_DIRECT` 打开且读写按 `4 KiB` 对齐；若单盘 `await` 异常偏高，核查 `nvme smart-log` 隔离慢盘。
 - [ ] **7. 守护 KV Cache `L3` 本地闪存卸载延迟红线**：采集推理引擎（Mooncake / LMCache / HiCache）`L3` 换入延迟直方图。阈值：NVMe 换入块大小 `>= 16 KiB` 且读 `p99 < 2 ms`。动作：增大聚合块粒度并强制走 `cuFile` GDS 直通；若 SSD 写满引发 GC 尾延迟超重算 Prefill 耗时，自动触发熔断降级回直接重算。
@@ -321,7 +320,7 @@ $ lfs df -h /mnt/lustre && lfs df -i /mnt/lustre      # 巡检单颗 OST 容量�
 
 [3] Linux Kernel Organization. Memory Management Documentation — Page Fault Handling and Filemap (2024) [https://docs.kernel.org/mm/index.html](https://docs.kernel.org/mm/index.html)
 
-[4] Alexey Aizman, Gavin Maltby & Thomas Breuel. High Performance I/O for Large Scale Deep Learning with WebDataset (IEEE Big Data, 2019) [https://ieeexplore.ieee.org/document/9005703](https://ieeexplore.ieee.org/document/9005703)
+[4] Alex Aizman, Gavin Maltby & Thomas Breuel. High Performance I/O For Large Scale Deep Learning (IEEE Big Data, 2019) [https://ieeexplore.ieee.org/document/9005703](https://ieeexplore.ieee.org/document/9005703)
 
 [5] MosaicML Contributors. StreamingDataset: Deterministic Sharded Dataset Loading for Large-Scale Training (2024) [https://docs.mosaicml.com/projects/streaming/en/stable/](https://docs.mosaicml.com/projects/streaming/en/stable/)
 
@@ -329,11 +328,11 @@ $ lfs df -h /mnt/lustre && lfs df -i /mnt/lustre      # 巡检单颗 OST 容量�
 
 [7] Woosuk Kwon, Zhuohan Li, Siyuan Zhuang et al. Efficient Memory Management for Large Language Model Serving with PagedAttention (ACM SOSP, 2023) [https://dl.acm.org/doi/10.1145/3600006.3613165](https://dl.acm.org/doi/10.1145/3600006.3613165)
 
-[8] Ruoyu Qin, Zheming Li, Weiran He et al. Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving (USENIX FAST, 2025) [https://www.usenix.org/conference/fast25/presentation/qin](https://www.usenix.org/conference/fast25/presentation/qin)
+[8] Ruoyu Qin, Zheming Li, Weiran He et al. Mooncake: Trading More Storage for Less Computation — A KVCache-centric Architecture for Serving LLM Chatbot (USENIX FAST, 2025) [https://www.usenix.org/conference/fast25/presentation/qin](https://www.usenix.org/conference/fast25/presentation/qin)
 
-[9] Yuhan Liu, Hanchen Li, Yihua Cheng et al. CacheGen and LMCache: KV Cache Compression and Multi-Tier Offloading for Fast LLM Serving (ACM SIGCOMM, 2024) [https://dl.acm.org/doi/10.1145/3651890.3672274](https://dl.acm.org/doi/10.1145/3651890.3672274)
+[9] LMCache Contributors. LMCache: A KV Cache Management Layer for Scalable LLM Inference (GitHub, 2024) [https://github.com/LMCache/LMCache](https://github.com/LMCache/LMCache)
 
-[10] Lianmin Zheng, Liangsheng Yin, Zhiqiang Xie et al. SGLang: RadixAttention and Hierarchical KV Caching (HiCache) (2024) [https://github.com/sgl-project/sglang](https://github.com/sgl-project/sglang)
+[10] SGLang Contributors. SGLang: A High-Performance Serving Framework for Large Language Models and Multimodal Models (GitHub, 2024) [https://github.com/sgl-project/sglang](https://github.com/sgl-project/sglang)
 
 [11] NVIDIA Corporation. NVIDIA GPUDirect Storage Overview and Design Guide — cuFile and nvidia-fs.ko Architecture (2024) [https://docs.nvidia.com/gpudirect-storage/design-guide/index.html](https://docs.nvidia.com/gpudirect-storage/design-guide/index.html)
 
@@ -345,7 +344,7 @@ $ lfs df -h /mnt/lustre && lfs df -i /mnt/lustre      # 巡检单颗 OST 容量�
 
 [15] John T. Daly. A Higher Order Estimate of the Optimum Checkpoint Interval for Restart Dumps (Future Generation Computer Systems, 2006) [https://doi.org/10.1016/j.future.2004.11.016](https://doi.org/10.1016/j.future.2004.11.016)
 
-[16] Zheye Wang, Zhen Zhang, Xinwei Fu et al. Gemini: Fast Failure Recovery in Distributed Training with In-Memory Checkpoints (ACM SOSP, 2023) [https://dl.acm.org/doi/10.1145/3600006.3613145](https://dl.acm.org/doi/10.1145/3600006.3613145)
+[16] Zhuang Wang, Zhen Jia, Shuai Zheng, Zhen Zhang, Xinwei Fu, T. S. Eugene Ng & Yida Wang. GEMINI: Fast Failure Recovery in Distributed Training with In-Memory Checkpoints (ACM SOSP, 2023) [https://dl.acm.org/doi/10.1145/3600006.3613145](https://dl.acm.org/doi/10.1145/3600006.3613145)
 
 [17] Ziheng Jiang, Haibin Lin, Yinmin Zhong, Qi Huang, Yangrui Chen et al. MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs (USENIX NSDI, 2024) [https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng)
 
@@ -355,7 +354,7 @@ $ lfs df -h /mnt/lustre && lfs df -i /mnt/lustre      # 巡检单颗 OST 容量�
 
 [20] DeepSeek-AI. Fire-Flyer File System (3FS): A High-Performance Distributed File System for AI Workloads (GitHub, 2025) [https://github.com/deepseek-ai/3FS](https://github.com/deepseek-ai/3FS)
 
-[21] Abhimanyu Dubey, Abhinav Jauhri, Abhinav Pandey et al. The Llama 3 Herd of Models — 16,384 H100 Training Infrastructure, Storage and Reliability (arXiv:2407.21783, 2024) [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
+[21] Aaron Grattafiori, Abhimanyu Dubey, Abhinav Jauhri, Abhinav Pandey et al. The Llama 3 Herd of Models (arXiv:2407.21783, 2024) [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
 
 [22] Stas Bekman. Machine Learning Engineering Open Book — Shared Storage Metadata Storms and Distributed Checkpointing (2024) [https://github.com/stas00/ml-engineering](https://github.com/stas00/ml-engineering)
 

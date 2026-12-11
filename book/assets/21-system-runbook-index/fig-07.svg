@@ -1,50 +1,50 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 490" width="1200" height="490">
 <rect x="0" y="0" width="1200" height="490" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">十二年 18 起系统级大故障从单机内核演进至万卡硬件雪崩</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">十四年 18 起系统级大故障从单机内核演进至万卡硬件雪崩</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">抽取 6 个标志性时间断代，串联全书第 4 章 18 起系统级故障案例库</text>
 <line x1="40" y1="277" x2="1160" y2="277" stroke="#C9CDD4" stroke-width="2"/>
 <line x1="133.3" y1="269" x2="133.3" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
-<rect x="40" y="128" width="253.6" height="121" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="milestone"/>
+<rect x="40" y="128" width="255.2" height="121" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="milestone"/>
 <circle cx="133.3" cy="277" r="7" fill="#BBBFC4" stroke="#FFFFFF" stroke-width="2"/>
-<text x="56" y="156.6" font-size="13" fill="#646A73" font-weight="bold">2012-2016</text>
+<text x="56" y="156.6" font-size="13" fill="#646A73" font-weight="bold">2010-2016</text>
 <text x="56" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">时钟活锁与多核失衡</text>
 <text x="56" y="205.6" font-size="13" fill="#646A73">闰秒 hrtimer 活锁与 NUMA 换页</text>
 <text x="56" y="225.6" font-size="13" fill="#646A73">Lozi 披露 CFS 核空转 Bug</text>
 <line x1="320" y1="285" x2="320" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
-<rect x="193.2" y="305" width="253.6" height="121" rx="12" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="milestone"/>
+<rect x="192.4" y="305" width="255.2" height="121" rx="12" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="milestone"/>
 <circle cx="320" cy="277" r="7" fill="#FF8800" stroke="#FFFFFF" stroke-width="2"/>
-<text x="209.2" y="333.6" font-size="13" fill="#D46B08" font-weight="bold">2018-2019</text>
-<text x="209.2" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">侧信道税与容器逃逸</text>
-<text x="209.2" y="382.6" font-size="13" fill="#646A73">KPTI 增加 100-300 ns 调用税</text>
-<text x="209.2" y="402.6" font-size="13" fill="#646A73">runc 逃逸与 CFS 幽灵节流</text>
+<text x="208.4" y="333.6" font-size="13" fill="#D46B08" font-weight="bold">2018-2019</text>
+<text x="208.4" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">侧信道税与容器逃逸</text>
+<text x="208.4" y="382.6" font-size="13" fill="#646A73">KPTI 增加 100-300 ns 调用税</text>
+<text x="208.4" y="402.6" font-size="13" fill="#646A73">runc 逃逸与 CFS 幽灵节流</text>
 <line x1="506.7" y1="269" x2="506.7" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
-<rect x="379.9" y="128" width="253.6" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<rect x="379.1" y="128" width="255.2" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
 <circle cx="506.7" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
-<text x="395.9" y="156.6" font-size="13" fill="#D83931" font-weight="bold">2020-2021</text>
-<text x="395.9" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">刷盘冻结与 mmap 雪崩</text>
-<text x="395.9" y="205.6" font-size="13" fill="#646A73">dirty_ratio 冻结与 dentry 抖动</text>
-<text x="395.9" y="225.6" font-size="13" fill="#646A73">Roblox BoltDB 致 73 h 故障</text>
+<text x="395.1" y="156.6" font-size="13" fill="#D83931" font-weight="bold">2020-2021</text>
+<text x="395.1" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">刷盘冻结与共识存储雪崩</text>
+<text x="395.1" y="205.6" font-size="13" fill="#646A73">dirty_ratio 冻结与 dentry 抖动</text>
+<text x="395.1" y="225.6" font-size="13" fill="#646A73">Roblox BoltDB 致 73 h 故障</text>
 <line x1="693.3" y1="285" x2="693.3" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
-<rect x="566.5" y="305" width="253.6" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<rect x="565.7" y="305" width="255.2" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
 <circle cx="693.3" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
-<text x="582.5" y="333.6" font-size="13" fill="#D83931" font-weight="bold">2021-2022</text>
-<text x="582.5" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">页缓存覆写与水银核心</text>
-<text x="582.5" y="382.6" font-size="13" fill="#646A73">Dirty Pipe 覆写只读层页缓存</text>
-<text x="582.5" y="402.6" font-size="13" fill="#646A73">千分之一 CPU 静默损坏 (SDC)</text>
+<text x="581.7" y="333.6" font-size="13" fill="#D83931" font-weight="bold">2021-2022</text>
+<text x="581.7" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">页缓存覆写与水银核心</text>
+<text x="581.7" y="382.6" font-size="13" fill="#646A73">Dirty Pipe 覆写只读文件页缓存</text>
+<text x="581.7" y="402.6" font-size="13" fill="#646A73">水银核心 CPU 静默损坏 (SDC)</text>
 <line x1="880" y1="269" x2="880" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
-<rect x="753.2" y="128" width="253.6" height="121" rx="12" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="milestone"/>
+<rect x="752.4" y="128" width="255.2" height="121" rx="12" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="milestone"/>
 <circle cx="880" cy="277" r="7" fill="#34C724" stroke="#FFFFFF" stroke-width="2"/>
-<text x="769.2" y="156.6" font-size="13" fill="#2EA121" font-weight="bold">2023-2024</text>
-<text x="769.2" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">全栈帧指针与原子 OOM</text>
-<text x="769.2" y="205.6" font-size="13" fill="#646A73">Fedora 38 / Ubuntu 24.04 开 FP</text>
-<text x="769.2" y="225.6" font-size="13" fill="#646A73">K8s 1.28 默认 oom.group=1</text>
+<text x="768.4" y="156.6" font-size="13" fill="#2EA121" font-weight="bold">2023-2024</text>
+<text x="768.4" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">全栈帧指针与原子 OOM</text>
+<text x="768.4" y="205.6" font-size="13" fill="#646A73">Fedora 38 / Ubuntu 24.04 开 FP</text>
+<text x="768.4" y="225.6" font-size="13" fill="#646A73">K8s 1.28 默认 oom.group=1</text>
 <line x1="1066.7" y1="285" x2="1066.7" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
-<rect x="906.4" y="305" width="253.6" height="121" rx="12" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="milestone"/>
+<rect x="904.8" y="305" width="255.2" height="121" rx="12" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="milestone"/>
 <circle cx="1066.7" cy="277" r="13" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1"/>
 <circle cx="1066.7" cy="277" r="7" fill="#3370FF" stroke="#FFFFFF" stroke-width="2"/>
-<text x="922.4" y="333.6" font-size="13" fill="#245BDB" font-weight="bold">2024-07</text>
-<text x="922.4" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">内核失控与万卡中断</text>
-<text x="922.4" y="382.6" font-size="13" fill="#646A73">CrowdStrike 850 万台启动死锁</text>
-<text x="922.4" y="402.6" font-size="13" fill="#646A73">16,384 卡 54 天 419 次中断</text>
-<text x="40" y="466" font-size="12" fill="#646A73" data-role="source">来源：2012-2024 年公开 Postmortem、CVE 披露与顶会论文整理</text>
+<text x="920.8" y="333.6" font-size="13" fill="#245BDB" font-weight="bold">2024-07</text>
+<text x="920.8" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">内核失控与万卡中断</text>
+<text x="920.8" y="382.6" font-size="13" fill="#646A73">CrowdStrike 约 850 万台崩溃</text>
+<text x="920.8" y="402.6" font-size="13" fill="#646A73">16,384 卡 54 天 419 次中断</text>
+<text x="40" y="466" font-size="12" fill="#646A73" data-role="source">来源：2010-2024 年公开 Postmortem、CVE 披露与顶会论文整理</text>
 </svg>

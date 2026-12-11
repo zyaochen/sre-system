@@ -2,7 +2,7 @@
   "type": "compare",
   "title": "sched_ext 将离线抢占延迟压至 5–20 μs，并支持 BPF 秒级热加载",
   "subtitle": "三代 Linux 混部 CPU 调度机制对比；✓ 为 Linux 6.12 主线推荐演进路线",
-  "source": "来源：Linux 6.12 sched_ext 文档与 Core Scheduling 内核规范",
+  "source": "来源：Linux 6.12 sched_ext 与 Core Scheduling 内核文档（抢占延迟区间为工程典型量级示意）",
   "cards": [
     {
       "title": "CFS / EEVDF + IDLE",

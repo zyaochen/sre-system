@@ -1,8 +1,8 @@
 {
   "type": "line",
   "title": "MS_SHARED 挂载点循环自绑定 16 次即突破 6.5 万项并逼近上限",
-  "subtitle": "随异常重挂轮次 k 递增，vfsmount 按 2^k 指数膨胀并在第 17 轮撞上 fs.mount-max=100000 硬墙",
-  "source": "来源：Linux VFS copy_tree 传播算术与本文第 3.3 节复算",
+  "subtitle": "随异常重挂轮次 k 递增，vfsmount 按 2^k 指数膨胀，第 17 轮超 fs.mount-max=100000 返回 ENOSPC 回滚（耗时为示意估算）",
+  "source": "来源：Linux VFS 共享子树传播算术与本文第 3.3 节示意估算",
   "x": {
     "labels": [
       "0",
@@ -30,13 +30,13 @@
         4.096,
         16.384,
         65.536,
-        100.0
+        65.536
       ],
       "tone": "main",
       "labels": true
     },
     {
-      "name": "mountinfo 解析耗时 (ms)",
+      "name": "mountinfo 解析耗时估算 (ms)",
       "values": [
         0.5,
         1.2,
@@ -44,7 +44,7 @@
         48,
         190,
         780,
-        1200
+        780
       ],
       "tone": "risk",
       "labels": true
@@ -57,9 +57,9 @@
       "text": "k=16 达 65.536 千条"
     },
     {
-      "series": 1,
+      "series": 0,
       "index": 6,
-      "text": "触顶 100 千条 · 扫描耗 1200 ms"
+      "text": "k=17 欲增至 131 千条，ENOSPC 回滚"
     }
   ]
 }

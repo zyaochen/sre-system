@@ -1,6 +1,6 @@
 # SYS-05｜内核｜系统调用、锁与性能剖析：上下文切换、Futex/RCU、perf 与 eBPF 追踪
 
-> **一句话**：单机 CPU 利用率冲顶或莫名低迷却伴随 P99 毛刺时，真正的耗时黑洞往往藏在用户态与内核态交界处的四类隐性税负里——失去 vDSO 旁路或受 KPTI 页表切换拖累的系统调用风暴（单次从 `< 20 ns` 涨至 `210`–`1400 ns`）、多路 NUMA 上因 `5%` 串行锁临界区触发的 Amdahl/USL 扩展坍塌（`64` 核加速比封在 `15.42x` 甚至倒退至 `14.97x`）、阻塞在 `futex` 慢速路径或等待 RCU 宽限期（超 `21000 ms` 报 stall）的调度停顿，以及排障时误敲无过滤 `strace -f` 引发的 `ptrace` 吞吐腰斩（跌超 `90%`）；唯有建立 `perf` 硬件采样与 eBPF（BTF CO-RE + `fentry`）的 On-CPU / Off-CPU 双火焰图闭环，才能在 `< 1%` 开销下精准锁定根因。
+> **一句话**：单机 CPU 利用率冲顶或莫名低迷却伴随 P99 毛刺时，真正的耗时黑洞往往藏在用户态与内核态交界处的四类隐性税负里——失去 vDSO 旁路或受 KPTI 页表切换拖累的系统调用风暴（单次从 `< 20 ns` 涨至 `210`–`1400 ns`）、多路 NUMA 上因 `5%` 串行锁临界区触发的 Amdahl/USL 扩展坍塌（`64` 核加速比封在 `15.42x` 甚至倒退至 `14.97x`）、阻塞在 `futex` 慢速路径或等待 RCU 宽限期（超 `21000 ms` 报 stall）的调度停顿，以及排障时误敲无过滤 `strace -f` 引发的 `ptrace` 吞吐腰斩（跌超 `90%`）；建立 `perf` 硬件采样与 eBPF（BTF CO-RE + `fentry`）的 On-CPU / Off-CPU 双火焰图闭环，能以可控开销锁定根因（On-CPU 采样通常 `< 1%`，Off-CPU 跟踪在高切换率下可达 `6%–13%`）。
 >
 > 🎯 **这篇文档解决什么问题**：线上排障常遇到两类棘手现场：一是 `%sys` 内核态 CPU 突然飙过 `30%`，既无磁盘 I/O 冲高也无网卡丢包；二是业务吞吐断崖下跌、P99 延迟跳升至百毫秒，但整机 CPU 利用率不足 `40%`，值班人员一着急挂上 `strace -fp <pid>`，直接把核心网关彻底打挂。本篇穿透 x86_64 Linux 6.x 的系统调用入口、vDSO 时钟源、上下文切换缓存污染、从 Ticket Spinlock 到 `qspinlock` / Mutex 乐观自旋 / Futex / RCU 的同步演进，以及 `perf` PMU 采样与 eBPF 动态追踪机制，给出零二次事故的无损剖析方法。
 >
@@ -8,13 +8,13 @@
 
 ## 导读 · 先给结论
 
-- **系统调用本身很轻，昂贵的是页表隔离切换、缓存污染与时钟源退化**。关闭侧信道缓解（`mitigations=off`）时，现代 x86_64 一次空载 `getpid()` 走 `syscall`/`sysret` 仅需 `60–100 ns`（均值约 `75 ns`）[[1]](https://docs.kernel.org/arch/x86/entry_64.html)；开启 Meltdown 补丁 KPTI 后，即便有 PCID 避免全刷 TLB，`CR3` 切换仍附加 `100–300 ns` 系统调用税（均值约 `210 ns`，无 PCID 全刷 TLB 更高达 `850 ns`）[[2]](https://docs.kernel.org/arch/x86/pti.html) [[3]](https://lwn.net/Articles/738975/)。高频 `clock_gettime()` 能在 `< 20 ns`（`tsc` 下约 `15 ns`）返回，全靠 vDSO 共享页在 Ring 3 直读 `rdtsc`；一旦时钟源退化到 `hpet` 或 `acpi_pm`，vDSO 立即失效并退回 `> 1000 ns`（实测 `1400 ns`）的系统调用与 MMIO 串行锁竞争 [[5]](https://man7.org/linux/man-pages/man7/vdso.7.html) [[6]](https://www.brendangregg.com/blog/2014-05-07/what-color-is-your-xen.html)。
+- **系统调用本身很轻，昂贵的是页表隔离切换、缓存污染与时钟源退化**。关闭侧信道缓解（`mitigations=off`）时，现代 x86_64 一次空载 `getpid()` 走 `syscall`/`sysret` 约 `60–100 ns`（均值约 `75 ns`，量级示意；入口流程见 [[1]](https://docs.kernel.org/arch/x86/entry_64.html)）；开启 Meltdown 补丁 KPTI 后，即便有 PCID 避免全刷 TLB，`CR3` 切换仍附加约 `100–300 ns` 系统调用税（均值约 `210 ns`，无 PCID 全刷 TLB 可达 `850 ns`，均为量级示意；文档写每次写 `CR3` 约百个周期、进出各一次，LWN 引述为每次系统调用多数百个周期、多数负载回退约 `5%`）[[2]](https://docs.kernel.org/arch/x86/pti.html) [[3]](https://lwn.net/Articles/738975/)。高频 `clock_gettime()` 能在 `< 20 ns`（`tsc` 下约 `15 ns`）返回，全靠 vDSO 共享页在 Ring 3 直读 `rdtsc`；一旦时钟源退化到 `hpet` 或 `acpi_pm`，vDSO 旁路失效并退回 `> 1000 ns`（示意值 `1400 ns`）的系统调用与慢速时钟源读取 [[5]](https://man7.org/linux/man-pages/man7/vdso.7.html) [[6]](https://www.brendangregg.com/blog/2021-09-26/the-speed-of-time.html)。
 - **锁争用受串行比例与跨核缓存一致性双重钳制，`5%` 临界区即可废掉大半多核算力**。按 Amdahl 定律（`python3 tools/arith.py amdahl 0.95 64`），`5%` 串行锁将 `64` 核加速比封死在 `15.42x`（理论上限 `20.00x`）；叠加上通用扩展律（USL）的一致性争抢系数 $`\kappa = 0.0005`$ 与排队系数 $`\sigma = 0.02`$，吞吐在 `N_max=44` 核达峰 `15.68x` 后掉头倒退，`64` 核跌至 `14.97x`、`128` 核跌至 `10.97x` [[8]](https://link.springer.com/book/10.1007/978-3-540-31010-5)。Linux 4.2+ `qspinlock` 将排队核拆进每核本地 MCS 节点自旋 [[10]](https://lwn.net/Articles/590243/)，配合用户态 Futex 快路径 [[12]](https://www.kernel.org/doc/ols/2002/ols2002-pages-479-495.pdf) 与内核 RCU 零锁并发读 [[14]](https://lwn.net/Articles/262464/)，核心都在于消除跨 NUMA 缓存行广播风暴。
-- **生产严禁对高并发服务裸跑无过滤 `strace -f`，剖析应全面收敛至 PMU 采样与 eBPF**。`strace` 基于 `ptrace` 在每次系统调用入口和出口各发一次 `SIGTRAP`，单次调用停启进程 `2 次`、引发 `4 次` 上下文切换（附加 `5000–20000 ns`），会让高并发网关吞吐下降超 `90%` [[16]](https://www.brendangregg.com/blog/2014-05-11/strace-wow-much-syscall.html)。而 `perf` 在 `99 Hz` 下硬件采样开销 `< 1%`，Linux 5.5+ eBPF `fentry`/`fexit` 跳板单次探测仅 `20–50 ns`，并在内核 BPF Map 原地聚合，零业务挂起 [[21]](https://lwn.net/Articles/804937/) [[22]](https://www.brendangregg.com/offcpuanalysis.html)。
-- **BTF + CO-RE 与默认帧指针（Frame Pointer）打通了大规模集群免头文件剖析**。内核自带数 MiB 的 `/sys/kernel/btf/vmlinux` 类型表，`libbpf` 加载时自动重定位字段偏移，免装 `kernel-devel` [[20]](https://nakryiko.com/posts/bpf-core-reference-guide/)；Fedora 38+ 与 Ubuntu 24.04+ 默认启用 `-fno-omit-frame-pointer`，以 `1%–2%` 代价换回全栈确定性回溯 [[17]](https://fedoraproject.org/wiki/Changes/fno-omit-frame-pointer)。
+- **生产严禁对高并发服务裸跑无过滤 `strace -f`，剖析应全面收敛至 PMU 采样与 eBPF**。`strace` 基于 `ptrace` 在每次系统调用入口和出口各发一次 `SIGTRAP`，单次调用停启进程 `2 次`、引发 `4 次` 上下文切换（附加 `5000–20000 ns`），Gregg 用 `dd` 做的最坏情况测试里被跟踪进程慢了 `442` 倍 [[16]](https://www.brendangregg.com/blog/2014-05-11/strace-wow-much-syscall.html)，高并发网关吞吐因此可下降超 `90%`。而 `perf` 在 `99 Hz` 下硬件采样开销 `< 1%`，Linux 5.5+ eBPF `fentry`/`fexit` 跳板单次探测仅 `20–50 ns`（量级示意），并在内核 BPF Map 原地聚合，不挂起业务线程 [[21]](https://lwn.net/Articles/804937/)；但跟踪调度事件的 Off-CPU 分析开销随切换频率上升，Gregg 在每秒 `10.2 万` 次切换的满载 MySQL 上用 eBPF 跟踪 10 秒，吞吐降了 `6%–13%` [[22]](https://www.brendangregg.com/offcpuanalysis.html)。
+- **BTF + CO-RE 与默认帧指针（Frame Pointer）打通了大规模集群免头文件剖析**。内核自带数 MiB 的 `/sys/kernel/btf/vmlinux` 类型表，`libbpf` 加载时自动重定位字段偏移，免装 `kernel-devel` [[20]](https://nakryiko.com/posts/bpf-core-reference-guide/)；Fedora 38+ 与 Ubuntu 24.04+ 默认启用 `-fno-omit-frame-pointer`，以通常约 `2%`（个别负载可达 `10%`）的代价换回全栈确定性回溯 [[17]](https://fedoraproject.org/wiki/Changes/fno-omit-frame-pointer)。
 - **On-CPU 与 Off-CPU 火焰图（配唤醒栈）互为镜像**。CPU 跑满用 `perf` 抓热点与自旋锁；CPU 空闲却超时，用 `offcputime` + Waker 唤醒栈抓 `futex` 持锁者与慢 I/O [[22]](https://www.brendangregg.com/offcpuanalysis.html)。
 
-本文把全书四个核心维度落到内核同步与追踪底座：执行与调度拆解 Ring 3/0 转换、`cswch/s` 与 `nvcswch/s` 切换、自旋忙等与睡眠让核；地址与容量量化 KPTI 双页表对 TLB/PCID 的冲击、切换对 L1/L2 热工作集的驱逐，以及 BPF Map 与 RCU 待回收内存驻留；持久化与吞吐串联 `offcputime` 捕获 VFS `inode` 锁与块层同步等待（衔接 [SYS-04](./04-vfs-block-nvme.md)）；隔离与护栏剖析 eBPF Verifier（`100 万` 条指令上限与受控指针检查）如何确保探针绝不触发内核 Panic。
+本文把全书四个核心维度落到内核同步与追踪底座：执行与调度拆解 Ring 3/0 转换、`cswch/s` 与 `nvcswch/s` 切换、自旋忙等与睡眠让核；地址与容量量化 KPTI 双页表对 TLB/PCID 的冲击、切换对 L1/L2 热工作集的驱逐，以及 BPF Map 与 RCU 待回收内存驻留；持久化与吞吐串联 `offcputime` 捕获 VFS `inode` 锁与块层同步等待（衔接 [SYS-04](./04-vfs-block-nvme.md)）；隔离与护栏剖析 eBPF Verifier（`100 万` 条指令上限与受控指针检查）如何防止探针触发内核 Panic。
 
 ![vDSO 共享页旁路内核切换，时钟调用压至 20 ns 内](assets/05-syscall-lock-ebpf/fig-01.svg)
 
@@ -35,14 +35,14 @@
 32 位 x86 依靠软中断 `int 0x80` 查 IDT 表与 TSS 段，耗时数百周期；x86_64 改用硬件专用指令对 `syscall` / `sysret` 绕开了内存描述符查表 [[1]](https://docs.kernel.org/arch/x86/entry_64.html)：
 
 1. **硬件特权级跃迁（Ring 3 → Ring 0）**：用户线程将系统调用号置入 `RAX`（最多 6 个参数依次置入 `RDI`、`RSI`、`RDX`、`R10`、`R8`、`R9`）并执行 `syscall`。CPU 把返回地址 `RIP` 存入 `RCX`、`RFLAGS` 存入 `R11`，直接从 `IA32_LSTAR`（MSR `0xC0000082`）加载 `entry_SYSCALL_64` 入口跳入 Ring 0，`current` 进程指针保持不变 [[1]](https://docs.kernel.org/arch/x86/entry_64.html)。
-2. **`swapgs` 与内核栈现场保存**：`entry_SYSCALL_64` 执行 `swapgs` 切换 `GS` 基址拿到本核 per-CPU 区域，暂存用户栈 `RSP` 后切至线程内核栈（`16 KiB`），把通用寄存器压入栈顶 `struct pt_regs`，再查 `sys_call_table` 分发至 `ksys_*` 函数；返回时逆向出栈并执行 `sysretq` 回到 Ring 3 [[1]](https://docs.kernel.org/arch/x86/entry_64.html)。
+2. **`swapgs` 与内核栈现场保存**：`entry_SYSCALL_64` 执行 `swapgs` 切换 `GS` 基址拿到本核 per-CPU 区域，暂存用户栈 `RSP` 后切至线程内核栈（`16 KiB`），把通用寄存器压入栈顶 `struct pt_regs`，再按系统调用号分发到 `__x64_sys_*` 处理函数（Linux 6.9 起改由 `x64_sys_call()` 的 `switch` 直接调用，`sys_call_table` 只留给系统调用跟踪查地址）；返回时逆向出栈并执行 `sysretq` 回到 Ring 3 [[1]](https://docs.kernel.org/arch/x86/entry_64.html)。
 
 在关闭幽灵/熔断缓解（`mitigations=off`）的 `3.2 GHz` 处理器上，一次空载 `getpid()` 往返仅需 `60–100 ns`（典型均值 `75 ns`）。但 2018 年公开的 Meltdown 与 Spectre v2 漏洞给每次系统调用加上了沉重的硬件隔离税 [[2]](https://docs.kernel.org/arch/x86/pti.html) [[4]](https://docs.kernel.org/admin-guide/hw-vuln/spectre.html)：
 
-- **KPTI（Kernel Page-Table Isolation）与 PCID**：传统内核映射常驻于所有进程页表高半区，陷入 Ring 0 无需改 `CR3`（见 [SYS-03](./03-virtual-memory-oom.md)）。为阻断乱序执行越权偷读内核内存，KPTI 将用户态页表剥离到只剩数 KiB 的入口跳板，完整内核映射独立成表——每次 `syscall` 入口与 `sysret` 出口都必须各改写一次 `CR3` 寄存器 [[2]](https://docs.kernel.org/arch/x86/pti.html) [[3]](https://lwn.net/Articles/738975/)：
-  - 若老旧 CPU 或虚机未暴露 `PCID` 与 `INVPCID`，写 `CR3` 会全量冲刷本核非全局 TLB，返回用户态后触发密集页表遍历，单次 `getpid()` 恶化至 `850 ns` 乃至微秒级 [[3]](https://lwn.net/Articles/738975/)；
-  - 开启 `PCID` 虽免除了全刷 TLB，两次 `CR3` 串行化翻转仍附加 `100–300 ns` 系统调用税（`getpid()` 均值升至 `210 ns`）[[2]](https://docs.kernel.org/arch/x86/pti.html)。（硬件具备 `RDCL_NO` 的 Intel Ice Lake+ 与 AMD Zen 全系默认无需 KPTI，可查 `/sys/devices/system/cpu/vulnerabilities/meltdown`。）
-- **Spectre v2 与 `retpoline`**：缺乏硬件 `eIBRS` 的老处理器用 `retpoline` 替换间接跳转（如 VFS `f_op` 函数指针），每次间接调用额外增加 `20–50 ns` [[4]](https://docs.kernel.org/admin-guide/hw-vuln/spectre.html)。
+- **KPTI（Kernel Page-Table Isolation）与 PCID**：传统内核映射常驻于所有进程页表高半区，陷入 Ring 0 无需改 `CR3`（见 [SYS-03](./03-virtual-memory-oom.md)）。为阻断乱序执行越权偷读内核内存，KPTI 将用户态页表剥离到只剩进出内核所需的少量内核数据（`cpu_entry_area`、IDT 等），完整内核映射独立成表——每次 `syscall` 入口与 `sysret` 出口都必须各改写一次 `CR3` 寄存器 [[2]](https://docs.kernel.org/arch/x86/pti.html) [[3]](https://lwn.net/Articles/738975/)：
+  - 若老旧 CPU 或虚机未暴露 `PCID` 与 `INVPCID`，写 `CR3` 会全量冲刷本核非全局 TLB，返回用户态后触发密集页表遍历，单次 `getpid()` 恶化至约 `850 ns`（量级示意；LWN 引述的最坏实测是环回网络测试回退约 `30%`）[[3]](https://lwn.net/Articles/738975/)；
+  - 开启 `PCID` 虽免除了全刷 TLB，两次 `CR3` 串行化翻转仍附加 `100–300 ns` 系统调用税（`getpid()` 均值升至约 `210 ns`，量级示意；文档给出的是每次写 `CR3` 约百个周期、进出各一次）[[2]](https://docs.kernel.org/arch/x86/pti.html)。（硬件具备 `RDCL_NO` 的 Intel Ice Lake+ 与 AMD Zen 全系默认无需 KPTI，可查 `/sys/devices/system/cpu/vulnerabilities/meltdown`。）
+- **Spectre v2 与 `retpoline`**：缺乏硬件 `eIBRS` 的老处理器用 `retpoline` 替换间接跳转（如 VFS `f_op` 函数指针），每次间接调用额外增加约 `20–50 ns`（量级示意，文档未给单次开销）[[4]](https://docs.kernel.org/admin-guide/hw-vuln/spectre.html)。
 
 ### 1.2 vDSO 用户态直读旁路与虚拟化时钟源（`tsc` vs `hpet`）退化陷阱
 
@@ -54,17 +54,17 @@ $ grep -E 'vdso|vvar' /proc/self/maps
 7ffd9b5fc000-7ffd9b5fe000 r-xp 00000000 00:00 0   [vdso]
 ```
 
-内核时钟中断通过顺序锁（`seqcount`）在 `[vvar]` 页更新墙钟基数与比例系数；glibc 将 `clock_gettime()` 动态链接至 `[vdso]` 页中的纯 Ring 3 函数 `__vdso_clock_gettime`。该函数直接在用户态执行非特权指令 `rdtsc` 读取核心 64 位时间戳计数器，换算纳秒后原地返回——零 Ring 切换、零 KPTI 翻转，单次耗时仅 `< 20 ns`（`tsc` 下典型实测 `15 ns`）[[5]](https://man7.org/linux/man-pages/man7/vdso.7.html)。
+内核时钟中断通过顺序锁（`seqcount`）在 `[vvar]` 页更新墙钟基数与比例系数；glibc 将 `clock_gettime()` 动态链接至 `[vdso]` 页中的纯 Ring 3 函数 `__vdso_clock_gettime`。该函数直接在用户态执行非特权指令 `rdtsc` 读取核心 64 位时间戳计数器，换算纳秒后原地返回——零 Ring 切换、零 KPTI 翻转，单次耗时仅 `< 20 ns`（`tsc` 下量级约 `15 ns`）[[5]](https://man7.org/linux/man-pages/man7/vdso.7.html)。
 
 ![时钟源退化与 KPTI 刷新，将单次调用放大近百倍](assets/05-syscall-lock-ebpf/fig-02.svg)
 
-这条 `< 20 ns` 旁路完全依赖活跃时钟源保持为稳定同步的 `tsc`（或 `kvm-clock`）。一旦因多路主板 BIOS 微码缺陷、CPU 热插拔或虚拟化未透传 `invtsc`，触发内核看门狗告警 `Marking TSC unstable` 并将 `current_clocksource` 降级为芯片组定时器 `hpet` 或 `acpi_pm`，`__vdso_clock_gettime` 无法在用户态读取硬件寄存器，会立即回退为真实的 `syscall(__NR_clock_gettime)` 系统调用，且全机多核还要在内核里串行争抢慢速 MMIO 寄存器。单次耗时从 `15 ns` 升至 `> 1000 ns`（`hpet` 实测均值达 `1400 ns`，慢 93 倍）[[6]](https://www.brendangregg.com/blog/2014-05-07/what-color-is-your-xen.html)。每秒 `500,000` 次时间获取在 `tsc` 下仅占单核 `0.75%` CPU，退化至 `hpet` 后瞬间烧掉 `70%` 内核态 CPU。
+这条 `< 20 ns` 旁路完全依赖活跃时钟源保持为稳定同步的 `tsc`（或 `kvm-clock`）。一旦因多路主板 BIOS 微码缺陷、CPU 热插拔或虚拟化未透传 `invtsc`，触发内核看门狗告警 `Marking TSC unstable` 并将 `current_clocksource` 降级为芯片组定时器 `hpet` 或 `acpi_pm`，`__vdso_clock_gettime` 无法在用户态读取硬件寄存器，会立即回退为真实的 `syscall(__NR_clock_gettime)` 系统调用，且全机多核还要在内核里串行争抢慢速 MMIO 寄存器。单次耗时从 `15 ns` 升至 `> 1000 ns`（示意值：`hpet` 下 `1400 ns`，慢 93 倍）。Gregg 在 EC2 Xen 实例上实测过同一机制：默认 `xen` 时钟源不支持 vDSO，每次取时间约 `0.68 μs`，切到 `tsc` 后快 20 倍以上 [[6]](https://www.brendangregg.com/blog/2021-09-26/the-speed-of-time.html)。每秒 `500,000` 次时间获取在 `tsc` 下仅占单核 `0.75%` CPU，退化至 `hpet` 后要占掉单核 `70%` 的内核态 CPU。
 
 ### 1.3 上下文切换的直接成本与 Cache/TLB 污染间接成本
 
 调度器（`__schedule()` → `context_switch()`，见 [SYS-02](./02-process-scheduler.md)）在任务间切换 CPU 的开销由两部分组成 [[7]](https://dl.acm.org/doi/10.1145/1281700.1281702)：
-- **直接成本（约 `1–3 μs`）**：保存/恢复通用与向量寄存器、内核栈指针；跨进程切换还需在 `switch_mm_irqs_off()` 改写 `CR3` 并同步跨核 TLB 掩码（同进程多线程共享 `mm_struct`，约 `0.8–1.5 μs`）。
-- **间接成本（`3–30+ μs`）**：新任务冲刷掉原任务驻留在 `32–48 KiB` L1、`1–2 MiB` L2 及 TLB 中的热工作集；原任务重新上核初期遭遇密集 Cache/TLB Miss，IPC 从 `1.5–2.5` 骤跌至 `0.3` 以下 [[7]](https://dl.acm.org/doi/10.1145/1281700.1281702)。
+- **直接成本（量级约 `1–3 μs`；Li 等 2007 年在 2.0 GHz Xeon、Linux 2.6.17 上实测均值 `3.8 μs`）**：保存/恢复通用与向量寄存器、内核栈指针；跨进程切换还需在 `switch_mm_irqs_off()` 改写 `CR3` 并同步跨核 TLB 掩码（同进程多线程共享 `mm_struct`，约 `0.8–1.5 μs`）。
+- **间接成本（数微秒到上千微秒，取决于工作集大小与访问模式）**：新任务冲刷掉原任务驻留在 `32–48 KiB` L1、`1–2 MiB` L2 及 TLB 中的热工作集；原任务重新上核初期遭遇密集 Cache/TLB Miss，IPC 明显下降（`1.5–2.5` 跌至 `0.3` 为示意值）[[7]](https://dl.acm.org/doi/10.1145/1281700.1281702)。
 
 线上用 `pidstat -w -t 1` 严格分流两类切换：
 
@@ -107,7 +107,7 @@ $ python3 tools/arith.py usl 64 0.02 0.0005
 USL capacity 14.97x, retrograde peak N_max=44
 ```
 
-在 `1`、`4`、`8`、`16`、`32`、`44`、`64`、`128` 核下，USL 容量依次为 `1.00x`、`3.75x`、`6.85x`、`11.27x`、`15.12x`、`15.68x`、`14.97x`、`10.97x`：吞吐在 `N_max=44` 核见顶（`15.68x`）后发生逆向坍塌，`64` 核跌至 `14.97x`，`128` 核更是腰斩至 `10.97x`。
+在 `1`、`4`、`8`、`16`、`32`、`44`、`64`、`128` 核下，USL 容量依次为 `1.00x`、`3.75x`、`6.85x`、`11.27x`、`15.12x`、`15.68x`、`14.97x`、`10.97x`：吞吐在 `N_max=44` 核见顶（`15.68x`）后发生逆向坍塌，`64` 核跌至 `14.97x`，`128` 核跌回 `10.97x`（比峰值低约 `30%`）。
 
 ![5% 串行锁封死 20 倍上限，44 核后吞吐反而倒退](assets/05-syscall-lock-ebpf/fig-03.svg)
 
@@ -161,30 +161,30 @@ USL capacity 14.97x, retrograde peak N_max=44
 
 CPU 内置的 PMU（性能监控单元）按硬件周期或缓存事件递增计数器。执行 `perf record -F 99 -a -g -- sleep 15` 时，每核按 `99 Hz`（错开 `100 Hz` 定时器锁步共振）触发 NMI 不可屏蔽中断记录 `RIP` 与调用栈，整机 CPU 开销稳定 `< 1%`。栈回溯共有四条技术路线 [[17]](https://fedoraproject.org/wiki/Changes/fno-omit-frame-pointer) [[18]](https://docs.kernel.org/arch/x86/orc-unwinder.html)：
 
-1. **Frame Pointer（FP，帧指针 `RBP`/`X29`）**：函数序言维护 `RBP` 链表，内核与 eBPF 顺链表读取几十字节即可微秒级拿到完整栈。Fedora 38+ 与 Ubuntu 24.04 LTS 已默认全量启用 `-fno-omit-frame-pointer`（损耗仅 `1%–2%`）[[17]](https://fedoraproject.org/wiki/Changes/fno-omit-frame-pointer)；Go 原生自带 FP，JVM 需加 `-XX:+PreserveFramePointer`。
+1. **Frame Pointer（FP，帧指针 `RBP`/`X29`）**：函数序言维护 `RBP` 链表，内核与 eBPF 顺链表读取几十字节即可微秒级拿到完整栈。Fedora 38+ 与 Ubuntu 24.04 LTS 已默认全量启用 `-fno-omit-frame-pointer`（Fedora 提案列出的损耗：内核编译慢 `2.4%`、Blender 渲染慢 `2%`、CPython 基准慢 `1%–10%`）[[17]](https://fedoraproject.org/wiki/Changes/fno-omit-frame-pointer)；Go 原生自带 FP，JVM 需加 `-XX:+PreserveFramePointer`。
 2. **DWARF（`--call-graph dwarf`）**：解析 `.eh_frame` 表，每次采样需将 `8–64 KiB` 原始用户栈拷入磁盘事后展开，CPU 与磁盘开销高且不支持 eBPF 内核态聚合。
 3. **ORC Unwinder（Linux 4.14+ 内核栈专属）**：编译期由 `objtool` 生成紧凑 `.orc_unwind` 静态表，零帧指针损耗即可高速回溯内核栈 [[18]](https://docs.kernel.org/arch/x86/orc-unwinder.html)，但不覆盖用户态。
 4. **LBR（硬件最后分支记录）**：硅片记录最近 `16–32` 跳分支，零开销但深调用栈会被截断。
 
 ### 3.3 eBPF 运行时：Verifier、JIT、BPF Maps 与 BTF + CO-RE
 
-eBPF 在内核内提供 11 个寄存器、`512 B` 栈的受控虚拟机，依靠四大支柱保障生产绝对安全与免编译可移植 [[19]](https://docs.kernel.org/bpf/verifier.html) [[20]](https://nakryiko.com/posts/bpf-core-reference-guide/)：
+eBPF 在内核内提供 11 个寄存器、`512 B` 栈的受控虚拟机，依靠以下三项机制兼顾生产安全与免编译可移植 [[19]](https://docs.kernel.org/bpf/verifier.html) [[20]](https://nakryiko.com/posts/bpf-core-reference-guide/)：
 
 ![BTF 与 Verifier 让 eBPF 免装头文件安全运行于生产内核](assets/05-syscall-lock-ebpf/fig-07.svg)
 
-1. **Verifier 静态证明机**：加载时遍历全部控制流分支，强制有界循环（复杂度上限 `100 万` 条模拟指令，杜绝死循环引发 RCU stall）与指针判空边界检查，异常访存经 `bpf_probe_read_*` 安全返回错误码，绝不 Panic [[19]](https://docs.kernel.org/bpf/verifier.html)。
+1. **Verifier 静态证明机**：加载时遍历全部控制流分支，强制有界循环（复杂度上限 `100 万` 条模拟指令，杜绝死循环引发 RCU stall）与指针判空边界检查，异常访存经 `bpf_probe_read_*` 安全返回错误码，不会因此 Panic（前提是 Verifier 本身无缺陷，CVE-2021-3490 即 Verifier 边界跟踪漏洞导致内核越界读写）[[19]](https://docs.kernel.org/bpf/verifier.html)。
 2. **JIT 与 BPF Maps**：JIT 将字节码直译为本机指令；`PERCPU_HASH`、`STACK_TRACE` 与 `RINGBUF` 在内核原地将百万次事件聚合为直方图，仅导出数 KiB 摘要。
 3. **BTF + CO-RE（Compile Once – Run Everywhere）**：取代需在宿主机装百兆 `kernel-devel` 并在线跑 Clang 的早期 BCC 方案。内核内置 `/sys/kernel/btf/vmlinux` 自描述类型表（约 `3–6 MiB`），预编译的百 KiB 静态二进制在目标机加载时由 `libbpf` 自动重定位跨版本结构体字段偏移，毫秒级启动 [[20]](https://nakryiko.com/posts/bpf-core-reference-guide/)。
 
 ### 3.4 探针开销定界：`kprobe` vs `tracepoint` vs `fentry`
 
-不同内核与用户态挂载点的单次触发开销差异显著 [[21]](https://lwn.net/Articles/804937/) [[22]](https://www.brendangregg.com/offcpuanalysis.html)：
+不同内核与用户态挂载点的单次触发开销差异显著（下面的 ns 区间是本文给的量级示意，随内核版本与 CPU 变化，上线前用 `bpftool prog show` 的 `run_time_ns` / `run_cnt` 在本机实测）[[21]](https://lwn.net/Articles/804937/) [[22]](https://www.brendangregg.com/offcpuanalysis.html)：
 
 ![fentry 跳板将单次探测压至 20–50 ns，生产严禁裸跑 ptrace](assets/05-syscall-lock-ebpf/fig-08.svg)
 
 - **`kprobe` / `kretprobe`（`80–250 ns`）**：需将全套通用寄存器打包进 `struct pt_regs`，`kretprobe` 还需劫持返回栈帧，适合中低频内核函数临时排障。
 - **静态 `Tracepoint`（`40–100 ns`）**：未启用时为 5 字节 `NOP` 零损耗，启用时静态跳转且字段契约跨版本稳定，适合长期常驻守护监控。
-- **`fentry` / `fexit`（Linux 5.5+，仅 `20–50 ns`，典型约 `30 ns`）**：借助 BTF 签名动态生成专属汇编跳板（BPF Trampoline），像普通 C 调用一样传参，省去 `pt_regs` 压栈，且 `fexit` 可同时读取入口参数与返回值，比 `kprobe` 快 `3–5 倍` [[21]](https://lwn.net/Articles/804937/)。
+- **`fentry` / `fexit`（Linux 5.5+，量级 `20–50 ns`）**：借助 BTF 签名动态生成专属汇编跳板（BPF Trampoline），像普通 C 调用一样传参，省去 `pt_regs` 压栈，且 `fexit` 可同时读取入口参数与返回值；补丁说明称其调用开销相比 `kprobe`/`kretprobe`「几乎为零」[[21]](https://lwn.net/Articles/804937/)（`3–5 倍` 与 `20–50 ns` 为量级示意）。
 - **慎用高频 `uprobe`（`600–1500 ns`）**：用户态 `int3` 软断点每次触发都要陷入 Ring 0 再返回，严禁挂在每秒百万次调用的内存分配或序列化热函数上。
 
 ## 第 4 章 · On-CPU 与 Off-CPU 双火焰图互补剖析方法论
@@ -225,9 +225,9 @@ $ perf script --header | stackcollapse-perf.pl | flamegraph.pl > oncpu.svg
 $ offcputime-bpfcc -df -p 28410 --min-block-time 100 10 | flamegraph.pl --color=io --countname=us > offcpu.svg
 ```
 
-然而在互斥锁争用现场，单看睡眠栈只能看到「工作线程卡在 `futex_wait_queue_me`」，看不出是谁霸占了这把锁。为此需叠加两件武器 [[22]](https://www.brendangregg.com/offcpuanalysis.html)：
+然而在互斥锁争用现场，单看睡眠栈只能看到「工作线程卡在 `futex_wait_queue`（5.16 前叫 `futex_wait_queue_me`）」，看不出是谁霸占了这把锁。为此需叠加两件武器 [[22]](https://www.brendangregg.com/offcpuanalysis.html)：
 1. **`offwaketime` 关联唤醒栈**：同时挂载 `sched_switch` 与 `sched_wakeup`，在持锁者 W 调用 `FUTEX_WAKE` 时抓取 W 的唤醒调用栈，与等待者 A 的睡眠栈上下拼接——一眼就能看到唤醒工作线程的竟是在锁内执行同步 `fsync()` 的后台线程。
-2. **`klockstat` 量化内核锁持有与排队**：基于 BTF + `fentry` 直接统计内核 `mutex`/`rwsem`（如 `inode->i_rwsem`、`mmap_lock`）：
+2. **`klockstat` 量化内核锁持有与排队**：基于 BTF + `fentry` 统计内核锁：bcc 版 `klockstat-bpfcc` 只跟踪 `mutex`，要看 `rwsem`（如 `inode->i_rwsem`、`mmap_lock`）需用 libbpf-tools 版 `klockstat`：
 
 ```bash
 $ klockstat-bpfcc -d 5 -n 5
@@ -240,9 +240,7 @@ b'open_last_lookups+0x1b2'              12.3 ms     8910    88.7 ms     4.2 us  
 
 ## 第 5 章 · 典型故障复盘
 
-> 说明：本章案例按引用文献描述的机制构造，场景与数字为示意，不对应某一起公开事故。
-
-### 5.1 案例一：值班误敲 `strace -fp` 引发核心网关吞吐跌超 `90%` 雪崩
+### 5.1 【示意】值班误敲 `strace -fp` 引发核心网关吞吐跌超 `90%` 雪崩
 
 故障现象（`ptrace` 生产反模式，开销机制见 [[16]](https://www.brendangregg.com/blog/2014-05-11/strace-wow-much-syscall.html)）：某承载 `85,000 req/s` 的 API 网关晚高峰偶发 `0.2%` 连接重置。值班人员登录线上节点排查哪条调用返回了 `ECONNRESET`，敲下了高危命令 `strace -fp 19284 -T -tt -o /tmp/gw.strace`。不到 `2 秒`，该节点吞吐断崖跌至 `5,200 req/s`（跌幅 `93.9%`，远超 `90%`），P99 延迟打满 `3000 ms` 超时，探活失败摘流后引发邻近节点连锁过载，且日志文件迅速写满磁盘。
 
@@ -254,9 +252,9 @@ $ bpftrace -e 'tracepoint:syscalls:sys_exit_read /pid == 19284 && args->ret < 0 
 
 10 秒内零抖动锁定错误码 `104`（`ECONNRESET`），最终修复上下游空闲连接超时倒挂配置。
 
-### 5.2 案例二：云主机时钟源从 `tsc` 退化至 `xen`/`hpet` 致 `%sys` 升至 `68%`
+### 5.2 【示意】云主机时钟源从 `tsc` 退化至 `xen`/`hpet` 致 `%sys` 升至 `68%`
 
-故障现象（云主机时钟源退化典型模式，Xen 时钟背景见 [[6]](https://www.brendangregg.com/blog/2014-05-07/what-color-is-your-xen.html)）：某实时竞价集群扩容新机型批次后，承接同等流量时整机 CPU 从老节点的 `32%` 涨至 `91%`，其中 `%sys` 从 `6%` 升至 `68%`，P99 延迟翻了 `2.8 倍`。
+故障现象（云主机时钟源退化典型模式，Xen 时钟源背景见 [[6]](https://www.brendangregg.com/blog/2021-09-26/the-speed-of-time.html)）：某实时竞价集群扩容新机型批次后，承接同等流量时整机 CPU 从老节点的 `32%` 涨至 `91%`，其中 `%sys` 从 `6%` 升至 `68%`，P99 延迟翻了 `2.8 倍`。
 
 定界与修复：运行 `syscount-bpfcc -P -d 5` 发现新节点每秒触发 `1,850,000` 次 `clock_gettime` 系统调用，而老节点该计数为 `0`。检查时钟源揭晓真相：
 
@@ -267,9 +265,9 @@ $ dmesg | grep -i tsc
 [    1.842019] clocksource: timekeeping watchdog on CPU12: Marking clocksource 'tsc' as unstable because the skew is too large
 ```
 
-因主板 C-State 微码缺陷（早期云虚机亦常见默认设为 `xen` 而非 `tsc` [[6]](https://www.brendangregg.com/blog/2014-05-07/what-color-is-your-xen.html)），内核将时钟源降级为 `hpet`，导致 `< 20 ns`（`15 ns`）的 vDSO `rdtsc` 用户态旁路关闭，每次打点全部跌落为耗时 `1400 ns` 的系统调用与 `hpet` 寄存器串行争抢，On-CPU 火焰图中 `read_hpet` 占比超 `55%`。升级固件恢复跨核同步并将 `current_clocksource` 切回 `tsc` 后，`%sys` 即刻回落至 `6%`。
+因主板 C-State 微码缺陷（早期 EC2 Xen 虚机的默认时钟源就是 `xen` 而非 `tsc` [[6]](https://www.brendangregg.com/blog/2021-09-26/the-speed-of-time.html)），内核将时钟源降级为 `hpet`，导致 `< 20 ns`（`15 ns`）的 vDSO `rdtsc` 用户态旁路关闭，每次打点全部跌落为耗时 `1400 ns` 的系统调用与 `hpet` 寄存器串行争抢，On-CPU 火焰图中 `read_hpet` 占比超 `55%`。升级固件恢复跨核同步并将 `current_clocksource` 切回 `tsc` 后，`%sys` 即刻回落至 `6%`。
 
-### 5.3 案例三：百核节点并发目录巡检引爆 `qspinlock` 争抢与 `21 s` RCU Stall
+### 5.3 【示意】百核节点并发目录巡检引爆 `qspinlock` 争抢与 `21 s` RCU Stall
 
 故障现象（多核 VFS 锁与 RCU Stall 典型故障模式 [[10]](https://lwn.net/Articles/590243/) [[15]](https://docs.kernel.org/RCU/stallwarn.html)）：双路 `128` 核高密混部节点每逢整点突发十余秒假死，`dmesg` 抛出 `rcu: INFO: rcu_sched self-detected stall on CPU (21002 ticks this GP)`，调用栈卡在 `shrink_dentry_list -> _raw_spin_lock -> native_queued_spin_lock_slowpath`。
 
@@ -288,7 +286,7 @@ $ dmesg | grep -i tsc
 - [ ] **5. 用 eBPF `syscount` 统计调用频次与耗时（替代 `strace`）**：执行 `syscount-bpfcc -P -d 5` 与 `syscount-bpfcc -L -p <pid> -d 5`。判据：单进程超 `200,000 次/s` 且集中于小块 `read`/`write`、`futex` 或异常 `clock_gettime` 时，推进批量缓冲、`io_uring`（见 [SYS-04](./04-vfs-block-nvme.md)）或缩减锁冲突。
 - [ ] **6. 采集 `99 Hz` PMU 计数与 On-CPU 火焰图抓自旋热点**：执行 `perf stat -a -d -- sleep 5` 与 `perf record -F 99 -a -g -- sleep 15`（JVM 需配 `-XX:+PreserveFramePointer`）。判据：采样开销 `< 1%`；若 `native_queued_spin_lock_slowpath` 宽度 `> 10%`，顺下方父栈定位争用锁并按 USL 收敛并发度（避开 `N_max=44` 这类逆向拐点）。
 - [ ] **7. 严守生产 `ptrace` 禁令，内核态过滤捕获错误明细**：严禁对高并发主进程执行无过滤 `strace -fp <pid>`（防停启 `2 次`、切换 `4 次` 致吞吐跌超 `90%`）。判据：需抓错误码明细时，用 `bpftrace` 挂 `tracepoint:syscalls:sys_exit_*` 带 `/args->ret < 0/` 谓词原地过滤。
-- [ ] **8. 抓取 Off-CPU 火焰图与唤醒栈（`offcputime` / `offwaketime`）**：CPU 不满却慢时，执行 `offcputime-bpfcc -df -p <pid> --min-block-time 100 10` 或 `offwaketime-bpfcc -df -p <pid> 10`。判据：按阻塞宽度定界 `io_schedule`、`ep_poll` 或 `futex_wait_queue_me`，并由 Waker 栈锁定持锁慢线程。
+- [ ] **8. 抓取 Off-CPU 火焰图与唤醒栈（`offcputime` / `offwaketime`）**：CPU 不满却慢时，执行 `offcputime-bpfcc -df -p <pid> --min-block-time 100 10` 或 `offwaketime-bpfcc -df -p <pid> 10`。判据：按阻塞宽度定界 `io_schedule`、`ep_poll` 或 `futex_wait_queue`（5.16 前叫 `futex_wait_queue_me`），并由 Waker 栈锁定持锁慢线程。
 - [ ] **9. 用 `klockstat` 透视内核互斥锁与读写锁排队**：执行 `klockstat-bpfcc -d 5 -n 10`。判据：`Avg Hold` 长则将慢 I/O 移出锁外，`Avg Hold` 短而 `Avg Wait`/`Count` 高则做哈希分片拆锁；用户态同进程锁确保启用 `FUTEX_WAIT_PRIVATE` 与 `CMP_REQUEUE`。
 - [ ] **10. 用 `runqlat` 核查调度运行队列延迟**：执行 `runqlat-bpfcc -m 1 5`。判据：在线服务 p99 排队应 `< 1 ms`；若现 `10–100 ms` 尾桶，排查宿主机超卖、绑核冲突或 CFS 配额耗尽（见 [SYS-02](./02-process-scheduler.md)）。
 - [ ] **11. 检查 `dmesg` 软死锁与 RCU Stall 告警**：执行 `dmesg -T | grep -iE 'stall|lockup|hung_task'`。判据：出现超 `21 s`（`21000 ms`）的 `rcu_sched self-detected stall` 时，按报错栈排查关抢占长循环、软中断霸核或 vCPU 饥饿，同时紧盯 Slab 防 `kfree_rcu()` 积压 OOM。
@@ -306,7 +304,7 @@ $ dmesg | grep -i tsc
 
 ## 参考文献
 
-[1] Linux Kernel Organization. x86_64 Kernel Entry & System Call Calling Conventions (Documentation/arch/x86/entry_64.rst) (2024) [https://docs.kernel.org/arch/x86/entry_64.html](https://docs.kernel.org/arch/x86/entry_64.html)
+[1] Linux Kernel Organization. Kernel Entries (Documentation/arch/x86/entry_64.rst) (2024) [https://docs.kernel.org/arch/x86/entry_64.html](https://docs.kernel.org/arch/x86/entry_64.html)
 
 [2] Linux Kernel Organization. Page Table Isolation (PTI) (Documentation/arch/x86/pti.rst) (2024) [https://docs.kernel.org/arch/x86/pti.html](https://docs.kernel.org/arch/x86/pti.html)
 
@@ -316,7 +314,7 @@ $ dmesg | grep -i tsc
 
 [5] Linux man-pages Project. vdso(7) — Overview of the Virtual ELF Dynamic Shared Object (2024) [https://man7.org/linux/man-pages/man7/vdso.7.html](https://man7.org/linux/man-pages/man7/vdso.7.html)
 
-[6] Brendan Gregg. What Color Is Your Xen? — Linux Clocksource Performance on EC2 (`tsc` vs `xen`/`hpet`) (2014) [https://www.brendangregg.com/blog/2014-05-07/what-color-is-your-xen.html](https://www.brendangregg.com/blog/2014-05-07/what-color-is-your-xen.html)
+[6] Brendan Gregg. The Speed of Time (2021) [https://www.brendangregg.com/blog/2021-09-26/the-speed-of-time.html](https://www.brendangregg.com/blog/2021-09-26/the-speed-of-time.html)
 
 [7] Chuanpeng Li, Chen Ding & Kai Shen. Quantifying the Cost of Context Switch (ACM Workshop on Experimental Computer Science, 2007) [https://dl.acm.org/doi/10.1145/1281700.1281702](https://dl.acm.org/doi/10.1145/1281700.1281702)
 
@@ -324,7 +322,7 @@ $ dmesg | grep -i tsc
 
 [9] Jonathan Corbet. Ticket Spinlocks (LWN.net, 2008) [https://lwn.net/Articles/267968/](https://lwn.net/Articles/267968/)
 
-[10] Jonathan Corbet & Waiman Long. MCS Locks and qspinlocks (LWN.net, 2014) [https://lwn.net/Articles/590243/](https://lwn.net/Articles/590243/)
+[10] Jonathan Corbet. MCS locks and qspinlocks (LWN.net, 2014) [https://lwn.net/Articles/590243/](https://lwn.net/Articles/590243/)
 
 [11] Linux Kernel Organization. Generic Mutex Subsystem & Optimistic Spinning Design (Documentation/locking/mutex-design.rst) (2024) [https://docs.kernel.org/locking/mutex-design.html](https://docs.kernel.org/locking/mutex-design.html)
 
@@ -344,11 +342,11 @@ $ dmesg | grep -i tsc
 
 [19] Linux Kernel Organization. eBPF Verifier Documentation (Documentation/bpf/verifier.rst) (2024) [https://docs.kernel.org/bpf/verifier.html](https://docs.kernel.org/bpf/verifier.html)
 
-[20] Andrii Nakryiko. BPF CO-RE (Compile Once – Run Everywhere) Reference Guide (2020) [https://nakryiko.com/posts/bpf-core-reference-guide/](https://nakryiko.com/posts/bpf-core-reference-guide/)
+[20] Andrii Nakryiko. BPF CO-RE reference guide (2021) [https://nakryiko.com/posts/bpf-core-reference-guide/](https://nakryiko.com/posts/bpf-core-reference-guide/)
 
-[21] Jonathan Corbet. Accelerating BPF Tracing with BPF Trampolines (`fentry`/`fexit`) (LWN.net, 2019) [https://lwn.net/Articles/804937/](https://lwn.net/Articles/804937/)
+[21] Alexei Starovoitov. Introduce BPF trampoline ([PATCH v4 bpf-next 00/20], LWN.net 邮件存档, 2019) [https://lwn.net/Articles/804937/](https://lwn.net/Articles/804937/)
 
-[22] Brendan Gregg. Off-CPU Analysis & BPF Performance Tools Methodology (2019) [https://www.brendangregg.com/offcpuanalysis.html](https://www.brendangregg.com/offcpuanalysis.html)
+[22] Brendan Gregg. Off-CPU Analysis (2017) [https://www.brendangregg.com/offcpuanalysis.html](https://www.brendangregg.com/offcpuanalysis.html)
 
 ---
 

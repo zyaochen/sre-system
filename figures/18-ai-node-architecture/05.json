@@ -1,8 +1,8 @@
 {
   "type": "compare",
-  "title": "锁页内存跑满 55–63.015 GB/s，可分页拷贝卡在 12–18 GB/s",
-  "subtitle": "Host-to-Device 三种内存传输机制的 CPU 开销、DMA 路径与 PCIe Gen5 x16 有效带宽",
-  "source": "来源：CUDA C++ Best Practices Guide 与 Grace Hopper 架构白皮书",
+  "title": "锁页内存逼近 PCIe Gen5 上限（55–58 GB/s），可分页拷贝受限跳板缓冲",
+  "subtitle": "Host-to-Device 三种内存传输机制的 CPU 开销、DMA 路径与典型有效带宽估算",
+  "source": "来源：理论带宽据 PCIe 5.0 规范与 Grace Hopper 架构文档，有效吞吐为典型工程估算",
   "cards": [
     {
       "title": "Pageable 可分页内存",
@@ -19,9 +19,9 @@
           }
         ],
         [
-          "H2D 实测吞吐",
+          "H2D 典型吞吐",
           {
-            "v": "12–18 GB/s",
+            "v": "12–18 GB/s (估算)",
             "tone": "risk"
           }
         ],
@@ -52,9 +52,9 @@
           }
         ],
         [
-          "H2D 实测吞吐",
+          "H2D 典型吞吐",
           {
-            "v": "55–63.015 GB/s",
+            "v": "55–58 GB/s (估算)",
             "tone": "good"
           }
         ],
@@ -80,8 +80,8 @@
           "硬件缓存一致性直访"
         ],
         [
-          "H2D 实测吞吐",
-          "400–430 GB/s (单向 450)"
+          "H2D 典型吞吐",
+          "400–430 GB/s (估算)"
         ],
         [
           "cudaMemcpyAsync",

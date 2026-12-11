@@ -1,42 +1,42 @@
 {
   "type": "milestones",
-  "title": "CrowdStrike 291 号配置越界触发全球 850 万台主机启动死循环",
-  "subtitle": "2024-07-19 事故复盘：Boot-start 内核驱动先于网卡加载令远端撤回失效",
-  "source": "来源：CrowdStrike Falcon July 2024 External Technical Root Cause Analysis",
+  "title": "CrowdStrike 291 号配置越界致约 850 万台 Windows 设备崩溃",
+  "subtitle": "2024-07-19 事故复盘：传感器内核驱动在启动早期加载，落盘坏配置令主机反复崩溃",
+  "source": "来源：CrowdStrike RCA（2024-08-06）、初步 PIR 与微软 2024-07-20 估算",
   "items": [
     {
       "when": "04:09 UTC",
       "title": "下发 291 号通道文件",
       "lines": [
-        "C-00000291*.sys 动态热更新",
-        "模板期盼 21 个字段而代码仅传 20 个"
+        "C-00000291-*.sys 新增非通配规则",
+        "模板定义 21 字段而代码仅传 20 个"
       ],
       "tone": "contrast"
     },
     {
       "when": "04:09+ UTC",
-      "title": "Ring 0 越界空指针崩溃",
+      "title": "Ring 0 越界读取无效指针崩溃",
       "lines": [
         "触发 0x50 PAGE_FAULT 停机",
-        "全球约 850 万台主机同步蓝屏"
+        "微软估算约 850 万台设备受影响"
       ],
       "tone": "risk"
     },
     {
-      "when": "自动重启期",
-      "title": "陷入 Boot-start 死循环",
+      "when": "重启恢复期",
+      "title": "启动早期加载导致反复崩溃",
       "lines": [
-        "驱动早于 TCP/IP 协议栈加载",
-        "未联网即再崩，云端撤回无法触达"
+        "内核驱动早于用户态进程启动",
+        "坏配置落盘后难以仅靠在线回滚"
       ],
       "tone": "risk"
     },
     {
       "when": "05:27 UTC",
-      "title": "78 min 后云端撤回坏包",
+      "title": "78 min 后撤回问题内容",
       "lines": [
-        "仅保护尚未拉取配置的主机",
-        "已落盘机器须进安全模式人工删文件"
+        "未拉取该更新的在线主机免受影响",
+        "部分已受影响终端须离线人工恢复"
       ],
       "tone": "base"
     },

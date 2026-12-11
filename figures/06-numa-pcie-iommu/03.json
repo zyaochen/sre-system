@@ -48,7 +48,7 @@
     {
       "from": "kswapd0",
       "to": "Node 1 内存",
-      "text": "zone_reclaim=1 拒借远端页"
+      "text": "zone_reclaim=1 优先本地回收"
     },
     {
       "from": "kswapd0",

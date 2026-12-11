@@ -16,7 +16,7 @@
 <line x1="1020" y1="186" x2="1020" y2="557" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="920" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
 <text x="1020" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">离线线程 (BE)</text>
-<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">SCX_EXT 低优</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">SCHED_EXT 低优</text>
 <rect x="40" y="204" width="149.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
 <text x="114.6" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">微秒级拓扑选核与抢占</text>
 <line x1="197.2" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
@@ -29,20 +29,20 @@
 <text x="730" y="336.6" font-size="13" fill="#1F2329" text-anchor="end">命中同 LLC 核并调 kick_cpu</text>
 <polyline points="740,345 472,345" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
 <polygon points="472,339 462,345 472,351" fill="#8F959E"/>
-<text x="470" y="377.6" font-size="13" fill="#1F2329">发 IPI 5–20 μs 内摘除离线</text>
+<text x="470" y="377.6" font-size="13" fill="#1F2329">发重调度 IPI 微秒级摘除离线</text>
 <polyline points="460,386 1008,386" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="1008,380 1018,386 1008,392" fill="#8F959E"/>
 <text x="450" y="418.6" font-size="13" fill="#1F2329" text-anchor="end">立即切入物理核执行</text>
 <polyline points="460,427 192,427" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
 <polygon points="192,421 182,427 192,433" fill="#8F959E"/>
-<rect x="40" y="443" width="136.5" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
-<text x="108.2" y="459.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">硬件看门狗故障兜底</text>
-<line x1="184.5" y1="455" x2="1160" y2="455" stroke="#EFF0F1" stroke-width="1"/>
-<text x="470" y="493.6" font-size="13" fill="#1F2329">看门狗检出饥饿超 30 s</text>
+<rect x="40" y="443" width="161.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="121" y="459.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">内核软件看门狗故障兜底</text>
+<line x1="209.9" y1="455" x2="1160" y2="455" stroke="#EFF0F1" stroke-width="1"/>
+<text x="470" y="493.6" font-size="13" fill="#1F2329">软件看门狗检出饥饿超 30 s，强制卸载</text>
 <polyline points="460,502 728,502" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="728,496 738,502 728,508" fill="#8F959E"/>
-<text x="730" y="534.5" font-size="13" fill="#1F2329" text-anchor="end">卸载 BPF 并回退 EEVDF</text>
-<polyline points="740,543 472,543" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
-<polygon points="472,537 462,543 472,549" fill="#8F959E"/>
+<text x="450" y="534.5" font-size="13" fill="#1F2329" text-anchor="end">全部任务无损回退原生 EEVDF</text>
+<polyline points="460,543 192,543" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,537 182,543 192,549" fill="#8F959E"/>
 <text x="40" y="597" font-size="12" fill="#646A73" data-role="source">来源：Linux 6.12 kernel/sched/ext.c 源码机制整理</text>
 </svg>

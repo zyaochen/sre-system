@@ -45,5 +45,5 @@
 <text x="152" y="250" font-size="12" fill="#646A73">无 DAX 拷贝</text>
 <text x="291" y="302.5" font-size="12" fill="#646A73" text-anchor="middle">FUSE 读块</text>
 <text x="576.5" y="181.5" font-size="12" fill="#646A73" text-anchor="middle">建映射</text>
-<text x="40" y="444.5" font-size="12" fill="#646A73" data-role="source">来源：Kata Containers 3.x virtio-fs DAX 架构规范与本文第 5.3 节复盘</text>
+<text x="40" y="444.5" font-size="12" fill="#646A73" data-role="source">来源：Kata Containers virtio-fs DAX 架构文档与本文第 5.3 节示意场景</text>
 </svg>

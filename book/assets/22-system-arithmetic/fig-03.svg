@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 455" width="1200" height="455">
 <rect x="0" y="0" width="1200" height="455" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">切 2 MiB 大页后，512 GiB 进程页表缩至 2.00 MiB</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">512 GiB 常驻集、1536 项二级 dTLB 下，4 KiB 标准页与 2048 KiB 大页对比</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">512 GiB 常驻集、1536 项二级共享 TLB（STLB）下，4 KiB 标准页与 2048 KiB 大页对比</text>
 <rect x="40" y="128" width="548" height="263" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
 <rect x="454.3" y="148" width="113.7" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
 <text x="511.2" y="164.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">TLB 频繁未命中</text>

@@ -48,6 +48,6 @@
 <text x="1140" y="361" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">1 次连续突发 DMA 预取</text>
 <line x1="632" y1="375" x2="1140" y2="375" stroke="#EFF0F1" stroke-width="1"/>
 <text x="632" y="399" font-size="14" fill="#646A73">单核包转发性能</text>
-<text x="1140" y="399" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">提升 15%–25%</text>
-<text x="40" y="469" font-size="12" fill="#646A73" data-role="source">来源：OASIS Virtio v1.2 第 2.7/2.8 节与 Red Hat Packed Virtqueue 实测</text>
+<text x="1140" y="399" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">更高（减少缓存与 PCIe 开销）</text>
+<text x="40" y="469" font-size="12" fill="#646A73" data-role="source">来源：OASIS Virtio v1.2 第 2.7/2.8 节与 Red Hat Packed Virtqueue 架构文档</text>
 </svg>

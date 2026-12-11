@@ -1,7 +1,7 @@
 {
   "type": "compare",
   "title": "切 2 MiB 大页后，512 GiB 进程页表缩至 2.00 MiB",
-  "subtitle": "512 GiB 常驻集、1536 项二级 dTLB 下，4 KiB 标准页与 2048 KiB 大页对比",
+  "subtitle": "512 GiB 常驻集、1536 项二级共享 TLB（STLB）下，4 KiB 标准页与 2048 KiB 大页对比",
   "source": "来源：tools/arith.py pagetable 512 4 1536 与 2048 复算输出",
   "cards": [
     {

@@ -2,7 +2,7 @@
   "type": "timeline",
   "title": "RCU 读者零锁并发，写者须等宽限期结束才回收旧内存",
   "subtitle": "横轴为时间演进（ms，示意）；若读者关抢占阻塞超 21000 ms 将触发 RCU stall",
-  "source": "来源：Linux Documentation/RCU/whatisRCU.rst 与 tree_stall.rst",
+  "source": "来源：Linux Documentation/RCU/whatisRCU.rst 与 stallwarn.rst",
   "axis": {
     "min": 0,
     "max": 100,

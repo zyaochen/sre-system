@@ -2,7 +2,7 @@
   "type": "timeline",
   "title": "fstab 漏写 nofail 会阻塞 90 s 并把节点打入救援失联",
   "subtitle": "对比正常 12 s 并行进 multi-user 与坏数据盘 90 s 超时跌入 emergency",
-  "source": "来源：systemd.mount(5) DefaultTimeoutStartSec=90s 与启动关键链实测",
+  "source": "来源：systemd-system.conf(5) DefaultTimeoutStartSec=90s、systemd.mount(5) 与典型启动时间线示意",
   "axis": {
     "min": 0,
     "max": 110,

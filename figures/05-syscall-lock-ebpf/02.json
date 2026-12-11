@@ -2,7 +2,7 @@
   "type": "bars",
   "title": "时钟源退化与 KPTI 刷新，将单次调用放大近百倍",
   "subtitle": "x86_64 Linux 6.x 空载系统调用与时间获取典型均值耗时（ns，越短越快）",
-  "source": "来源：Linux KPTI/clocksource 公开基准测试与本文实测口径",
+  "source": "来源：量级示意，非实测；机制见 Linux PTI 文档、LWN KAISER 与 Brendan Gregg《The Speed of Time》",
   "unit": " ns",
   "rows": [
     {

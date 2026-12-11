@@ -1,6 +1,6 @@
 {
   "type": "table",
-  "title": "PCIe Gen5 x16 扣编码损耗后单向实得 63.015 GB/s",
+  "title": "PCIe Gen5 x16 扣编码损耗后物理层单向理论上限 63.015 GB/s",
   "subtitle": "各代 x16 链路原始符号率、物理层编码效率与十进制有效带宽（10⁹ B/s）",
   "source": "来源：PCI-SIG Base Spec 与 tools/arith.py pcie 复算输出",
   "columns": [

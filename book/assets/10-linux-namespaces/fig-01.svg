@@ -53,7 +53,7 @@
 <rect x="983.4" y="128" width="176.6" height="440" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
 <text x="1071.7" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">排障观测栈</text>
 <rect x="999.4" y="184" width="144.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
-<text x="1071.7" y="211" font-size="14" fill="#1F2329" text-anchor="middle">lsns -t all</text>
+<text x="1071.7" y="211" font-size="14" fill="#1F2329" text-anchor="middle">lsns</text>
 <rect x="999.4" y="238" width="144.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
 <text x="1071.7" y="265" font-size="14" fill="#1F2329" text-anchor="middle">nsenter -t</text>
 <rect x="999.4" y="292" width="144.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>

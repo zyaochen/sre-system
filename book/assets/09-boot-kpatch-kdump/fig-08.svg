@@ -1,43 +1,43 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 490" width="1200" height="490">
 <rect x="0" y="0" width="1200" height="490" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">CrowdStrike 291 号配置越界触发全球 850 万台主机启动死循环</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">2024-07-19 事故复盘：Boot-start 内核驱动先于网卡加载令远端撤回失效</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">CrowdStrike 291 号配置越界致约 850 万台 Windows 设备崩溃</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">2024-07-19 事故复盘：传感器内核驱动在启动早期加载，落盘坏配置令主机反复崩溃</text>
 <line x1="40" y1="277" x2="1160" y2="277" stroke="#C9CDD4" stroke-width="2"/>
 <line x1="152" y1="269" x2="152" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
-<rect x="40" y="128" width="281.8" height="121" rx="12" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="milestone"/>
+<rect x="40" y="128" width="300" height="121" rx="12" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="milestone"/>
 <circle cx="152" cy="277" r="7" fill="#FF8800" stroke="#FFFFFF" stroke-width="2"/>
 <text x="56" y="156.6" font-size="13" fill="#D46B08" font-weight="bold">04:09 UTC</text>
 <text x="56" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">下发 291 号通道文件</text>
-<text x="56" y="205.6" font-size="13" fill="#646A73">C-00000291*.sys 动态热更新</text>
-<text x="56" y="225.6" font-size="13" fill="#646A73">模板期盼 21 个字段而代码仅传 20 个</text>
+<text x="56" y="205.6" font-size="13" fill="#646A73">C-00000291-*.sys 新增非通配规则</text>
+<text x="56" y="225.6" font-size="13" fill="#646A73">模板定义 21 字段而代码仅传 20 个</text>
 <line x1="376" y1="285" x2="376" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
-<rect x="235.1" y="305" width="281.8" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<rect x="226" y="305" width="300" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
 <circle cx="376" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
-<text x="251.1" y="333.6" font-size="13" fill="#D83931" font-weight="bold">04:09+ UTC</text>
-<text x="251.1" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">Ring 0 越界空指针崩溃</text>
-<text x="251.1" y="382.6" font-size="13" fill="#646A73">触发 0x50 PAGE_FAULT 停机</text>
-<text x="251.1" y="402.6" font-size="13" fill="#646A73">全球约 850 万台主机同步蓝屏</text>
+<text x="242" y="333.6" font-size="13" fill="#D83931" font-weight="bold">04:09+ UTC</text>
+<text x="242" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">Ring 0 越界读取无效指针崩溃</text>
+<text x="242" y="382.6" font-size="13" fill="#646A73">触发 0x50 PAGE_FAULT 停机</text>
+<text x="242" y="402.6" font-size="13" fill="#646A73">微软估算约 850 万台设备受影响</text>
 <line x1="600" y1="269" x2="600" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
-<rect x="459.1" y="128" width="281.8" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<rect x="450" y="128" width="300" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
 <circle cx="600" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
-<text x="475.1" y="156.6" font-size="13" fill="#D83931" font-weight="bold">自动重启期</text>
-<text x="475.1" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">陷入 Boot-start 死循环</text>
-<text x="475.1" y="205.6" font-size="13" fill="#646A73">驱动早于 TCP/IP 协议栈加载</text>
-<text x="475.1" y="225.6" font-size="13" fill="#646A73">未联网即再崩，云端撤回无法触达</text>
+<text x="466" y="156.6" font-size="13" fill="#D83931" font-weight="bold">重启恢复期</text>
+<text x="466" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">启动早期加载导致反复崩溃</text>
+<text x="466" y="205.6" font-size="13" fill="#646A73">内核驱动早于用户态进程启动</text>
+<text x="466" y="225.6" font-size="13" fill="#646A73">坏配置落盘后难以仅靠在线回滚</text>
 <line x1="824" y1="285" x2="824" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
-<rect x="683.1" y="305" width="281.8" height="121" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="milestone"/>
+<rect x="674" y="305" width="300" height="121" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="milestone"/>
 <circle cx="824" cy="277" r="7" fill="#BBBFC4" stroke="#FFFFFF" stroke-width="2"/>
-<text x="699.1" y="333.6" font-size="13" fill="#646A73" font-weight="bold">05:27 UTC</text>
-<text x="699.1" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">78 min 后云端撤回坏包</text>
-<text x="699.1" y="382.6" font-size="13" fill="#646A73">仅保护尚未拉取配置的主机</text>
-<text x="699.1" y="402.6" font-size="13" fill="#646A73">已落盘机器须进安全模式人工删文件</text>
+<text x="690" y="333.6" font-size="13" fill="#646A73" font-weight="bold">05:27 UTC</text>
+<text x="690" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">78 min 后撤回问题内容</text>
+<text x="690" y="382.6" font-size="13" fill="#646A73">未拉取该更新的在线主机免受影响</text>
+<text x="690" y="402.6" font-size="13" fill="#646A73">部分已受影响终端须离线人工恢复</text>
 <line x1="1048" y1="269" x2="1048" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
-<rect x="878.2" y="128" width="281.8" height="121" rx="12" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="milestone"/>
+<rect x="860" y="128" width="300" height="121" rx="12" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="milestone"/>
 <circle cx="1048" cy="277" r="13" fill="#E4FAE1" stroke="#8EE085" stroke-width="1"/>
 <circle cx="1048" cy="277" r="7" fill="#34C724" stroke="#FFFFFF" stroke-width="2"/>
-<text x="894.2" y="156.6" font-size="13" fill="#2EA121" font-weight="bold">架构演进护栏</text>
-<text x="894.2" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">探针迁往 eBPF 与灰度门禁</text>
-<text x="894.2" y="205.6" font-size="13" fill="#646A73">BPF Verifier 静态拦截越界读</text>
-<text x="894.2" y="225.6" font-size="13" fill="#646A73">动态规则分层灰度与自动回退</text>
-<text x="40" y="466" font-size="12" fill="#646A73" data-role="source">来源：CrowdStrike Falcon July 2024 External Technical Root Cause Analysis</text>
+<text x="876" y="156.6" font-size="13" fill="#2EA121" font-weight="bold">架构演进护栏</text>
+<text x="876" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">探针迁往 eBPF 与灰度门禁</text>
+<text x="876" y="205.6" font-size="13" fill="#646A73">BPF Verifier 静态拦截越界读</text>
+<text x="876" y="225.6" font-size="13" fill="#646A73">动态规则分层灰度与自动回退</text>
+<text x="40" y="466" font-size="12" fill="#646A73" data-role="source">来源：CrowdStrike RCA（2024-08-06）、初步 PIR 与微软 2024-07-20 估算</text>
 </svg>

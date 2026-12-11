@@ -27,7 +27,7 @@
 <circle cx="352" cy="368" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
 <text x="352" y="372.5" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">4</text>
 <text x="60" y="382.3" font-size="18" fill="#1F2329" font-weight="bold">瞬态 runc</text>
-<text x="60" y="419.1" font-size="26" fill="#D46B08" font-weight="bold">约 42 ms 即退出</text>
+<text x="60" y="419.1" font-size="26" fill="#D46B08" font-weight="bold">初始化完成即退出</text>
 <text x="60" y="451.9" font-size="14" fill="#646A73">clone 空间 + 写入 cgroups</text>
 <text x="60" y="473.9" font-size="14" fill="#646A73">pivot_root 切根拉起容器</text>
 <rect x="432" y="342" width="336" height="158" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>

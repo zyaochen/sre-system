@@ -48,5 +48,5 @@
 <polygon points="729.6,230 739.6,236 729.6,242" fill="#8F959E"/>
 <polyline points="930.8,236 964.8,236" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="964.8,230 974.8,236 964.8,242" fill="#8F959E"/>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Linux kernel/seccomp.c 与 OCI Runtime Spec seccomp 规范</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Linux seccomp 文档、Docker seccomp 文档与 OCI Runtime Spec（50 ns 为示意值）</text>
 </svg>

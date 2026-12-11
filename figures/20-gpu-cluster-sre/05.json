@@ -2,7 +2,7 @@
   "type": "table",
   "title": "Xid 13/31 归因业务算子越界，Xid 64/79/95 须立即隔离节点",
   "subtitle": "dmesg NVRM Xid 核心错误码的物理诱因、爆炸半径与自动化 SRE 处置矩阵",
-  "source": "来源：NVIDIA Xid Errors 官方排障手册与 Hopper RAS 架构白皮书",
+  "source": "来源：NVIDIA XID Errors 与 GPU Memory Error Management 官方文档",
   "columns": [
     "Xid 代码",
     "内核报错摘要",

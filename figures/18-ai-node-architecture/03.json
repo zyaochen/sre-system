@@ -2,14 +2,14 @@
   "type": "table",
   "title": "NVLink 5 达 1800 GB/s，跨路 SYS 实测跌至 15–22 GB/s",
   "subtitle": "nvidia-smi topo -m 拓扑代号对应的物理路径、十进制带宽（10^9 B/s）与延迟量级",
-  "source": "来源：NVIDIA H100 / B200 / Grace Hopper 架构白皮书与 PCIe 5.0 规范",
+  "source": "来源：理论带宽据 NVIDIA 架构文档与 PCIe 5.0 规范，有效吞吐与延迟为典型工程估算",
   "columns": [
     "拓扑标识 / 链路",
     "物理经过路径",
     "单向理论带宽",
     "双向聚合带宽",
-    "实测有效吞吐",
-    "典型访问延迟"
+    "典型有效吞吐（估算）",
+    "典型访问延迟（估算）"
   ],
   "rows": [
     [

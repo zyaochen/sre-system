@@ -2,7 +2,7 @@
   "type": "graph",
   "title": "Kata 借 virtio-fs DAX 直映宿主页缓存，消除 820 MiB 双份缓存",
   "subtitle": "DAX 窗口通过 EPT 二阶段页表直连宿主物理页；漏开 DAX 会令客户机缓存退化为宿主不可回收匿名页",
-  "source": "来源：Kata Containers 3.x virtio-fs DAX 架构规范与本文第 5.3 节复盘",
+  "source": "来源：Kata Containers virtio-fs DAX 架构文档与本文第 5.3 节示意场景",
   "stages": [
     {
       "name": "客户机容器层",

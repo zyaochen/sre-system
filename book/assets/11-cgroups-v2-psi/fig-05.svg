@@ -14,24 +14,24 @@
 <line x1="41" y1="304.4" x2="1159" y2="304.4" stroke="#82A7FC" stroke-width="1"/>
 <rect x="40" y="134.4" width="1120" height="212" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
 <text x="58" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">水线接口</text>
-<text x="268" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">保护 / 限制语义</text>
-<text x="482.2" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">越线内核动作</text>
-<text x="842.6" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">K8s 映射与推荐公式</text>
+<text x="243.9" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">保护 / 限制语义</text>
+<text x="434" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">越线内核动作</text>
+<text x="770.4" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">K8s 映射与推荐公式</text>
 <text x="58" y="204.3" font-size="14" fill="#1F2329">memory.min</text>
-<text x="268" y="204.3" font-size="14" fill="#1F2329">硬内存保护下界</text>
-<text x="482.2" y="204.3" font-size="14" fill="#1F2329">全局回收绝不触碰该组页面</text>
-<text x="842.6" y="204.3" font-size="14" fill="#1F2329">极高优保底（慎防整机 OOM）</text>
+<text x="243.9" y="204.3" font-size="14" fill="#1F2329">硬内存保护下界</text>
+<text x="434" y="204.3" font-size="14" fill="#1F2329">全局回收绝不触碰该组页面</text>
+<text x="770.4" y="204.3" font-size="14" fill="#1F2329">Guaranteed 映射 requests（慎防 OOM）</text>
 <text x="58" y="246.3" font-size="14" fill="#1F2329">memory.low</text>
-<text x="268" y="246.3" font-size="14" fill="#1F2329">尽力而为软保护</text>
-<text x="482.2" y="246.3" font-size="14" fill="#1F2329">有其他可回收组时跳过本组</text>
-<text x="842.6" y="246.3" font-size="14" fill="#1F2329">Memory QoS 映射 requests</text>
+<text x="243.9" y="246.3" font-size="14" fill="#1F2329">尽力而为软保护</text>
+<text x="434" y="246.3" font-size="14" fill="#1F2329">有其他可回收组时跳过本组</text>
+<text x="770.4" y="246.3" font-size="14" fill="#1F2329">Burstable 映射 requests</text>
 <text x="58" y="288.3" font-size="14" fill="#245BDB" font-weight="bold">memory.high</text>
-<text x="268" y="288.3" font-size="14" fill="#245BDB" font-weight="bold">节流回收警戒线</text>
-<text x="482.2" y="288.3" font-size="14" fill="#245BDB" font-weight="bold">分配返回前同步直接回收降速</text>
-<text x="842.6" y="288.3" font-size="14" fill="#245BDB" font-weight="bold">KEP-2570 推荐约 0.8×limits</text>
+<text x="243.9" y="288.3" font-size="14" fill="#245BDB" font-weight="bold">节流回收警戒线</text>
+<text x="434" y="288.3" font-size="14" fill="#245BDB" font-weight="bold">分配返回前同步直接回收降速</text>
+<text x="770.4" y="288.3" font-size="14" fill="#245BDB" font-weight="bold">KEP-2570 默认因子 0.9 差值公式</text>
 <text x="58" y="330.3" font-size="14" fill="#1F2329">memory.max</text>
-<text x="268" y="330.3" font-size="14" fill="#D83931" font-weight="bold">绝对硬上限墙</text>
-<text x="482.2" y="330.3" font-size="14" fill="#D83931" font-weight="bold">直接回收失败即触发 memcg OOM</text>
-<text x="842.6" y="330.3" font-size="14" fill="#1F2329">映射容器 limits.memory</text>
+<text x="243.9" y="330.3" font-size="14" fill="#D83931" font-weight="bold">绝对硬上限墙</text>
+<text x="434" y="330.3" font-size="14" fill="#D83931" font-weight="bold">直接回收失败即触发 memcg OOM</text>
+<text x="770.4" y="330.3" font-size="14" fill="#1F2329">映射容器 limits.memory</text>
 <text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Linux 6.6 Control Group v2 与 Kubernetes KEP-2570</text>
 </svg>

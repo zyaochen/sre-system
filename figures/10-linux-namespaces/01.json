@@ -70,7 +70,7 @@
   "side": {
     "title": "排障观测栈",
     "items": [
-      "lsns -t all",
+      "lsns",
       "nsenter -t",
       "/proc/pid/status",
       "lsof / mountinfo"

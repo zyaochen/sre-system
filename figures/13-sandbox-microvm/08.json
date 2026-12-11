@@ -1,8 +1,8 @@
 {
   "type": "table",
-  "title": "快照微虚机兼顾强隔离与 8 ms 启动，GPU 机密计算必选 Kata",
-  "subtitle": "四类生产沙箱在安全边界、启动延迟、单实例底噪、文件 I/O 与 GPU 支持上的量化矩阵",
-  "source": "来源：NSDI 2020 Firecracker、gVisor 文档、Kata CoCo 规范与本文实测口径",
+  "title": "快照微虚机兼顾强隔离与快速恢复，K8s 机密 GPU 容器首选 Kata + CoCo",
+  "subtitle": "四类生产沙箱在安全边界、启动延迟、单实例底噪、文件 I/O 与 GPU 支持上的对比矩阵",
+  "source": "来源：NSDI 2020 Firecracker、gVisor 文档、Kata CoCo 规范（部分延迟与文件耗时为本文示意口径）",
   "columns": [
     "评估维度",
     "runc + seccomp",
@@ -31,14 +31,14 @@
     ],
     [
       "冷启动 / 唤醒延迟",
-      "50–80 ms",
-      "120–180 ms",
+      "数十 ms（示意）",
+      "百 ms 级（示意）",
       {
-        "text": "冷启 125 ms / 快照 8 ms",
+        "text": "冷启 < 125 ms / 快照按需恢复",
         "tone": "good",
         "bold": true
       },
-      "250–500 ms"
+      "数百 ms（示意）"
     ],
     [
       "单实例内存底噪",
@@ -62,8 +62,8 @@
     ],
     [
       "系统调用兼容性",
-      "100%（禁 44+ 高危）",
-      "270+ 调用（无 io_uring）",
+      "宿主全集（禁约 44 个高危）",
+      "295/385（io_uring 部分支持）",
       "完整 Guest Linux",
       "完整 Guest Linux"
     ],

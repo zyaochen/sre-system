@@ -36,7 +36,7 @@
 <text x="600" y="508.2" font-size="12" fill="#646A73" text-anchor="middle">SYS 跨路暴跌 60%</text>
 <rect x="910" y="279" width="220" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
 <text x="1020" y="306.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">同树 GPU 0/1</text>
-<text x="1020" y="326.7" font-size="12" fill="#646A73" text-anchor="middle">BAR1 80 GiB 满速写</text>
+<text x="1020" y="326.7" font-size="12" fill="#646A73" text-anchor="middle">BAR1 128 GiB 映射 HBM</text>
 <rect x="910" y="460.5" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
 <text x="1020" y="488.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">远端 GPU 4–7</text>
 <text x="1020" y="508.2" font-size="12" fill="#646A73" text-anchor="middle">跨 NUMA 争抢带宽</text>

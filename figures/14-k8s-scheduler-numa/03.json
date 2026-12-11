@@ -2,7 +2,7 @@
   "type": "line",
   "title": "无界 PodAntiAffinity 令 5,000 节点调度吞吐跌至 5 pods/s",
   "subtitle": "三种调度配置在 500 至 5,000 节点规模下的有效调度吞吐（SchedulerPerf 基准示意）",
-  "source": "来源：Kubernetes SIG-Scheduling SchedulerPerf 模型与本文 1.3–1.4 节复算",
+  "source": "来源：按 Kubernetes 5,000 节点默认基线（100–150 pods/s）与复杂度退化趋势构造的示意曲线",
   "x": {
     "labels": [
       "500",

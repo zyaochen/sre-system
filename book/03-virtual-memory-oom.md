@@ -8,11 +8,11 @@
 
 ## 导读 · 先给结论
 
-- **高并发多线程进程的 `mmap_lock` 读写锁瓶颈，在 Linux 6.1 Maple Tree 与 6.4 Per-VMA Lock 下才彻底解除**。旧内核用红黑树（`mm_rb`）索引虚拟内存区（VMA），高频 `mmap`/`madvise` 写锁与多线程缺页、监控读取 `/proc/<pid>/smaps` 的读锁互相阻塞 [[4]](https://lwn.net/Articles/845507/) [[5]](https://lwn.net/Articles/906852/)；采集进程内存指标严禁扫描全量 `smaps`，应统一改读内核态聚合接口 `smaps_rollup` [[21]](https://docs.kernel.org/filesystems/proc.html)。
-- **`512 GiB` 工作集用 `4 KiB` 标准页时，仅末级页表就占 `1024.00 MiB`，`1536` 项 TLB 仅覆盖 `6.00 MiB`**。换用 `2 MiB` 大页后，总页数从 `134,217,728` 降至 `262,144`，末级页表压至 `2.00 MiB`（缩小 `512` 倍），TLB 覆盖暴增至 `3072.00 MiB` [[9]](https://docs.kernel.org/admin-guide/mm/hugetlbpage.html)；但全局 `THP=always` 会引发 `10–200 ms` 同步内存规整并把 `fork()` 写时复制放大 `512` 倍，生产推荐 `enabled=madvise` 配合 `defrag=defer+madvise` [[7]](https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/) [[8]](https://docs.kernel.org/admin-guide/mm/transhuge.html)。
-- **内存尾延迟尖刺的首要元凶是同步 Direct Reclaim，治本之策是拉宽 `WMARK_LOW` 与 `WMARK_MIN` 间的异步缓冲带**。`256 GiB` 主机在默认 `vm.watermark_scale_factor=10`（`0.1%`）下仅留 `262.14 MiB` 异步缓冲，微突发几十毫秒即可击穿 `WMARK_MIN` 迫使业务线程同步回收、卡顿 `15–120 ms` [[12]](https://docs.kernel.org/admin-guide/sysctl/vm.html)；将其调至 `100–200` 并开启 Linux 6.1+ MGLRU（`enabled=0x0007`，`kswapd` CPU 降 `40%`）可消除阻塞 [[13]](https://docs.kernel.org/admin-guide/mm/multigen_lru.html) [[15]](https://lwn.net/Articles/894859/)。
-- **OOM Killer 仅在 `order <= 3`（`<= 32 KiB`）且经 `16` 轮回收规整无果后触发，按物理实占加 `oom_score_adj` 线性打分**。`oom_badness()` 统计 `RSS + Swapents + PageTables` 占比并叠加 `-1000..+1000` 调节分 [[18]](https://lwn.net/Articles/391230/)；业务进程不应设为 `-1000` 免死，否则内存枯竭无进程可杀将直接触发 `Kernel panic`。
-- **`free -h` 充裕却报 OOM，必查 `/proc/buddyinfo` 低阶外碎片与 `slabtop` 目录项黑洞**。当 `24 GiB` 空闲页全碎在 `order=0..1` 而 `order=2`（`16 KiB` 内核栈）归零，或异常探测生成数亿条负 `dentry` 撑爆 `Slab` 时，必须下沉到伙伴系统阶数与内核对象池排障 [[11]](https://docs.kernel.org/mm/physical_memory.html) [[20]](https://bugzilla.redhat.com/show_bug.cgi?id=1034160)。
+- **高并发多线程进程的 `mmap_lock` 读写锁瓶颈，在 Linux 6.1 Maple Tree 与 6.4 Per-VMA Lock 下得到大幅缓解**。旧内核用红黑树（`mm_rb`）索引虚拟内存区（VMA），高频 `mmap`/`madvise` 写锁与多线程缺页、监控读取 `/proc/<pid>/smaps` 的读锁互相阻塞 [[4]](https://lwn.net/Articles/845507/) [[5]](https://lwn.net/Articles/906852/)；采集进程内存指标严禁扫描全量 `smaps`，应统一改读内核态聚合接口 `smaps_rollup` [[21]](https://docs.kernel.org/filesystems/proc.html)。
+- **`512 GiB` 工作集用 `4 KiB` 标准页时，仅末级页表就占 `1024.00 MiB`，`1536` 项 TLB 仅覆盖 `6.00 MiB`**。换用 `2 MiB` 大页后，总页数从 `134,217,728` 降至 `262,144`，末级页表压至 `2.00 MiB`（缩小 `512` 倍），TLB 覆盖暴增至 `3072.00 MiB` [[9]](https://docs.kernel.org/admin-guide/mm/hugetlbpage.html)；但全局 `THP=always` 会引发数十到上百毫秒的同步内存规整并在 Linux 5.8 之前的内核上把 `fork()` 写时复制放大 `512` 倍，本文建议 `enabled=madvise` 配合 `defrag=defer+madvise`（Redis 文档对 Redis 的要求是 `enabled=never`）[[7]](https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/) [[8]](https://docs.kernel.org/admin-guide/mm/transhuge.html)。
+- **内存尾延迟尖刺的首要元凶是同步 Direct Reclaim，治本之策是拉宽 `WMARK_LOW` 与 `WMARK_MIN` 间的异步缓冲带**。`256 GiB` 主机在默认 `vm.watermark_scale_factor=10`（`0.1%`）下仅留 `262.14 MiB` 异步缓冲，微突发几十毫秒即可击穿 `WMARK_MIN` 迫使业务线程同步回收、卡顿到毫秒级（示意量级） [[12]](https://docs.kernel.org/admin-guide/sysctl/vm.html)；将其调至 `100–200` 并开启 Linux 6.1+ MGLRU（`enabled=0x0007`；Google 在 ChromeOS / Android 设备上统计 `kswapd` CPU 降 `40%`）可减轻阻塞 [[13]](https://docs.kernel.org/admin-guide/mm/multigen_lru.html) [[15]](https://github.com/torvalds/linux/commit/e1fd09e3d1dd4a1a8b3b33bc1fd647eee9f4e475)。
+- **OOM Killer 仅在 `order <= 3`（`<= 32 KiB`）且经 `16` 轮回收规整无果后触发，按物理实占加 `oom_score_adj` 线性打分**。`oom_badness()` 统计 `RSS + Swapents + PageTables` 占比并叠加 `-1000..+1000` 调节分 [[18]](https://lwn.net/Articles/391222/)；业务进程不应设为 `-1000` 免死，否则全局内存枯竭且无进程可杀时会触发 `Kernel panic`。
+- **`free -h` 充裕却报 OOM，必查 `/proc/buddyinfo` 低阶外碎片与 `slabtop` 目录项黑洞**。当 `24 GiB` 空闲页全碎在 `order=0..1` 而 `order=2`（`16 KiB` 内核栈）归零，或异常探测生成数亿条负 `dentry` 撑爆 `Slab` 时，必须下沉到伙伴系统阶数与内核对象池排障 [[21]](https://docs.kernel.org/filesystems/proc.html) [[20]](https://bugzilla.redhat.com/show_bug.cgi?id=1779325)。
 
 本文把全书四个核心维度落到单机内存子系统：地址与容量贯穿多级页表翻译、大页 TLB 覆盖率、`overcommit` 边界与 Slab/Buddy 容量核算；执行与调度聚焦 `mmap_lock` 排队、同步 Direct Compaction 与 Direct Reclaim 对业务线程的阻塞；持久化与吞吐拆解 Major Fault 读盘延迟及 `zram` 压缩与磁盘 Swap 的取舍；隔离与护栏厘清 `oom_score_adj` 保护与 `oom_reaper` 异步收页防死锁。
 
@@ -35,12 +35,12 @@
 内核用 `struct mm_struct` 统管进程的虚拟地址空间，其中每段权限相同的连续虚拟区间（代码段、堆、动态库映射、栈或匿名 `mmap` 区）表示为一个 `struct vm_area_struct`（VMA）[[1]](https://www.kernel.org/doc/gorman/html/understand/)。
 
 在 Linux 6.1 之前，内核用红黑树（`mm->mm_rb`）加双向链表管理全部 VMA，并靠进程级读写信号量 `mmap_sem`（Linux 5.8 改名 `mmap_lock`）保护并发：
-- **写锁（`down_write`）**：`mmap()`、`munmap()`、`mprotect()`、`brk()`，以及分配器（jemalloc / tcmalloc / Go runtime）释放空闲页高频调用的 `madvise(MADV_DONTNEED / MADV_FREE)`，拆分合并 VMA 时独占写锁。
+- **写锁（`down_write`）**：`mmap()`、`munmap()`、`mprotect()`、`brk()`，以及需要改 VMA 属性的 `madvise`（如 `MADV_HUGEPAGE`、`MADV_DONTFORK`），拆分合并 VMA 时独占写锁；分配器（jemalloc / tcmalloc / Go runtime）高频调用的 `madvise(MADV_DONTNEED / MADV_FREE)` 只取读锁。
 - **读锁（`down_read`）**：工作线程触发缺页异常（Page Fault）查找地址所属 VMA，或外部读取 `/proc/<pid>/maps`、`/proc/<pid>/smaps` 时持读锁。
 
-在百核机器运行大型 JVM、Go 或检索服务时，单进程 VMA 常达数万个（默认上限 `vm.max_map_count = 65530`）。红黑树指针跳转易引发 Cache Miss 且不支持 RCU 无锁读；一旦某线程调 `madvise` 等写锁，`rw_semaphore` 防写者饥饿机制会把后续所有触发次缺页的业务线程全拦在写者身后排队，制造百毫秒级并发停顿。内核社区分两步根除了这一瓶颈：
+在百核机器运行大型 JVM、Go 或检索服务时，单进程 VMA 常达数万个（默认上限 `vm.max_map_count = 65530`）。红黑树指针跳转易引发 Cache Miss 且不支持 RCU 无锁读；一旦某线程调 `mmap` / `munmap` 等写锁，`rw_semaphore` 防写者饥饿机制会把后续所有触发次缺页的业务线程全拦在写者身后排队，制造百毫秒级并发停顿。内核社区分两步缓解了这一瓶颈：
 1. **Linux 6.1 合入 Maple Tree（Liam Howlett）** [[4]](https://lwn.net/Articles/845507/)：废弃红黑树与链表，改用面向区间设计的缓存行对齐 B-Tree 变体 Maple Tree，原生支持 RCU 无锁读遍历。
-2. **Linux 6.4 合入 Per-VMA Lock（Suren Baghdasaryan）** [[5]](https://lwn.net/Articles/906852/)：在 `vm_area_struct` 内置细粒度锁；线程发生缺页时经 RCU 在 Maple Tree 无锁定位 VMA 并仅锁住该单个 VMA 补页，彻底旁路全局 `mmap_lock`，多线程并发缺页吞吐提升超 `75%`。
+2. **Linux 6.4 合入 Per-VMA Lock（Suren Baghdasaryan）** [[5]](https://lwn.net/Articles/906852/)：在 `vm_area_struct` 内置细粒度锁；线程发生缺页时经 RCU 在 Maple Tree 无锁定位 VMA 并仅锁住该单个 VMA 补页，在这条路径上旁路全局 `mmap_lock`（LWN 介绍的版本只处理未换出的匿名页缺页，其余仍回退 `mmap_lock`）；原型阶段的性能收益约为推测式缺页补丁的 `75%`。
 
 ### 1.2 四级/五级页表硬件遍历与按需调页（Minor vs Major Fault）
 
@@ -85,13 +85,13 @@ Swap:                  0 kB
 ### 1.4 `vm.overcommit_memory` 三档契约与 `fork()` 写时复制陷阱
 
 内核是否允许开出超过物理内存总额的虚拟地址支票，由 `vm.overcommit_memory` 控制 [[6]](https://docs.kernel.org/mm/overcommit-accounting.html)：
-- **`0`（默认启发式 `OVERCOMMIT_GUESS`）**：单次申请对比当前空闲页、可回收缓存与 Swap 余量，拦截离谱的单次巨额 `malloc`，但允许累计虚拟承诺超卖。
-- **`1`（无条件放行 `OVERCOMMIT_ALWAYS`）**：所有虚拟空间申请无条件放行，缺页时交由回收器兜底；Redis 生产规范强制要求设为 `1` [[7]](https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/)。
+- **`0`（默认启发式 `OVERCOMMIT_GUESS`）**：Linux 5.2 起单次申请只与 RAM 总量加 Swap 总量比较，仅拦截超过这一总额的离谱单次申请（5.2 之前才比较空闲页、可回收缓存与 Swap 余量），但允许累计虚拟承诺超卖。
+- **`1`（无条件放行 `OVERCOMMIT_ALWAYS`）**：所有虚拟空间申请无条件放行，缺页时交由回收器兜底；Redis 管理文档要求设为 `1` [[23]](https://redis.io/docs/latest/operate/oss_and_stack/management/admin/)。
 - **`2`（严格禁止超卖 `OVERCOMMIT_NEVER`）**：要求全机已承诺私有可写虚拟空间 `Committed_AS` 不得超过硬上限 `CommitLimit`（超限即返回 `-ENOMEM`）：
 
 $$\text{CommitLimit} = \text{Swap}_{\text{total}} + \text{RAM}_{\text{total}} \times \frac{\text{vm.overcommit\_ratio}}{100}$$
 
-在 `fork()` 派生子进程时需警惕两重风险 [[7]](https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/)：其一，在 `64 GiB` 无 Swap 主机上，`40 GiB` RSS 的 Redis 执行 `BGSAVE`（或大堆 JVM 旧版 `fork` 调外部命令），`copy_mm()` 按最坏复制评估 `40 + 40 = 80 GiB > 64 GiB`，在 `overcommit_memory=0/2` 下直接报 `Cannot allocate memory`（Redis 需配 `overcommit_memory=1`，应用调子进程改用 `posix_spawn` / `vfork`）；其二，即便 `fork` 成功，若快照写出期间主线程高频写入改写 `30%` 键空间，CoW 将真实新分配 `12 GiB` 物理页，故依赖 `fork()` 快照的实例单机内存上限应控在物理内存的 `50%–60%` 以内。
+在 `fork()` 派生子进程时需警惕两重风险 [[7]](https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/)：其一，在 `64 GiB` 无 Swap 主机上，`40 GiB` RSS 的 Redis 执行 `BGSAVE`（或大堆 JVM 旧版 `fork` 调外部命令），`fork()` 要为子进程的私有可写映射再记入约 `40 GiB` 承诺：`overcommit_memory=2` 下 `Committed_AS` 超过 `CommitLimit` 即报 `Cannot allocate memory`，Linux 5.2 之前的 `overcommit_memory=0` 启发式也可能因空闲内存不足拒绝（Redis 需配 `overcommit_memory=1`，应用调子进程改用 `posix_spawn` / `vfork`）；其二，即便 `fork` 成功，若快照写出期间主线程高频写入改写 `30%` 键空间，CoW 将真实新分配 `12 GiB` 物理页，故依赖 `fork()` 快照的实例单机内存上限应控在物理内存的 `50%–60%` 以内。
 
 ## 第 2 章 · 页表内存开销、TLB 覆盖率与 HugePages / THP 双刃剑
 
@@ -125,7 +125,7 @@ $ perf stat -e dTLB-loads,dTLB-load-misses,dtlb_load_misses.walk_active,cycles -
    152,390,118,400      cycles                    #  22.78% walk_active / cycles
 ```
 
-当 `walk_active / cycles` 超过 `5%`（上例达 `22.78%`），开启 `2 MiB` 大页往往能直接带来 `10%–25%` 吞吐提升。
+当 `walk_active / cycles` 超过 `5%`（上例达 `22.78%`），开启 `2 MiB` 大页通常能换来可观的吞吐提升，具体幅度要在本机压测里量。
 
 ![512 GiB 内存换用 2 MiB 大页可将末级页表压降 512 倍](assets/03-virtual-memory-oom/fig-03.svg)
 
@@ -136,22 +136,22 @@ Linux 提供两套大页机制 [[8]](https://docs.kernel.org/admin-guide/mm/tran
 - **透明大页（THP，`2 MiB`）**：无需改代码。匿名页缺页时自动尝试申请 `order=9`（$`2^9 \times 4\text{ KiB} = 2\text{ MiB}`$）连续页，不足时回退 `4 KiB` 并由后台 `khugepaged` 扫描合并，回收时可经 `split_huge_page` 拆回 `512` 个 `4 KiB` 页。
 
 为何数据库与 Redis 严禁全局开启 `THP = always` [[7]](https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/) [[10]](https://lwn.net/Articles/368869/)？
-1. **同步 Direct Compaction 造成 `10–200 ms` 毛刺**：节点长期运行碎片化后 `order=9` 连续块耗尽，在 `enabled=always` 叠 `defrag=always` 下，业务线程一次普通缺页就会陷入 `__alloc_pages_direct_compact()` 同步搬移上千个 `4 KiB` 页并广播 TLB 刷新中断，单次卡死 `10–200 ms`（`/proc/vmstat` 中 `compact_stall` 激增）。
-2. **`fork()` CoW 写放大 `512` 倍**：Redis `BGSAVE` 期间改写 `64 B` 键值，在 THP 下会触发整块 `2 MiB` 大页拷贝（写放大 `512` 倍）或拆页锁竞争，瞬时打满内存带宽并令 RSS 翻倍冲顶 OOM。
+1. **同步 Direct Compaction 造成数十到上百毫秒的毛刺**：节点长期运行碎片化后 `order=9` 连续块耗尽，在 `enabled=always` 叠 `defrag=always` 下，业务线程一次普通缺页就会陷入 `__alloc_pages_direct_compact()` 同步搬移上千个 `4 KiB` 页并广播 TLB 刷新中断，单次卡顿可达数十到上百毫秒（示意量级，`/proc/vmstat` 中 `compact_stall` 激增）。
+2. **`fork()` CoW 写放大 `512` 倍**：Redis `BGSAVE` 期间改写 `64 B` 键值，在 Linux 5.8 之前的内核上会触发整块 `2 MiB` 大页拷贝（写放大 `512` 倍），5.8 起改为先拆 PMD 再按 `4 KiB` 复制，代价变为拆页与锁竞争，瞬时打满内存带宽并令 RSS 翻倍冲顶 OOM。
 3. **稀疏对象内部碎片与 `khugepaged` 锁干扰**：多 Arena 分配器里仅含少量有效 `4 KiB` 页的 `2 MiB` 区间被合并后物理占用虚胖，且合并期间短暂冻结页表映射。
 
 ### 2.3 生产基线：`enabled=madvise` 配合 `defrag=defer+madvise`
 
 ![THP 设为 madvise 兼顾大页吞吐收益与数据库低尾延迟](assets/03-virtual-memory-oom/fig-04.svg)
 
-一刀切设为 `enabled=never`（`0 ms` 规整、`1` 倍无额外放大）虽能避坑，却让同机混部的 JVM 与 AI 推理痛失大页红利。现代生产基线推荐组合为 [[8]](https://docs.kernel.org/admin-guide/mm/transhuge.html)：
+一刀切设为 `enabled=never`（`0 ms` 规整、`1` 倍无额外放大）虽能避坑，却让同机混部的 JVM 与 AI 推理痛失大页红利。本文建议的组合为（参数语义见 [[8]](https://docs.kernel.org/admin-guide/mm/transhuge.html)）：
 
 ```bash
 echo madvise > /sys/kernel/mm/transparent_hugepage/enabled
 echo defer+madvise > /sys/kernel/mm/transparent_hugepage/defrag
 ```
 
-该配置下，未声明 `MADV_HUGEPAGE` 的 Redis / MySQL 稳守 `4 KiB` 页免受规整与 CoW 膨胀；而开启 `-XX:+UseTransparentHugePages` 的 OpenJDK、vLLM / ClickHouse 在显式标记区独享 `2 MiB` 大页，且碎片不足时默认唤醒后台 `kcompactd0` 异步规整而不阻塞业务线程。
+该配置下，未声明 `MADV_HUGEPAGE` 的 Redis / MySQL 稳守 `4 KiB` 页免受规整与 CoW 膨胀；而开启 `-XX:+UseTransparentHugePages` 的 OpenJDK、vLLM / ClickHouse 在显式标记区独享 `2 MiB` 大页，但碎片不足时这些 `MADV_HUGEPAGE` 区仍会像 `always` 一样进入同步直接回收与规整，只有未声明区才交给 `kswapd` / `kcompactd` 后台处理。
 
 ## 第 3 章 · Buddy 伙伴系统、SLUB 分配器与内存回收三水线
 
@@ -169,7 +169,7 @@ echo defer+madvise > /sys/kernel/mm/transparent_hugepage/defrag
 
 ### 3.2 回收三水线算术：为何 `256 GiB` 节点默认仅留 `262.14 MiB` 异步缓冲？
 
-每个 Zone 靠三道水线（`WMARK_HIGH`、`WMARK_LOW`、`WMARK_MIN`）调度回收节奏 [[12]](https://docs.kernel.org/admin-guide/sysctl/vm.html)。在 Linux 6.6 中，水线间距由 `vm.min_free_kbytes` 与 `vm.watermark_scale_factor`（范围 `1..1000`，单位万分之一，默认 `10` 即受管内存 $`M_{\text{managed}}`$ 的 `0.1%`）决定：
+每个 Zone 靠三道水线（`WMARK_HIGH`、`WMARK_LOW`、`WMARK_MIN`）调度回收节奏 [[12]](https://docs.kernel.org/admin-guide/sysctl/vm.html)。在 Linux 6.6 中，水线间距由 `vm.min_free_kbytes` 与 `vm.watermark_scale_factor`（范围 `1..3000`，单位万分之一，默认 `10` 即受管内存 $`M_{\text{managed}}`$ 的 `0.1%`）决定：
 
 $$\text{gap} = \max\left(\frac{\text{WMARK\_MIN}}{4},\ M_{\text{managed}} \times \frac{\text{vm.watermark\_scale\_factor}}{10000}\right)$$
 
@@ -181,7 +181,7 @@ $$\text{WMARK\_LOW} = \text{WMARK\_MIN} + \text{gap}, \qquad \text{WMARK\_HIGH} 
 - 步长 $`\text{gap} = 262,144 \times 0.001 = \mathbf{262.14\text{ MiB}}`$；
 - **`WMARK_MIN = 256.00 MiB`**（普通线程禁入底线）、`WMARK_LOW = 518.14 MiB`（唤醒 `kswapd0` 线）、`WMARK_HIGH = 780.29 MiB`（`kswapd0` 停工线）。
 
-这意味着从唤醒后台 `kswapd0` 到跌破救命底线之间，异步缓冲带仅有 `262.14 MiB`。在 `25 Gbps` 线速收包（`3.12 GB/s`）或并发反序列化冲击下，不到 `85 ms` 即可击穿 `WMARK_MIN`，迫使所有申请内存的前台业务线程陷入 `__alloc_pages_slowpath()` 执行同步 Direct Reclaim，单次分配从 `100 ns` 降至 `15–120 ms`。通过 `/proc/zoneinfo` 与 `sar -B` 可精准捕获取证：
+这意味着从唤醒后台 `kswapd0` 到跌破救命底线之间，异步缓冲带仅有 `262.14 MiB`。在 `25 Gbps` 线速收包（`3.125 GB/s`）或并发反序列化冲击下，约 `88 ms` 即可击穿 `WMARK_MIN`，迫使所有申请内存的前台业务线程陷入 `__alloc_pages_slowpath()` 执行同步 Direct Reclaim，单次分配从百纳秒级拖到毫秒级（示意量级）。通过 `/proc/zoneinfo` 与 `sar -B` 可精准捕获取证：
 
 ```bash
 $ sar -B 1 2
@@ -193,21 +193,21 @@ $ sar -B 1 2
 
 ### 3.3 Linux 6.1 多代 LRU（MGLRU）与 `vm.swappiness` / `zram` 取舍
 
-传统内核维护匿名与文件各两条 `Active / Inactive` 双链表 [[1]](https://www.kernel.org/doc/gorman/html/understand/)，回收时需通过反向映射（`rmap`）逐页反查进程页表 `Accessed` 位，锁竞争重且易被大文件顺序扫描冲垮热缓存。Linux 6.1 合入的 MGLRU（`CONFIG_LRU_GEN`）彻底革新了页面老化机制 [[13]](https://docs.kernel.org/admin-guide/mm/multigen_lru.html) [[14]](https://lwn.net/Articles/856931/)：
+传统内核维护匿名与文件各两条 `Active / Inactive` 双链表（Gorman 描述的 2.4 内核还只有一对 `active_list / inactive_list` [[1]](https://www.kernel.org/doc/gorman/html/understand/)），回收时需通过反向映射（`rmap`）逐页反查进程页表 `Accessed` 位，锁竞争重且易被大文件顺序扫描冲垮热缓存。Linux 6.1 合入的 MGLRU（`CONFIG_LRU_GEN`）彻底革新了页面老化机制 [[13]](https://docs.kernel.org/admin-guide/mm/multigen_lru.html) [[14]](https://lwn.net/Articles/856931/)：
 
 ![MGLRU 批量扫描页表维护四代队列，压低回收开销](assets/03-virtual-memory-oom/fig-06.svg)
 
-- **四代梯度环（`gen 0`..`gen 3`）与页表批量扫描**：新缺页与二次命中热页归入最新代 `gen 3`，未访问页随代数递增自然滑向 `gen 2 → gen 1`，驱逐只动最老代 `gen 0`；老化阶段顺着进程 `mm_struct` 页表正扫 `Accessed` 位，并用 Bloom Filter 跳过冷页表子树。大规模生产实测开启 `/sys/kernel/mm/lru_gen/enabled = 0x0007`（配合 `min_ttl_ms = 1000` 防抖）后，`kswapd` CPU 消耗降低 `40%` [[15]](https://lwn.net/Articles/894859/)。
+- **四代梯度环（`gen 0`..`gen 3`）与页表批量扫描**：新缺页与二次命中热页归入最新代 `gen 3`，未访问页随代数递增自然滑向 `gen 2 → gen 1`，驱逐只动最老代 `gen 0`；老化阶段顺着进程 `mm_struct` 页表正扫 `Accessed` 位，并用 Bloom Filter 跳过冷页表子树。Google 在数千万 ChromeOS 与约百万 Android 设备上启用 MGLRU 后，全机群剖析显示 `kswapd` CPU 消耗总体降低 `40%` [[15]](https://github.com/torvalds/linux/commit/e1fd09e3d1dd4a1a8b3b33bc1fd647eee9f4e475)；`min_ttl_ms` 是给没有 `oomd` 的笔记本与台式机防抖用的，最近 `N` 毫秒的工作集保不住时会直接触发 OOM [[13]](https://docs.kernel.org/admin-guide/mm/multigen_lru.html)。
 
-同时需纠正关于 `vm.swappiness`（Linux 5.8+ 范围 `0..200`）的陈旧误区 [[12]](https://docs.kernel.org/admin-guide/sysctl/vm.html) [[17]](https://chrisdown.name/2018/01/02/in-defence-of-swap.html)：它并非触发 Swap 的容量百分比，而是匿名页扫描权重 `anon_prio = swappiness` 与文件页权重 `file_prio = 200 - swappiness` 的比值。设为 `0` 会死保进程启动后再未触碰的数十 GiB 僵尸冷匿名页，反而踢空数据库热索引 Page Cache 引发读盘风暴。现代云节点虽应规避易陷 I/O 死锁的慢盘 Swap，但推荐启用纯内存压缩块设备 `zram`（`lz4`/`zstd` 压缩比 `2.5x–3.2x`，核内延迟仅 `2–5 μs`）配合 `swappiness = 100..150` 将冷匿名页原地压缩腾出真内存（如 Meta TMO 实践 [[16]](https://dl.acm.org/doi/10.1145/3503222.3507731)）。
+同时需纠正关于 `vm.swappiness`（Linux 5.8+ 范围 `0..200`）的陈旧误区 [[12]](https://docs.kernel.org/admin-guide/sysctl/vm.html) [[17]](https://chrisdown.name/2018/01/02/in-defence-of-swap.html)：它并非触发 Swap 的容量百分比，而是匿名页扫描权重 `anon_prio = swappiness` 与文件页权重 `file_prio = 200 - swappiness` 的比值。设为 `0` 会死保进程启动后再未触碰的数十 GiB 僵尸冷匿名页，反而踢空数据库热索引 Page Cache 引发读盘风暴。现代云节点虽应规避易陷 I/O 死锁的慢盘 Swap，但推荐启用纯内存压缩块设备 `zram`（`lz4`/`zstd` 压缩，压缩比与延迟随数据而变，上线前用本机数据实测）配合 `swappiness = 100..150` 将冷匿名页原地压缩腾出真内存（Meta TMO 用的是同类的 `zswap` 压缩内存加 SSD 后端 [[16]](https://dl.acm.org/doi/10.1145/3503222.3507731)）。
 
 ## 第 4 章 · OOM Killer 触发链路、打分算术与内核 Slab 黑洞
 
-当异步与同步回收均无法满足页框申请时，内核启动最后一道防线 OOM Killer 发送 `SIGKILL` 强杀受害进程以保全系统 [[18]](https://lwn.net/Articles/391230/) [[19]](https://lwn.net/Articles/668126/)。线上排障必须看清两个反直觉事实：“压垮水线的触发者”未必是“得分最高的被杀者”，且整机剩余数十 GiB 空闲页时照样可能暴发 OOM。
+当异步与同步回收均无法满足页框申请时，内核启动最后一道防线 OOM Killer 发送 `SIGKILL` 强杀受害进程以保全系统 [[18]](https://lwn.net/Articles/391222/) [[19]](https://lwn.net/Articles/668126/)。线上排障必须看清两个反直觉事实：“压垮水线的触发者”未必是“得分最高的被杀者”，且整机剩余数十 GiB 空闲页时照样可能暴发 OOM。
 
 ### 4.1 `__alloc_pages_slowpath()`、`COSTLY_ORDER=3` 分水岭与 `oom_reaper`
 
-追踪 Linux 6.6 `mm/page_alloc.c` 的慢路径 `__alloc_pages_slowpath()`，内核触发 OOM 前严格遵循四步判定 [[11]](https://docs.kernel.org/mm/physical_memory.html) [[19]](https://lwn.net/Articles/668126/)：
+追踪 Linux 6.6 `mm/page_alloc.c` 的慢路径 `__alloc_pages_slowpath()`，内核触发 OOM 前严格遵循四步判定 [[19]](https://lwn.net/Articles/668126/)：
 
 ![分配慢路径经回收与规整十六轮无果后触发 OOM](assets/03-virtual-memory-oom/fig-07.svg)
 
@@ -218,15 +218,15 @@ $ sar -B 1 2
 
 ### 4.2 `oom_badness()` 精确打分算术与 `-1000` 免死红线
 
-内核在约束域（全局或超限 cgroup，见 [SYS-11](./11-cgroups-v2-psi.md)）内调用 `oom_badness()` 选出最高分进程处决 [[18]](https://lwn.net/Articles/391230/)。现代内核（Linux 2.6.36 至今）早已废弃运行时间或 `nice` 启发式，纯粹按物理驻留与页表总占比叠加 `oom_score_adj`（`-1000..+1000`）线性计算。设总可用页数为 $`T = \text{RAM}_{\text{pages}} + \text{Swap}_{\text{pages}}`$，进程占用页数为：
+内核在约束域（全局或超限 cgroup，见 [SYS-11](./11-cgroups-v2-psi.md)）内调用 `oom_badness()` 选出最高分进程处决 [[18]](https://lwn.net/Articles/391222/)。现代内核（Linux 2.6.36 至今）早已废弃运行时间或 `nice` 启发式，纯粹按物理驻留与页表总占比叠加 `oom_score_adj`（`-1000..+1000`）线性计算。设总可用页数为 $`T = \text{RAM}_{\text{pages}} + \text{Swap}_{\text{pages}}`$，进程占用页数为：
 
 $$P = \text{RSS}_{\text{anon+file+shmem}} + \text{Swapents} + \text{PageTables\_pages}$$
 
-$$\text{oom\_score} = \text{clamp}\left(\left\lfloor \frac{P \times 1000}{T} \right\rfloor + \text{oom\_score\_adj},\ 0,\ 2000\right)$$
+$$\text{badness} = \left\lfloor \frac{P \times 1000}{T} \right\rfloor + \text{oom\_score\_adj}, \qquad \text{/proc/<pid>/oom\_score} = \left\lfloor \frac{(1000 + \text{badness}) \times 2}{3} \right\rfloor$$
 
-算例：在 `128 GiB` RAM、`0 GiB` Swap 节点上，数据库 进程 A 占 `48 GiB` RSS + `1 GiB` 页表（`oom_score_adj = 0`），得分为 $`\lfloor 49 / 128 \times 1000 \rfloor = \mathbf{382}`$；批处理 进程 B 仅占 `16 GiB` RSS 但配了 `oom_score_adj = +500`，得分为 $`125 + 500 = \mathbf{625} > 382`$，OOM Killer 优先击毙进程 B 保住数据库（对应 Kubernetes QoS 打分原理，见 [SYS-15](./15-kubelet-qos-eviction.md)）。
+算例：在 `128 GiB` RAM、`0 GiB` Swap 节点上，数据库 进程 A 占 `48 GiB` RSS + `1 GiB` 页表（`oom_score_adj = 0`），得分为 $`\lfloor 49 / 128 \times 1000 \rfloor = \mathbf{382}`$；批处理 进程 B 仅占 `16 GiB` RSS 但配了 `oom_score_adj = +500`，得分为 $`125 + 500 = \mathbf{625} > 382`$，OOM Killer 优先击毙进程 B 保住数据库（`/proc/<pid>/oom_score` 中两者分别显示为 `921` 与 `1082`）（对应 Kubernetes QoS 打分原理，见 [SYS-15](./15-kubelet-qos-eviction.md)）。
 
-红线护栏：`oom_score_adj = -1000` 代表绝对免死（直接得 `0` 分），仅限授予 `sshd`、`kubelet`、`containerd` 等轻量守护进程；若误赋给业务大内存容器，内存泄漏耗尽后因无进程可杀将直接触发 `Kernel panic: Out of memory and no killable processes` 宕机。排查 OOM 必读 `dmesg -T` 四要素：
+红线护栏：`oom_score_adj = -1000` 代表绝对免死（直接得 `0` 分），仅限授予 `sshd`、`kubelet`、`containerd` 等轻量守护进程；若误赋给业务大内存容器，全局内存枯竭时其他可杀进程会先被杀掉，最终无进程可杀时内核打印 `Out of memory and no killable processes...` 并以 `System is deadlocked on memory` 触发 panic 宕机（cgroup 内 OOM 不会 panic）。排查 OOM 必读 `dmesg -T` 四要素：
 
 ```text
 [Thu Dec  3 03:42:18 2026] java invoked oom-killer: gfp_mask=0x140dca(GFP_HIGHUSER_MOVABLE|__GFP_COMP|__GFP_ZERO), order=0, oom_score_adj=0
@@ -249,30 +249,28 @@ Node 0, zone   Normal 4194304 1048576     0      0      0      0      0      0  
 ![剩余 24 GiB 全碎在低阶页，高阶归零照样触发 OOM](assets/03-virtual-memory-oom/fig-08.svg)
 
 核算可知：`order=0`（`4 KiB` 单页）有 `4,194,304` 块（`16384 MiB`），`order=1`（`8 KiB` 双页）有 `1,048,576` 块（`8192 MiB`），合计剩余 `24 GiB`；但因不可移动 Slab 页穿插钉死，`order=2`（`16 KiB` 内核栈）、`order=3`（`32 KiB` 成本阈值）、`order=4..8`（`64–1024 KiB`）与 `order=9`（`2 MiB` 大页）全部为 `0` 块。新建线程申请连续 `16 KiB` 栈（未开 `CONFIG_VMAP_STACK` 时）因 `order=2 <= 3` 规整失败直接触发全局 OOM。现代内核应确认开启 `CONFIG_VMAP_STACK=y`。
-2. **内核 Slab 黑洞（`SUnreclaim` 与负 `dentry`）**：当 `MemTotal - MemAvailable` 超出全机进程 `PSS` 之和 `10 GiB` 以上时，查 `/proc/meminfo` 的 `Slab` 与 `slabtop -sc` [[20]](https://bugzilla.redhat.com/show_bug.cgi?id=1034160)——`SUnreclaim` 上涨多为句柄/Socket/僵尸 `memcg` 泄漏；`SReclaimable` 高居不下则多为数亿条负目录项（Negative `dentry`）堆积。
+2. **内核 Slab 黑洞（`SUnreclaim` 与负 `dentry`）**：当 `MemTotal - MemAvailable` 超出全机进程 `PSS` 之和 `10 GiB` 以上时，查 `/proc/meminfo` 的 `Slab` 与 `slabtop -sc` [[20]](https://bugzilla.redhat.com/show_bug.cgi?id=1779325)——`SUnreclaim` 上涨多为句柄/Socket/僵尸 `memcg` 泄漏；`SReclaimable` 高居不下则多为数亿条负目录项（Negative `dentry`）堆积。
 3. **无盘 `tmpfs`（`/dev/shm`）与锁页内存（`Mlocked`）**：无 Swap 节点上写入 `/dev/shm`（计入 `Shmem`）的文件与 `mlock` / RDMA / GPU 锁页内存（见 [SYS-18](./18-ai-node-architecture.md)）均无法被 `kswapd` 回收。
 
 ## 第 5 章 · 反模式避坑与三起典型故障复盘
 
-> 说明：本章案例按引用文献描述的机制构造，场景与数字为示意，不对应某一起公开事故。
-
 ### 5.1 线上严禁触碰的三类调优反模式
 
 - **定时跑 `echo 3 > /proc/sys/vm/drop_caches`**：瞬间清空百 GiB 数据库热 Page Cache 与 `dentry` 引发底层存储读 IOPS 雪崩，且遍历释放千万级节点持锁会造成数百毫秒整机卡顿 [[12]](https://docs.kernel.org/admin-guide/sysctl/vm.html)。
-- **业务容器配 `oom_score_adj = -1000`**：剥夺内核最后自救手段，内存泄漏时直接演变为整机 `Kernel panic`。
+- **业务容器配 `oom_score_adj = -1000`**：剥夺内核最后自救手段：容器触及限额时 OOM 无进程可杀，泄漏进程持续分配失败；宿主机全局枯竭且其他进程都被杀掉后会整机 `Kernel panic`。
 - **拍脑袋设 `vm.min_free_kbytes = 32 GiB`**：`WMARK_MIN` 之下对普通业务等同报废内存；应锁在 `256 MiB–1 GiB`，改调 `vm.watermark_scale_factor = 100..200` 拉宽异步回收带。
 
-### 5.2 案例一：数据库 `THP=always` 引发百毫秒 Direct Compaction 毛刺
+### 5.2 【示意】案例一：数据库 `THP=always` 引发百毫秒 Direct Compaction 毛刺
 
 某 `256 GiB` 文档数据库节点 CPU 仅 `35%`、NVMe `await 0.25 ms`，运行三周后晚高峰频发 `80–220 ms` P999 毛刺 [[8]](https://docs.kernel.org/admin-guide/mm/transhuge.html) [[10]](https://lwn.net/Articles/368869/)。排查 `sar -B` 见 `pgscand/s = 0`，而 `/proc/vmstat` 中 `compact_stall` 每分钟递增 `420` 次；`perf record` 抓到工作线程在匿名次缺页中陷入 `__alloc_pages_direct_compact → migrate_pages` 同步搬移页面拼凑 `2 MiB` 大页。将 THP 切为 `enabled=madvise`、`defrag=defer+madvise` 并滚动重启后，`compact_stall` 归零，P999 从 `210 ms` 回落至 `3.8 ms`。
 
-### 5.3 案例二：TLS 随机路径探测致负 `dentry` 占用 `42 GiB` Slab 内存
+### 5.3 【示意】案例二：TLS 随机路径探测致负 `dentry` 占用 `42 GiB` Slab 内存
 
-一批 `64 GiB` 网关节点运行 `20` 天后 `MemAvailable` 跌破 `2 GiB` 频发 OOM，但 `ps` 统计全部用户进程 `RSS` 之和仅 `11.5 GiB` [[20]](https://bugzilla.redhat.com/show_bug.cgi?id=1034160)。查 `/proc/meminfo` 见 `Slab` 高达 `42.0 GiB`，`slabtop -o -sc` 显示 `dentry` 达 `2.28 亿` 个（单对象 `192 B` 占 `41.8 GiB`）。用 `bpftrace` 追踪 `newfstatat` 发现：高频健康检查调用链接旧版 `libnsspem` 的 `curl`，每次握手随机 `stat()` 不存在的证书路径，留下大量 Negative `dentry`。升级基于 OpenSSL 的 `curl` 消除无效探测并调 `vm.vfs_cache_pressure=150` 后，内存长期稳定在 `50 GiB+` 可用。
+一批 `64 GiB` 网关节点运行 `20` 天后 `MemAvailable` 跌破 `2 GiB` 频发 OOM，但 `ps` 统计全部用户进程 `RSS` 之和仅 `11.5 GiB` [[20]](https://bugzilla.redhat.com/show_bug.cgi?id=1779325)。查 `/proc/meminfo` 见 `Slab` 高达 `42.0 GiB`，`slabtop -o -sc` 显示 `dentry` 达 `2.28 亿` 个（单对象 `192 B` 占 `41.8 GiB`）。用 `bpftrace` 追踪 `access` / `faccessat` 发现：高频健康检查调用基于 NSS 的 `curl`，NSS softoken 的 `sdb_measureAccess()` 每次初始化都对随机命名、并不存在的 `.db` 文件做 `access()` 探测，留下大量 Negative `dentry`。设置 `NSS_SDB_USE_CACHE` 或升级修复后的 NSS（也可换用基于 OpenSSL 的 `curl`）消除无效探测并调 `vm.vfs_cache_pressure=150` 后，内存长期稳定在 `50 GiB+` 可用。
 
-### 5.4 案例三：每 `10 秒` 读全量 `/proc/<pid>/smaps` 引爆 `mmap_lock` 雪崩
+### 5.4 【示意】案例三：每 `10 秒` 读全量 `/proc/<pid>/smaps` 引爆 `mmap_lock` 雪崩
 
-某 `128` 核 C++ 检索服务（`512` 线程、`58,000` 个 VMA、Linux 5.15）每隔整 `10 秒` P99 延迟便从 `7.5 ms` 跳刺至 `185 ms` [[4]](https://lwn.net/Articles/845507/) [[5]](https://lwn.net/Articles/906852/)。运行 `offcputime-bpfcc` 抓到整点时刻数百个检索线程阻塞在 `do_user_addr_fault → down_read(&mm->mmap_lock)` 达 `160 ms`：宿主机监控 Agent 每 `10 秒` 全量读取 `/proc/<pid>/smaps` 持读锁 `160 ms`，期间业务线程 `madvise` 等写锁触发 `rw_semaphore` 防饥饿拦截，堵死后续全部缺页读锁。将采集改为 `/proc/<pid>/smaps_rollup` [[21]](https://docs.kernel.org/filesystems/proc.html) 并升级 Linux 6.6（Maple Tree + Per-VMA Lock）后，周期毛刺不再出现。
+某 `128` 核 C++ 检索服务（`512` 线程、`58,000` 个 VMA、Linux 5.15）每隔整 `10 秒` P99 延迟便从 `7.5 ms` 跳刺至 `185 ms` [[4]](https://lwn.net/Articles/845507/) [[5]](https://lwn.net/Articles/906852/)。运行 `offcputime-bpfcc` 抓到整点时刻数百个检索线程阻塞在 `do_user_addr_fault → down_read(&mm->mmap_lock)` 达 `160 ms`：宿主机监控 Agent 每 `10 秒` 全量读取 `/proc/<pid>/smaps` 持读锁 `160 ms`，期间业务线程 `mmap` / `munmap` 等写锁触发 `rw_semaphore` 防饥饿拦截，堵死后续全部缺页读锁。将采集改为 `/proc/<pid>/smaps_rollup` [[21]](https://docs.kernel.org/filesystems/proc.html) 并升级 Linux 6.6（Maple Tree + Per-VMA Lock）后，周期毛刺不再出现。
 
 ## 第 6 章 · Runbook：内存抖动、Direct Reclaim 与 OOM 排障清单
 
@@ -313,7 +311,7 @@ Node 0, zone   Normal 4194304 1048576     0      0      0      0      0      0  
 
 [4] Marta Rybczyńska. Introducing the Maple Tree (LWN.net, 2021) [https://lwn.net/Articles/845507/](https://lwn.net/Articles/845507/)
 
-[5] Jonathan Corbet. Concurrent Page-Fault Handling with Per-VMA Locks (LWN.net, 2023) [https://lwn.net/Articles/906852/](https://lwn.net/Articles/906852/)
+[5] Jonathan Corbet. Concurrent page-fault handling with per-VMA locks (LWN.net, 2022) [https://lwn.net/Articles/906852/](https://lwn.net/Articles/906852/)
 
 [6] Linux Kernel Organization. Overcommit Accounting (Documentation/mm/overcommit-accounting.rst) (2024) [https://docs.kernel.org/mm/overcommit-accounting.html](https://docs.kernel.org/mm/overcommit-accounting.html)
 
@@ -331,23 +329,25 @@ Node 0, zone   Normal 4194304 1048576     0      0      0      0      0      0  
 
 [13] Linux Kernel Organization. Multi-Gen LRU (Documentation/admin-guide/mm/multigen_lru.rst) (2024) [https://docs.kernel.org/admin-guide/mm/multigen_lru.html](https://docs.kernel.org/admin-guide/mm/multigen_lru.html)
 
-[14] Jonathan Corbet. Multi-Generational LRU Lists (LWN.net, 2021) [https://lwn.net/Articles/856931/](https://lwn.net/Articles/856931/)
+[14] Jonathan Corbet. Multi-generational LRU: the next generation (LWN.net, 2021) [https://lwn.net/Articles/856931/](https://lwn.net/Articles/856931/)
 
-[15] Yu Zhao et al. MGLRU: Grooming Memory Reclamation for Cloud-Scale Computing and Mobile Devices (LWN.net / USENIX ATC, 2023) [https://lwn.net/Articles/894859/](https://lwn.net/Articles/894859/)
+[15] Yu Zhao. mm: x86, arm64: add arch_has_hw_pte_young() (Linux kernel commit e1fd09e3d1dd, MGLRU series, Linux 6.1, 2022) [https://github.com/torvalds/linux/commit/e1fd09e3d1dd4a1a8b3b33bc1fd647eee9f4e475](https://github.com/torvalds/linux/commit/e1fd09e3d1dd4a1a8b3b33bc1fd647eee9f4e475)
 
 [16] Johannes Weiner, Niket Agarwal, Dan Schatzberg et al. TMO: Transparent Memory Offloading in Datacenters (ASPLOS '22, 2022) [https://dl.acm.org/doi/10.1145/3503222.3507731](https://dl.acm.org/doi/10.1145/3503222.3507731)
 
 [17] Chris Down. In Defence of Swap: Common Misconceptions (2018) [https://chrisdown.name/2018/01/02/in-defence-of-swap.html](https://chrisdown.name/2018/01/02/in-defence-of-swap.html)
 
-[18] Jonathan Corbet. Rewriting the OOM Killer (oom_badness and oom_score_adj) (LWN.net, 2010) [https://lwn.net/Articles/391230/](https://lwn.net/Articles/391230/)
+[18] Jonathan Corbet. Another OOM killer rewrite (LWN.net, 2010) [https://lwn.net/Articles/391222/](https://lwn.net/Articles/391222/)
 
-[19] Michal Hocko & Jonathan Corbet. Toward More Predictable and Reliable Out-of-Memory Handling — The OOM Reaper (LWN.net, 2016) [https://lwn.net/Articles/668126/](https://lwn.net/Articles/668126/)
+[19] Jonathan Corbet. Toward more predictable and reliable out-of-memory handling (LWN.net, 2015) [https://lwn.net/Articles/668126/](https://lwn.net/Articles/668126/)
 
-[20] Kamil Dudka & Red Hat Bugzilla. libnsspem / curl Negative Dentry Cache Growth Consuming Tens of GB of Slab Memory (2016) [https://bugzilla.redhat.com/show_bug.cgi?id=1034160](https://bugzilla.redhat.com/show_bug.cgi?id=1034160)
+[20] Red Hat Bugzilla. Bug 1779325 – when NSS_SDB_USE_CACHE not set, after curl access https, dentry increase but never released (2019) [https://bugzilla.redhat.com/show_bug.cgi?id=1779325](https://bugzilla.redhat.com/show_bug.cgi?id=1779325)
 
 [21] Linux Kernel Organization. /proc/PID/smaps and smaps_rollup Documentation (Documentation/filesystems/proc.rst) (2024) [https://docs.kernel.org/filesystems/proc.html](https://docs.kernel.org/filesystems/proc.html)
 
 [22] Brendan Gregg. Systems Performance: Enterprise and the Cloud, 2nd Edition — Chapter 7: Memory (Addison-Wesley, 2020) [https://www.brendangregg.com/systems-performance-2nd-edition-book.html](https://www.brendangregg.com/systems-performance-2nd-edition-book.html)
+
+[23] Redis Ltd. Redis administration (Redis docs) [https://redis.io/docs/latest/operate/oss_and_stack/management/admin/](https://redis.io/docs/latest/operate/oss_and_stack/management/admin/)
 
 ---
 

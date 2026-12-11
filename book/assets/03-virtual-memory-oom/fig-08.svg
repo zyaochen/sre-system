@@ -32,5 +32,5 @@
 <rect x="241.5" y="338" width="4" height="28" rx="4" fill="#FF8800" data-role="bar"/>
 <text x="253.5" y="356.5" font-size="13" fill="#D46B08" font-weight="bold">0 MiB</text>
 <text x="307.2" y="356.5" font-size="13" fill="#646A73">· 0 块 → 规整毛刺</text>
-<text x="40" y="406" font-size="12" fill="#646A73" data-role="source">来源：生产 order=2 内核栈分配失败 dmesg 现场复算</text>
+<text x="40" y="406" font-size="12" fill="#646A73" data-role="source">来源：第 4.3 节示意 /proc/buddyinfo 数据复算</text>
 </svg>

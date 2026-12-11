@@ -10,8 +10,8 @@
       "tone": "good",
       "items": [
         {
-          "label": "GPU HBM3e",
-          "sub": "单卡 80–141 GiB，带宽 3.35–4.8 TB/s",
+          "label": "GPU HBM3/HBM3e",
+          "sub": "单卡 80–141 GB，带宽 3.35–4.8 TB/s",
           "emph": true
         },
         {

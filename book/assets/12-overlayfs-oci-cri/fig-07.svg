@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 422" width="1200" height="422">
 <rect x="0" y="0" width="1200" height="422" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="26" fill="#1F2329" font-weight="bold" data-role="title">三代 OCI 低层运行时实测特征：crun 凭纯 C 实现把单容器启动压到 15 ms 内</text>
+<text x="40" y="58" font-size="24" fill="#1F2329" font-weight="bold" data-role="title">三代 OCI 低层运行时公开基准对比：crun 纯 C 实现将创建耗时压至 runc 的一半以下</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">遵循同一份 OCI config.json 规范，可通过 containerd RuntimeClass 按工作负载无感切换</text>
 <rect x="40" y="128" width="1120" height="230" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
 <rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
@@ -14,32 +14,35 @@
 <line x1="41" y1="296" x2="1159" y2="296" stroke="#8EE085" stroke-width="1"/>
 <rect x="40" y="128" width="1120" height="230" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
 <text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">运行时与语言</text>
-<text x="190.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">二进制体积</text>
-<text x="337.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">瞬态峰值 RSS</text>
-<text x="530.9" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">空容器启动 (p50)</text>
-<text x="623.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">核心机制与生产适用场景</text>
+<text x="177.7" y="155" font-size="14" fill="#1F2329" font-weight="bold">crun 基准 (100×true)</text>
+<text x="371.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">youki 基准 (均值)</text>
+<text x="535.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">内存下限实测</text>
+<text x="664.2" y="155" font-size="14" fill="#1F2329" font-weight="bold">核心机制与生产适用场景</text>
 <text x="58" y="196.9" font-size="14" fill="#1F2329">runc (Go</text>
 <text x="58" y="218.9" font-size="14" fill="#1F2329">+ C)</text>
-<text x="190.9" y="196.9" font-size="14" fill="#1F2329">约 11~15</text>
-<text x="190.9" y="218.9" font-size="14" fill="#1F2329">MiB</text>
-<text x="337.4" y="196.9" font-size="14" fill="#1F2329">约 12~18</text>
-<text x="337.4" y="218.9" font-size="14" fill="#1F2329">MiB</text>
-<text x="530.9" y="207.9" font-size="14" fill="#1F2329" text-anchor="middle">42 ms</text>
-<text x="623.9" y="196.9" font-size="14" fill="#1F2329">CNCF 标准参考实现，依赖 libcontainer 与 nsexec C 跳板处理多</text>
-<text x="623.9" y="218.9" font-size="14" fill="#1F2329">线程切空间</text>
+<text x="177.7" y="196.9" font-size="14" fill="#1F2329">3.34 s（约 33.4</text>
+<text x="177.7" y="218.9" font-size="14" fill="#1F2329">ms/次）</text>
+<text x="371.9" y="196.9" font-size="14" fill="#1F2329">224.6 ms</text>
+<text x="371.9" y="218.9" font-size="14" fill="#1F2329">（v1.1.7）</text>
+<text x="535.4" y="196.9" font-size="14" fill="#1F2329">4 MiB 限</text>
+<text x="535.4" y="218.9" font-size="14" fill="#1F2329">制失败</text>
+<text x="664.2" y="196.9" font-size="14" fill="#1F2329">OCI 标准参考实现，依赖 libcontainer 与 nsexec C 跳板处</text>
+<text x="664.2" y="218.9" font-size="14" fill="#1F2329">理多线程切空间</text>
 <text x="58" y="258.9" font-size="14" fill="#1F2329">youki</text>
 <text x="58" y="280.9" font-size="14" fill="#1F2329">(Rust)</text>
-<text x="190.9" y="269.9" font-size="14" fill="#1F2329">约 5~7 MiB</text>
-<text x="337.4" y="269.9" font-size="14" fill="#1F2329">约 4~6 MiB</text>
-<text x="530.9" y="269.9" font-size="14" fill="#1F2329" text-anchor="middle">21 ms</text>
-<text x="623.9" y="258.9" font-size="14" fill="#1F2329">零 GC 停顿且编译期保障内存安全，适合大规模定制扩展与高并发拉</text>
-<text x="623.9" y="280.9" font-size="14" fill="#1F2329">起节点</text>
-<text x="58" y="331.9" font-size="14" fill="#2EA121" font-weight="bold">crun (纯 C)</text>
-<text x="190.9" y="320.9" font-size="14" fill="#2EA121" font-weight="bold">约 0.4~0.8</text>
-<text x="190.9" y="342.9" font-size="14" fill="#2EA121" font-weight="bold">MiB</text>
-<text x="337.4" y="331.9" font-size="14" fill="#2EA121" font-weight="bold">约 1~2 MiB</text>
-<text x="530.9" y="331.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">12 ms</text>
-<text x="623.9" y="320.9" font-size="14" fill="#2EA121" font-weight="bold">零语言运行时冷启负担，高密 Serverless 函数与边缘低内存节点极</text>
-<text x="623.9" y="342.9" font-size="14" fill="#2EA121" font-weight="bold">速拉起首选</text>
-<text x="40" y="398" font-size="12" fill="#646A73" data-role="source">来源：opencontainers/runc、containers/crun 与 youki 公开基准测试汇总</text>
+<text x="177.7" y="269.9" font-size="14" fill="#1F2329">—</text>
+<text x="371.9" y="258.9" font-size="14" fill="#1F2329">111.5 ms</text>
+<text x="371.9" y="280.9" font-size="14" fill="#1F2329">（v0.3.3）</text>
+<text x="535.4" y="269.9" font-size="14" fill="#1F2329">—</text>
+<text x="664.2" y="258.9" font-size="14" fill="#1F2329">CNCF Sandbox，零 GC 停顿且编译期保障内存安全，适合定</text>
+<text x="664.2" y="280.9" font-size="14" fill="#1F2329">制扩展与高并发拉起</text>
+<text x="58" y="320.9" font-size="14" fill="#2EA121" font-weight="bold">crun</text>
+<text x="58" y="342.9" font-size="14" fill="#2EA121" font-weight="bold">(纯 C)</text>
+<text x="177.7" y="331.9" font-size="14" fill="#2EA121" font-weight="bold">1.69 s（-49.4%）</text>
+<text x="371.9" y="331.9" font-size="14" fill="#2EA121" font-weight="bold">47.3 ms</text>
+<text x="535.4" y="320.9" font-size="14" fill="#2EA121" font-weight="bold">512 KiB</text>
+<text x="535.4" y="342.9" font-size="14" fill="#2EA121" font-weight="bold">可运行</text>
+<text x="664.2" y="320.9" font-size="14" fill="#2EA121" font-weight="bold">零语言运行时冷启负担，高密 Serverless 函数与边缘低内存</text>
+<text x="664.2" y="342.9" font-size="14" fill="#2EA121" font-weight="bold">节点极速拉起首选</text>
+<text x="40" y="398" font-size="12" fill="#646A73" data-role="source">来源：containers/crun README（100 次 /bin/true）与 youki-dev/youki README（创建至销毁均值）</text>
 </svg>

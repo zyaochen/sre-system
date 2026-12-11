@@ -19,7 +19,7 @@
 <text x="60" y="290.2" font-size="12" fill="#646A73">SYS-14~17</text>
 <rect x="174.4" y="244" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="266.9" y="267" font-size="14" fill="#1F2329" text-anchor="middle">SYS-14 拓扑调度</text>
-<text x="266.9" y="287" font-size="12" fill="#646A73" text-anchor="middle">NUMA · 155 pods/s</text>
+<text x="266.9" y="287" font-size="12" fill="#646A73" text-anchor="middle">NUMA · 10% 采样</text>
 <rect x="371.4" y="244" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="463.9" y="267" font-size="14" fill="#1F2329" text-anchor="middle">SYS-15 驱逐归因</text>
 <text x="463.9" y="287" font-size="12" fill="#646A73" text-anchor="middle">WorkingSet · 137</text>

@@ -33,7 +33,7 @@
 <text x="60" y="492.2" font-size="12" fill="#646A73">微秒级</text>
 <rect x="236.5" y="446" width="447.8" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
 <text x="460.4" y="469" font-size="14" fill="#1F2329" text-anchor="middle">XFS 并行 AG</text>
-<text x="460.4" y="489" font-size="12" fill="#646A73" text-anchor="middle">4–64 个分配组并发 B+ 树与日志</text>
+<text x="460.4" y="489" font-size="12" fill="#646A73" text-anchor="middle">多个分配组并发 B+ 树与日志</text>
 <rect x="696.2" y="446" width="447.8" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
 <text x="920.1" y="469" font-size="14" fill="#1F2329" text-anchor="middle">ext4 / JBD2</text>
 <text x="920.1" y="489" font-size="12" fill="#646A73" text-anchor="middle">Extent 块映射与单日志提交线程</text>
