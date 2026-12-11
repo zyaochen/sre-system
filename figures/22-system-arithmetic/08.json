@@ -2,7 +2,7 @@
   "type": "bars",
   "title": "从主存访问到微虚机启动，系统关键延迟横跨 6 个数量级",
   "subtitle": "2026 服务器典型操作耗时对比（对数坐标 log10，单位统一折算为 μs）",
-  "source": "来源：Intel SDM、NVMe 实测与 tools/arith.py 算例汇总",
+  "source": "来源：各篇架构典型量级与 tools/arith.py 算例汇总",
   "unit": " μs",
   "log": true,
   "rows": [
@@ -25,7 +25,7 @@
       "note": "stat 2.5 μs"
     },
     {
-      "label": "企业级 NVMe 4K 裸读",
+      "label": "超低延迟 NVMe 4K 裸读",
       "value": 15,
       "tone": "main",
       "note": "QD=1 15 μs"
