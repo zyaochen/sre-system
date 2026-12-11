@@ -34,7 +34,7 @@
       "按 requests 折算 · 可突增",
       "limits.memory 或 max",
       {
-        "text": "2 ~ 999（按申请占比）",
+        "text": "3 ~ 999（按申请占比）",
         "tone": "contrast"
       }
     ],

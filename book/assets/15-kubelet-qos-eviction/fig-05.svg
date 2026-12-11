@@ -23,7 +23,7 @@
 <text x="568" y="361" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">BestEffort → 超额 Burstable</text>
 <line x1="60" y1="375" x2="568" y2="375" stroke="#EFF0F1" stroke-width="1"/>
 <text x="60" y="399" font-size="14" fill="#646A73">终止信号</text>
-<text x="568" y="399" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">先 SIGTERM 宽限期再 SIGKILL</text>
+<text x="568" y="399" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">硬驱逐 0 s 立即终止；软驱逐按宽限期上限</text>
 <line x1="60" y1="413" x2="568" y2="413" stroke="#EFF0F1" stroke-width="1"/>
 <text x="60" y="437" font-size="14" fill="#646A73">Pod 终态</text>
 <text x="568" y="437" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Phase=Failed · Reason=Evicted</text>

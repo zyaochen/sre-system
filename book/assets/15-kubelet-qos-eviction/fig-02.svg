@@ -30,7 +30,7 @@
 <text x="465.3" y="280.9" font-size="14" fill="#1F2329">突增</text>
 <text x="709.9" y="258.9" font-size="14" fill="#1F2329">limits.memory 或</text>
 <text x="709.9" y="280.9" font-size="14" fill="#1F2329">max</text>
-<text x="949.7" y="269.9" font-size="14" fill="#D46B08" font-weight="bold">2 ~ 999（按申请占比）</text>
+<text x="949.7" y="269.9" font-size="14" fill="#D46B08" font-weight="bold">3 ~ 999（按申请占比）</text>
 <text x="58" y="320.9" font-size="14" fill="#1F2329" font-weight="bold">BestEffor</text>
 <text x="58" y="342.9" font-size="14" fill="#1F2329" font-weight="bold">t</text>
 <text x="197.2" y="320.9" font-size="14" fill="#1F2329">kubepods-besteffort.slic</text>
