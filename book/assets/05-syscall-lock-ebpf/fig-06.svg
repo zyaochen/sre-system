@@ -46,5 +46,5 @@
 <line x1="1089.4" y1="328" x2="1089.4" y2="332" stroke="#8F959E" stroke-width="1.5"/>
 <text x="1089.4" y="352" font-size="12" fill="#646A73" text-anchor="middle">100</text>
 <text x="1125.4" y="336.5" font-size="12" fill="#646A73">ms</text>
-<text x="40" y="398" font-size="12" fill="#646A73" data-role="source">来源：Linux Documentation/RCU/whatisRCU.rst 与 tree_stall.rst</text>
+<text x="40" y="398" font-size="12" fill="#646A73" data-role="source">来源：Linux Documentation/RCU/whatisRCU.rst 与 stallwarn.rst</text>
 </svg>
