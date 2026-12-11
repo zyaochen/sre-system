@@ -2,7 +2,7 @@
   "type": "bars",
   "title": "剩余 24 GiB 全碎在低阶页，高阶归零照样触发 OOM",
   "subtitle": "某 128 GiB 碎片化节点 /proc/buddyinfo 各阶可用容量分布（单位 MiB）",
-  "source": "来源：生产 order=2 内核栈分配失败 dmesg 现场复算",
+  "source": "来源：第 4.3 节示意 /proc/buddyinfo 数据复算",
   "unit": " MiB",
   "rows": [
     {

@@ -23,7 +23,7 @@
 <text x="842" y="175.3" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">3</text>
 <text x="648" y="185.1" font-size="18" fill="#1F2329" font-weight="bold">跌破</text>
 <text x="648" y="213.1" font-size="18" fill="#1F2329" font-weight="bold">WMARK_MIN</text>
-<text x="648" y="249.9" font-size="26" fill="#D46B08" font-weight="bold">15–120 ms</text>
+<text x="648" y="249.9" font-size="26" fill="#D46B08" font-weight="bold">毫秒级（示意）</text>
 <text x="648" y="282.7" font-size="14" fill="#646A73">低于 256.00 MiB</text>
 <text x="648" y="304.7" font-size="14" fill="#646A73">陷 Direct Reclaim</text>
 <rect x="922" y="144.8" width="238" height="186" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>

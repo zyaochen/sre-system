@@ -2,8 +2,8 @@
   "type": "cycle",
   "title": "MGLRU 批量扫描页表维护四代队列，压低回收开销",
   "subtitle": "Linux 6.1+ 多代 LRU（enabled=0x0007）老化与驱逐闭环",
-  "source": "来源：Yu Zhao OSDI '23 论文与 Linux multigen_lru.rst",
-  "center": "kswapd CPU 降 40%",
+  "source": "来源：Linux multigen_lru.rst 与 MGLRU 合入提交 e1fd09e3d1dd（40% 为 ChromeOS / Android 设备统计）",
+  "center": "终端设备 kswapd CPU 降 40%",
   "steps": [
     {
       "title": "进入最新代 gen 3",
