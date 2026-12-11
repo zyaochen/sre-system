@@ -20,8 +20,8 @@
 <text x="636.2" y="155" font-size="14" fill="#1F2329" font-weight="bold">内核与硬件热路径</text>
 <text x="883.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">通用 NAS 崩盘根因</text>
 <text x="58" y="207.9" font-size="14" fill="#1F2329">1. 权重冷加载</text>
-<text x="237.9" y="196.9" font-size="14" fill="#1F2329">只读，2 MiB–140</text>
-<text x="237.9" y="218.9" font-size="14" fill="#1F2329">GiB</text>
+<text x="237.9" y="196.9" font-size="14" fill="#1F2329">只读，2</text>
+<text x="237.9" y="218.9" font-size="14" fill="#1F2329">MiB–140 GB</text>
 <text x="441.1" y="207.9" font-size="14" fill="#1F2329">单机 ＞ 20 GB/s</text>
 <text x="636.2" y="196.9" font-size="14" fill="#1F2329">safetensors mmap /</text>
 <text x="636.2" y="218.9" font-size="14" fill="#1F2329">GDS</text>

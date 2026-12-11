@@ -19,7 +19,7 @@
 <text x="60" y="355" font-size="14" fill="#646A73">PCIe 根复合体</text>
 <text x="568" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">流量反复进出 CPU Root Complex</text>
 <line x1="60" y1="369" x2="568" y2="369" stroke="#EFF0F1" stroke-width="1"/>
-<text x="60" y="393" font-size="14" fill="#646A73">8×NVMe 实测读吞吐</text>
+<text x="60" y="393" font-size="14" fill="#646A73">8×NVMe 算例读吞吐</text>
 <text x="568" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">约 24.0 GB/s（受限于内存拷贝）</text>
 <line x1="60" y1="407" x2="568" y2="407" stroke="#EFF0F1" stroke-width="1"/>
 <text x="60" y="431" font-size="14" fill="#646A73">宿主机 CPU 开销</text>
@@ -42,8 +42,8 @@
 <text x="632" y="355" font-size="14" fill="#646A73">PCIe 根复合体</text>
 <text x="1140" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">同 Switch 下直接转发，免进 CPU</text>
 <line x1="632" y1="369" x2="1140" y2="369" stroke="#EFF0F1" stroke-width="1"/>
-<text x="632" y="393" font-size="14" fill="#646A73">8×NVMe 实测读吞吐</text>
-<text x="1140" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">56.0 GB/s（跑满 8×7.0 GB/s 阵列）</text>
+<text x="632" y="393" font-size="14" fill="#646A73">8×NVMe 算例读吞吐</text>
+<text x="1140" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">56.0 GB/s（逼近 8×7.0 GB/s 阵列上限）</text>
 <line x1="632" y1="407" x2="1140" y2="407" stroke="#EFF0F1" stroke-width="1"/>
 <text x="632" y="431" font-size="14" fill="#646A73">宿主机 CPU 开销</text>
 <text x="1140" y="431" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">仅控制面下发描述符（＜ 4 核）</text>
