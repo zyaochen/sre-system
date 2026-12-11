@@ -23,5 +23,5 @@
 <rect x="211" y="308.8" width="783.4" height="28" rx="4" fill="#F54A45" data-role="bar"/>
 <text x="1002.4" y="327.3" font-size="13" fill="#D83931" font-weight="bold">140 ns</text>
 <text x="1061.6" y="327.3" font-size="13" fill="#646A73">· 约 448 周期</text>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Intel Xeon / AMD EPYC 微架构典型实测中位值</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本文示意值，按 Intel Xeon / AMD EPYC 常见量级取整</text>
 </svg>

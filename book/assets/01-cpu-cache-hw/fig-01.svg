@@ -39,7 +39,7 @@
 <rect x="458.7" y="428" width="250.7" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="584" y="453" font-size="14" fill="#1F2329" text-anchor="middle">AVX-512 降频</text>
 <rect x="721.3" y="428" width="250.7" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
-<text x="846.7" y="453" font-size="14" fill="#1F2329" text-anchor="middle">C6 唤醒 100 μs</text>
+<text x="846.7" y="453" font-size="14" fill="#1F2329" text-anchor="middle">C6 唤醒百微秒级</text>
 <rect x="40" y="496" width="948" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="528.8" font-size="18" fill="#646A73" font-weight="bold">固件硬件层</text>
 <text x="60" y="550.2" font-size="12" fill="#646A73">RAS / SMM</text>

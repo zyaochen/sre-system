@@ -2,7 +2,7 @@
   "type": "bars",
   "title": "从 L1d 私有缓存到跨路 DRAM，访存延迟跨越两个数量级",
   "subtitle": "双路服务器典型加载延迟（ns）；穿透 L3 后单次访存需空等数百时钟周期",
-  "source": "来源：Intel Xeon / AMD EPYC 微架构典型实测中位值",
+  "source": "来源：本文示意值，按 Intel Xeon / AMD EPYC 常见量级取整",
   "unit": " ns",
   "rows": [
     {
