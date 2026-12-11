@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">8 卡各开 8 个 Worker 预取 512 MiB，锁死 32.00 GiB 物理页</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单机 8 × GPU 训练节点随单卡 DataLoader num_workers 增长的 Mlocked 不可回收内存占用</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单机 8 × GPU 训练节点随单卡 DataLoader num_workers 增长的主机锁页不可回收内存占用</text>
 <text x="304" y="148.5" font-size="14" fill="#1F2329" text-anchor="end">num_workers = 1 (全机 8 子进程)</text>
 <rect x="318" y="129.6" width="842" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
 <rect x="318" y="129.6" width="38.9" height="28" rx="4" fill="#34C724" data-role="bar"/>

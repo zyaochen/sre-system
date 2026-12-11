@@ -26,7 +26,7 @@
         "nvidia.ko + GSP",
         {
           "label": "persistenced 守护",
-          "sub": "防 2–5 s 冷启动",
+          "sub": "防 1–3 s/卡冷启动",
           "tone": "main"
         },
         "nvidia-uvm.ko 换页"
@@ -42,7 +42,7 @@
           "sub": "P2P 吞吐跌 60%",
           "tone": "risk"
         },
-        "Resizable BAR 80 GiB"
+        "Resizable BAR 128 GiB"
       ]
     },
     {

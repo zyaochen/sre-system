@@ -51,7 +51,7 @@
         {
           "id": "gpu0",
           "title": "同树 GPU 0/1",
-          "sub": "BAR1 80 GiB 满速写",
+          "sub": "BAR1 128 GiB 映射 HBM",
           "tone": "good"
         },
         {

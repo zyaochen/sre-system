@@ -1,7 +1,7 @@
 {
   "type": "bars",
   "title": "8 卡各开 8 个 Worker 预取 512 MiB，锁死 32.00 GiB 物理页",
-  "subtitle": "单机 8 × GPU 训练节点随单卡 DataLoader num_workers 增长的 Mlocked 不可回收内存占用",
+  "subtitle": "单机 8 × GPU 训练节点随单卡 DataLoader num_workers 增长的主机锁页不可回收内存占用",
   "source": "来源：本文 tools/arith.py pinned 算例（每 Worker 锁页缓冲 512 MiB）",
   "unit": " GiB",
   "ref": {

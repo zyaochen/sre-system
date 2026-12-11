@@ -1,7 +1,7 @@
 {
   "type": "sequence",
-  "title": "漏跑 persistenced 使 8 卡冷启动白白卡死 20 秒",
-  "subtitle": "对比无守护进程反复卸载 GSP 固件（2–5 s/卡）与开启 Persistence Mode 常驻句柄时序",
+  "title": "漏跑 persistenced 使 8 卡冷启动反复付出每卡 1–3 s 初始化延迟",
+  "subtitle": "对比无守护进程反复拆除初始化状态（1–3 s/卡 ECC 自检）与常驻 persistenced 句柄时序",
   "source": "来源：NVIDIA Driver Persistence 文档与 Open GPU Kernel Modules 源码",
   "actors": [
     {
@@ -43,12 +43,12 @@
     {
       "from": "nvidia.ko",
       "to": "GPU GSP 固件",
-      "text": "重载 GSP + 扫 ECC (2–5 s/卡)"
+      "text": "重初始化 + ECC 自检 (1–3 s/卡)"
     },
     {
       "from": "nvidia.ko",
       "to": "CUDA 进程",
-      "text": "8 卡串行阻塞共卡 20 s",
+      "text": "8 卡串行累计十余秒至约 20 s",
       "reply": true
     },
     {
@@ -64,7 +64,7 @@
     {
       "from": "nvidia.ko",
       "to": "CUDA 进程",
-      "text": "跳过重初始化 (<50 ms)",
+      "text": "跳过重初始化与 ECC 自检",
       "reply": true
     }
   ],
@@ -75,7 +75,7 @@
     },
     {
       "at": 5,
-      "label": "正例：守护进程常驻锁住设备初始化态，Serverless 冷启动降至 <50 ms"
+      "label": "正例：守护进程常驻锁住设备初始化态，跳过重复初始化延迟"
     }
   ]
 }
