@@ -2,7 +2,7 @@
   "type": "compare",
   "title": "三种内核修复路径在中断时长与可变更边界上严格互补",
   "subtitle": "函数级高危 CVE 优先走 livepatch 零断连；涉及全局结构体布局变更须走 kexec 或冷重启",
-  "source": "来源：Linux livepatch/kexec 文档与双路 512 GiB 节点实测口径",
+  "source": "来源：Linux livepatch/kexec 文档与双路 512 GiB 节点典型估算口径",
   "cards": [
     {
       "id": "①",

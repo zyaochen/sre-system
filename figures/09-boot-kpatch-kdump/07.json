@@ -46,12 +46,12 @@
       "tone": "risk",
       "items": [
         {
-          "label": "硬件超时 60 s 硬复位",
+          "label": "iTCO 30 s / BMC 60 s 硬复位",
           "sub": "PCIe 锁死或全核关中断兜底",
           "tone": "risk"
         },
-        "iTCO_wdt 芯片组计时",
-        "BMC SEL 留存复位事件"
+        "iTCO_wdt 随 RuntimeWatchdogSec 计时",
+        "BMC 独立 60 s 兜底并写 SEL"
       ]
     }
   ],

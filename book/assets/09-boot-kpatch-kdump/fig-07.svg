@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 596" width="1200" height="596">
-<rect x="0" y="0" width="1200" height="596" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 648" width="1200" height="648">
+<rect x="0" y="0" width="1200" height="648" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四层递进看门狗保证内核全死时仍能在 60 s 内硬复位自愈</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下覆盖控制面摘流、PID 1 喂狗、PMU NMI 锁死检测与主板 BMC 硬件断电复位</text>
 <rect x="40" y="128" width="926.4" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
@@ -36,17 +36,17 @@
 <text x="832.4" y="385" font-size="14" fill="#1F2329" text-anchor="middle">联动 kdump 秒级转储</text>
 <polyline points="503.2,419 503.2,431" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="497.2,431 503.2,441 509.2,431" fill="#8F959E"/>
-<rect x="40" y="444" width="926.4" height="88" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="layer"/>
-<text x="60" y="484.8" font-size="18" fill="#D83931" font-weight="bold">硬件保底复位</text>
-<text x="60" y="506.2" font-size="12" fill="#646A73">iTCO / BMC</text>
-<rect x="218.6" y="460" width="235.9" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
-<text x="336.6" y="483" font-size="14" fill="#1F2329" text-anchor="middle">硬件超时 60 s 硬复位</text>
-<text x="336.6" y="503" font-size="12" fill="#646A73" text-anchor="middle">PCIe 锁死或全核关中断兜底</text>
-<rect x="466.6" y="460" width="235.9" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
-<text x="584.5" y="493" font-size="14" fill="#1F2329" text-anchor="middle">iTCO_wdt 芯片组计时</text>
-<rect x="714.5" y="460" width="235.9" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
-<text x="832.4" y="493" font-size="14" fill="#1F2329" text-anchor="middle">BMC SEL 留存复位事件</text>
-<rect x="978.4" y="128" width="181.6" height="404" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="side"/>
+<rect x="40" y="444" width="926.4" height="140" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="510.8" font-size="18" fill="#D83931" font-weight="bold">硬件保底复位</text>
+<text x="60" y="532.2" font-size="12" fill="#646A73">iTCO / BMC</text>
+<rect x="218.6" y="460" width="359.9" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="398.6" y="483" font-size="14" fill="#1F2329" text-anchor="middle">iTCO 30 s / BMC 60 s 硬复位</text>
+<text x="398.6" y="503" font-size="12" fill="#646A73" text-anchor="middle">PCIe 锁死或全核关中断兜底</text>
+<rect x="590.5" y="460" width="359.9" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="770.5" y="493" font-size="14" fill="#1F2329" text-anchor="middle">iTCO_wdt 随 RuntimeWatchdogSec 计时</text>
+<rect x="218.6" y="528" width="731.8" height="40" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="584.5" y="553" font-size="14" fill="#1F2329" text-anchor="middle">BMC 独立 60 s 兜底并写 SEL</text>
+<rect x="978.4" y="128" width="181.6" height="456" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="side"/>
 <text x="1069.2" y="162" font-size="18" fill="#646A73" font-weight="bold" text-anchor="middle">失联兜底能力</text>
 <rect x="994.4" y="184" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
 <text x="1069.2" y="211" font-size="14" fill="#1F2329" text-anchor="middle">SSH 僵死可摘流</text>
@@ -56,5 +56,5 @@
 <text x="1069.2" y="319" font-size="14" fill="#1F2329" text-anchor="middle">关中断死锁可抓栈</text>
 <rect x="994.4" y="346" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
 <text x="1069.2" y="373" font-size="14" fill="#1F2329" text-anchor="middle">总线挂死必复位</text>
-<text x="40" y="572" font-size="12" fill="#646A73" data-role="source">来源：systemd-system.conf(5)、Linux watchdog-api 文档与 IPMI 2.0 规范</text>
+<text x="40" y="624" font-size="12" fill="#646A73" data-role="source">来源：systemd-system.conf(5)、Linux watchdog-api 文档与 IPMI 2.0 规范</text>
 </svg>
