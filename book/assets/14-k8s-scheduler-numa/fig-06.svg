@@ -42,6 +42,6 @@
 <text x="1140" y="323" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">同 Root Complex 直通</text>
 <line x1="632" y1="337" x2="1140" y2="337" stroke="#EFF0F1" stroke-width="1"/>
 <text x="632" y="361" font-size="14" fill="#646A73">准入后果</text>
-<text x="1140" y="361" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Filter 预筛，0 次盲重试</text>
-<text x="40" y="431" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes Topology Manager KEP-693 与 NRT KEP-2644</text>
+<text x="1140" y="361" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Filter 预筛，大幅减少盲重试</text>
+<text x="40" y="431" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes Topology Manager KEP-693 与 NRT（scheduler-plugins KEP-119）</text>
 </svg>

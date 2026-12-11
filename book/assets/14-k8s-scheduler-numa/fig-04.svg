@@ -52,7 +52,7 @@
 <text x="852.7" y="223.6" font-size="13" fill="#646A73">Trimaran 真实负载装箱</text>
 <line x1="822.7" y1="245" x2="1140" y2="245" stroke="#EFF0F1" stroke-width="1"/>
 <text x="822.7" y="279" font-size="14" fill="#646A73">评估口径</text>
-<text x="1140" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Prometheus μ + k·σ</text>
+<text x="1140" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Prometheus 真实 CPU 均值</text>
 <line x1="822.7" y1="293" x2="1140" y2="293" stroke="#EFF0F1" stroke-width="1"/>
 <text x="822.7" y="317" font-size="14" fill="#646A73">单机水位</text>
 <text x="1140" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">真实 CPU 控在 65%</text>

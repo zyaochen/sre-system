@@ -71,7 +71,7 @@
       "rows": [
         [
           "评估口径",
-          "Prometheus μ + k·σ"
+          "Prometheus 真实 CPU 均值"
         ],
         [
           "单机水位",
