@@ -2,7 +2,7 @@
   "type": "flow",
   "title": "seccomp-bpf 在分发前过滤调用，错返 EPERM 会阻断 glibc 降级",
   "subtitle": "BPF JIT 下单次过滤仅耗约 50 ns；对未知高号段调用必须返回 ENOSYS（38）而非 EPERM（1）",
-  "source": "来源：Linux kernel/seccomp.c 与 OCI Runtime Spec seccomp 规范",
+  "source": "来源：Linux seccomp 文档、Docker seccomp 文档与 OCI Runtime Spec（50 ns 为示意值）",
   "numbered": true,
   "steps": [
     {

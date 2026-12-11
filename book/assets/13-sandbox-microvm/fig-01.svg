@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 716" width="1200" height="716">
 <rect x="0" y="0" width="1200" height="716" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">容器直通宿主 454 个系统调用，四层沙箱逐级收敛内核攻击面</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">容器直通宿主 365 个系统调用，四层沙箱逐级收敛内核攻击面</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下隔离边界渐强；红色标注共享内核高危逃逸面，蓝色为多租户硬件隔离防线</text>
 <rect x="40" y="128" width="906.9" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="160.8" font-size="18" fill="#646A73" font-weight="bold">不可信负载</text>
@@ -42,8 +42,8 @@
 <text x="60" y="504.8" font-size="18" fill="#245BDB" font-weight="bold">微虚机硬件</text>
 <text x="60" y="526.2" font-size="12" fill="#646A73">第 4 道防线</text>
 <rect x="196" y="480" width="237" height="56" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="layer-chip"/>
-<text x="314.5" y="503" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Firecracker ＜ 5 MiB</text>
-<text x="314.5" y="523" font-size="12" fill="#646A73" text-anchor="middle">125 ms 启动 / 8 ms 快照</text>
+<text x="314.5" y="503" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Firecracker ＜= 5 MiB</text>
+<text x="314.5" y="523" font-size="12" fill="#646A73" text-anchor="middle">＜ 125 ms 冷启 / 快照按需恢复</text>
 <rect x="445" y="480" width="237" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
 <text x="563.5" y="513" font-size="14" fill="#1F2329" text-anchor="middle">Kata + virtio-fs DAX</text>
 <rect x="693.9" y="480" width="237" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
@@ -52,8 +52,8 @@
 <text x="60" y="604.8" font-size="18" fill="#646A73" font-weight="bold">共享宿主核</text>
 <text x="60" y="626.2" font-size="12" fill="#646A73">Ring 0 攻击面</text>
 <rect x="196" y="580" width="237" height="56" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="layer-chip"/>
-<text x="314.5" y="603" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">暴露 454 个调用</text>
-<text x="314.5" y="623" font-size="12" fill="#646A73" text-anchor="middle">io_uring 占漏洞 60%</text>
+<text x="314.5" y="603" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">暴露 365 个调用</text>
+<text x="314.5" y="623" font-size="12" fill="#646A73" text-anchor="middle">io_uring 占年度提交 60%</text>
 <rect x="445" y="580" width="237" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
 <text x="563.5" y="603" font-size="14" fill="#1F2329" text-anchor="middle">共享全局页缓存</text>
 <text x="563.5" y="623" font-size="12" fill="#646A73" text-anchor="middle">CVE-2022-0847 覆写</text>

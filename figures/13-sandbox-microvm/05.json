@@ -1,8 +1,8 @@
 {
   "type": "timeline",
-  "title": "Firecracker 冷启动需 125 ms，快照按需映射将唤醒压至 8 ms",
-  "subtitle": "对比极简内核冷启动（12 ms VMM + 113 ms 引导）与预热快照按需克隆链路（8 ms 唤醒、15 ms 就绪）",
-  "source": "来源：Agache et al. USENIX NSDI 2020 Firecracker 论文与快照克隆实测",
+  "title": "Firecracker 冷启动小于 125 ms，快照按需映射省去内核冷引导",
+  "subtitle": "冷启动对比示意图：VMM 启动典型 12 ms（API 就绪）与 InstanceStart 至 init <= 125 ms；快照路径为机制示意（非统一实测值）",
+  "source": "来源：Agache et al. USENIX NSDI 2020 与 Firecracker SPECIFICATION.md（快照分段为机制示意）",
   "axis": {
     "min": 0,
     "max": 150,
@@ -27,14 +27,14 @@
         },
         {
           "start": 12,
-          "end": 125,
-          "text": "极简内核引导 113 ms（合计 125 ms）",
+          "end": 137,
+          "text": "InstanceStart 到 init <= 125 ms",
           "tone": "main"
         }
       ]
     },
     {
-      "label": "快照克隆唤醒",
+      "label": "快照克隆唤醒（示意）",
       "spans": [
         {
           "start": 0,
@@ -53,30 +53,30 @@
   "markers": [
     {
       "at": 15,
-      "label": "快照就绪 15 ms",
+      "label": "快照恢复示意",
       "tone": "good"
     },
     {
-      "at": 125,
-      "label": "冷启动 125 ms",
+      "at": 137,
+      "label": "冷启动合计 ~137 ms",
       "tone": "main"
     }
   ],
   "legend": [
     {
-      "label": "VMM 初始化（12 ms）",
+      "label": "VMM 启动至 API 就绪（典型 12 ms）",
       "tone": "base"
     },
     {
-      "label": "Guest 内核冷引导（113 ms）",
+      "label": "InstanceStart 至 /sbin/init（<= 125 ms）",
       "tone": "main"
     },
     {
-      "label": "快照 mmap 唤醒（8 ms）",
+      "label": "快照 mmap 按需映射（示意）",
       "tone": "good"
     },
     {
-      "label": "重播熵与网络重置（7 ms）",
+      "label": "熵重播与网络重置（示意）",
       "tone": "base",
       "style": "dashed"
     }

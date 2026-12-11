@@ -1,7 +1,7 @@
 {
   "type": "graph",
   "title": "gVisor 用 Sentry 拦截系统调用，借 Gofer 隔离宿主文件访问",
-  "subtitle": "Sentry 自身禁调 openat 且仅放行 68 个宿主调用；冷文件打开需经 LISAFS 跨进程往返",
+  "subtitle": "传统 Gofer 模式下经 LISAFS 跨进程代理；2023 年起默认 Directfs 放行受限 openat 绕过 Gofer",
   "source": "来源：Google gVisor Architecture Guide 与 LISAFS 设计文档",
   "stages": [
     {
@@ -45,7 +45,7 @@
         {
           "id": "sec",
           "title": "宿主 seccomp",
-          "sub": "仅放行 68 个调用",
+          "sub": "大幅缩减宿主调用面",
           "tone": "good"
         }
       ]
@@ -56,7 +56,7 @@
         {
           "id": "vfs",
           "title": "宿主 VFS 镜像",
-          "sub": "冷打开单次 35 us",
+          "sub": "纯 Gofer 示意 35 us",
           "tone": "risk"
         },
         {

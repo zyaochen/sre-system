@@ -1,40 +1,40 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Firecracker 冷启动需 125 ms，快照按需映射将唤醒压至 8 ms</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比极简内核冷启动（12 ms VMM + 113 ms 引导）与预热快照按需克隆链路（8 ms 唤醒、15 ms 就绪）</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Firecracker 冷启动小于 125 ms，快照按需映射省去内核冷引导</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">冷启动对比示意图：VMM 启动典型 12 ms（API 就绪）与 InstanceStart 至 init ＜= 125 ms；快照路径为机制示意（非统一实测值）</text>
 <rect x="40" y="145.8" width="14" height="14" rx="3" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5"/>
-<text x="62" y="157.8" font-size="13" fill="#646A73">VMM 初始化（12 ms）</text>
-<rect x="241" y="145.8" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
-<text x="263" y="157.8" font-size="13" fill="#646A73">Guest 内核冷引导（113 ms）</text>
-<rect x="480.8" y="145.8" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
-<text x="502.8" y="157.8" font-size="13" fill="#646A73">快照 mmap 唤醒（8 ms）</text>
-<rect x="697.4" y="145.8" width="14" height="14" rx="3" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="719.4" y="157.8" font-size="13" fill="#646A73">重播熵与网络重置（7 ms）</text>
-<line x1="250.3" y1="202.8" x2="250.3" y2="294.8" stroke="#34C724" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="250.3" y="196.8" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">快照就绪 15 ms</text>
-<line x1="934" y1="202.8" x2="934" y2="294.8" stroke="#3370FF" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="934" y="196.8" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">冷启动 125 ms</text>
-<text x="143" y="230.8" font-size="14" fill="#1F2329" text-anchor="end">微虚机冷启动</text>
-<rect x="158" y="208.8" width="72.6" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
-<rect x="232.6" y="208.8" width="700.4" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
-<text x="582.8" y="230.3" font-size="13" fill="#245BDB" text-anchor="middle">极简内核引导 113 ms（合计 125 ms）</text>
-<text x="143" y="274.8" font-size="14" fill="#1F2329" text-anchor="end">快照克隆唤醒</text>
-<rect x="158" y="252.8" width="47.7" height="34" rx="6" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="span"/>
-<rect x="207.8" y="252.8" width="41.5" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
-<polyline points="157,304.8 1107.4,304.8" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<text x="62" y="157.8" font-size="13" fill="#646A73">VMM 启动至 API 就绪（典型 12 ms）</text>
+<rect x="329.7" y="145.8" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="351.7" y="157.8" font-size="13" fill="#646A73">InstanceStart 至 /sbin/init（＜= 125 ms）</text>
+<rect x="658.4" y="145.8" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="680.4" y="157.8" font-size="13" fill="#646A73">快照 mmap 按需映射（示意）</text>
+<rect x="898.3" y="145.8" width="14" height="14" rx="3" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="920.3" y="157.8" font-size="13" fill="#646A73">熵重播与网络重置（示意）</text>
+<line x1="303.7" y1="202.8" x2="303.7" y2="294.8" stroke="#34C724" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="303.7" y="196.8" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">快照恢复示意</text>
+<line x1="1013.7" y1="202.8" x2="1013.7" y2="294.8" stroke="#3370FF" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1013.7" y="196.8" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">冷启动合计 ~137 ms</text>
+<text x="202.4" y="230.8" font-size="14" fill="#1F2329" text-anchor="end">微虚机冷启动</text>
+<rect x="217.4" y="208.8" width="67.8" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<rect x="287.2" y="208.8" width="725.5" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="650" y="230.3" font-size="13" fill="#245BDB" text-anchor="middle">InstanceStart 到 init ＜= 125 ms</text>
+<text x="202.4" y="274.8" font-size="14" fill="#1F2329" text-anchor="end">快照克隆唤醒（示意）</text>
+<rect x="217.4" y="252.8" width="44.6" height="34" rx="6" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="span"/>
+<rect x="264" y="252.8" width="38.7" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<polyline points="216.4,304.8 1107.4,304.8" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="1107.4,298.8 1117.4,304.8 1107.4,310.8" fill="#8F959E"/>
-<line x1="157" y1="300.8" x2="157" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
-<text x="157" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">0</text>
-<line x1="250.3" y1="300.8" x2="250.3" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
-<text x="250.3" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">15</text>
-<line x1="467.8" y1="300.8" x2="467.8" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
-<text x="467.8" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">50</text>
-<line x1="778.6" y1="300.8" x2="778.6" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
-<text x="778.6" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">100</text>
-<line x1="934" y1="300.8" x2="934" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
-<text x="934" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">125</text>
+<line x1="216.4" y1="300.8" x2="216.4" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="216.4" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="303.7" y1="300.8" x2="303.7" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="303.7" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">15</text>
+<line x1="507.4" y1="300.8" x2="507.4" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="507.4" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">50</text>
+<line x1="798.4" y1="300.8" x2="798.4" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="798.4" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">100</text>
+<line x1="943.9" y1="300.8" x2="943.9" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="943.9" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">125</text>
 <line x1="1089.4" y1="300.8" x2="1089.4" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
 <text x="1089.4" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">150</text>
 <text x="1125.4" y="309.3" font-size="12" fill="#646A73">ms</text>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Agache et al. USENIX NSDI 2020 Firecracker 论文与快照克隆实测</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Agache et al. USENIX NSDI 2020 与 Firecracker SPECIFICATION.md（快照分段为机制示意）</text>
 </svg>

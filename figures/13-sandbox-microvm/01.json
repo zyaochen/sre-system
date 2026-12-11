@@ -1,6 +1,6 @@
 {
   "type": "layers",
-  "title": "容器直通宿主 454 个系统调用，四层沙箱逐级收敛内核攻击面",
+  "title": "容器直通宿主 365 个系统调用，四层沙箱逐级收敛内核攻击面",
   "subtitle": "自上而下隔离边界渐强；红色标注共享内核高危逃逸面，蓝色为多租户硬件隔离防线",
   "source": "来源：Linux 6.6 syscall_64.tbl、OCI Runtime Spec 与 NSDI 2020 Firecracker",
   "layers": [
@@ -50,8 +50,8 @@
       "tone": "main",
       "items": [
         {
-          "label": "Firecracker < 5 MiB",
-          "sub": "125 ms 启动 / 8 ms 快照",
+          "label": "Firecracker <= 5 MiB",
+          "sub": "< 125 ms 冷启 / 快照按需恢复",
           "tone": "good",
           "emph": true
         },
@@ -65,8 +65,8 @@
       "tone": "base",
       "items": [
         {
-          "label": "暴露 454 个调用",
-          "sub": "io_uring 占漏洞 60%",
+          "label": "暴露 365 个调用",
+          "sub": "io_uring 占年度提交 60%",
           "tone": "risk",
           "emph": true
         },

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 438.2" width="1200" height="438.2">
 <rect x="0" y="0" width="1200" height="438.2" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">gVisor 用 Sentry 拦截系统调用，借 Gofer 隔离宿主文件访问</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Sentry 自身禁调 openat 且仅放行 68 个宿主调用；冷文件打开需经 LISAFS 跨进程往返</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">传统 Gofer 模式下经 LISAFS 跨进程代理；2023 年起默认 Directfs 放行受限 openat 绕过 Gofer</text>
 <text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">不可信应用层</text>
 <text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">用户态应用内核</text>
 <text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">文件代理与防线</text>
@@ -34,10 +34,10 @@
 <text x="752" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">LISAFS 批量查找</text>
 <rect x="648" y="279" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
 <text x="752" y="306.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">宿主 seccomp</text>
-<text x="752" y="326.7" font-size="12" fill="#646A73" text-anchor="middle">仅放行 68 个调用</text>
+<text x="752" y="326.7" font-size="12" fill="#646A73" text-anchor="middle">大幅缩减宿主调用面</text>
 <rect x="952" y="158" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
 <text x="1056" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">宿主 VFS 镜像</text>
-<text x="1056" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">冷打开单次 35 us</text>
+<text x="1056" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">纯 Gofer 示意 35 us</text>
 <rect x="952" y="279" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
 <text x="1056" y="306.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">veth 与 epoll</text>
 <text x="1056" y="326.7" font-size="12" fill="#646A73" text-anchor="middle">收发原始网络帧</text>
