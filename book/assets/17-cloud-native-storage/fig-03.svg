@@ -1,44 +1,44 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 510" width="1200" height="510">
 <rect x="0" y="0" width="1200" height="510" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">节点断电默认卡 Multi-Attach 逾 480 s，非优雅污点压至 65 s</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比宿主机意外断电后 RWO 云盘默认防脑裂锁死路径与 Non-Graceful Node Shutdown 快速恢复路径</text>
+<text x="40" y="58" font-size="27" fill="#1F2329" font-weight="bold" data-role="title">节点断电致旧 Pod 卡 Terminating 锁卷，非优雅污点跳过 6 min 强拆等待</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比宿主机意外断电后旧 Pod 卡 Terminating / 删 Pod 6 min 强拆等待与 out-of-service 污点快速恢复路径</text>
 <rect x="40" y="129" width="14" height="14" rx="3" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5"/>
 <text x="62" y="141" font-size="13" fill="#646A73">监控与驱逐等待</text>
 <rect x="190.5" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
 <text x="212.5" y="141" font-size="13" fill="#646A73">防脑裂锁死</text>
 <rect x="313.4" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
 <text x="335.4" y="141" font-size="13" fill="#646A73">污点安全闭环</text>
-<line x1="325.8" y1="186" x2="325.8" y2="410" stroke="#34C724" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="325.8" y="180" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">65 s 恢复读写</text>
-<line x1="923" y1="186" x2="923" y2="410" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="923" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">400 s 常规超时</text>
-<text x="196" y="214" font-size="14" fill="#1F2329" text-anchor="end">节点心跳失联</text>
-<rect x="211" y="192" width="69.3" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
-<text x="196" y="258" font-size="14" fill="#1F2329" text-anchor="end">默认驱逐容忍期</text>
-<rect x="282.3" y="236" width="532.8" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
-<text x="548.7" y="257.5" font-size="13" fill="#646A73" text-anchor="middle">300 s 驱逐等待</text>
-<text x="196" y="302" font-size="14" fill="#1F2329" text-anchor="end">健康节点卸载超时</text>
-<rect x="282.3" y="280" width="639.8" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
-<text x="602.1" y="301.5" font-size="13" fill="#D46B08" text-anchor="middle">360 s (6 min) 卸载上限</text>
-<text x="196" y="346" font-size="14" fill="#1F2329" text-anchor="end">失联节点 RWO 禁拆</text>
-<rect x="282.3" y="324" width="782.4" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
-<text x="673.4" y="345.5" font-size="13" fill="#D83931" text-anchor="middle">防脑裂拒拆，卡 Multi-Attach ＞ 480 s (8 min)</text>
-<text x="196" y="390" font-size="14" fill="#1F2329" text-anchor="end">out-of-service 闭环</text>
-<rect x="282.3" y="368" width="42.6" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
-<polyline points="210,420 1119.3,420" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<line x1="336.9" y1="186" x2="336.9" y2="410" stroke="#34C724" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="336.9" y="180" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">65 s 恢复读写</text>
+<line x1="925.6" y1="186" x2="925.6" y2="410" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="925.6" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">400 s 常规超时</text>
+<text x="208.7" y="214" font-size="14" fill="#1F2329" text-anchor="end">节点心跳失联</text>
+<rect x="223.7" y="192" width="68.3" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="208.7" y="258" font-size="14" fill="#1F2329" text-anchor="end">默认驱逐容忍期</text>
+<rect x="294" y="236" width="525.1" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="556.6" y="257.5" font-size="13" fill="#646A73" text-anchor="middle">300 s 驱逐等待</text>
+<text x="208.7" y="302" font-size="14" fill="#1F2329" text-anchor="end">删 Pod 后失联强拆</text>
+<rect x="294" y="280" width="630.6" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="609.3" y="301.5" font-size="13" fill="#D46B08" text-anchor="middle">旧 Pod 已删且 !isHealthy：等满 360 s (6 min) 强拆</text>
+<text x="208.7" y="346" font-size="14" fill="#1F2329" text-anchor="end">旧 Pod 卡 Terminating</text>
+<rect x="294" y="324" width="771.2" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="679.6" y="345.5" font-size="13" fill="#D83931" text-anchor="middle">kubelet 失联未删 Pod，卷留期望态无限期卡 Multi-Attach</text>
+<text x="208.7" y="390" font-size="14" fill="#1F2329" text-anchor="end">out-of-service 闭环</text>
+<rect x="294" y="368" width="41.9" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<polyline points="222.7,420 1119.3,420" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="1119.3,414 1129.3,420 1119.3,426" fill="#8F959E"/>
-<line x1="210" y1="416" x2="210" y2="420" stroke="#8F959E" stroke-width="1.5"/>
-<text x="210" y="440" font-size="12" fill="#646A73" text-anchor="middle">0</text>
-<line x1="281.3" y1="416" x2="281.3" y2="420" stroke="#8F959E" stroke-width="1.5"/>
-<text x="281.3" y="440" font-size="12" fill="#646A73" text-anchor="middle">40</text>
-<line x1="325.8" y1="416" x2="325.8" y2="420" stroke="#8F959E" stroke-width="1.5"/>
-<text x="325.8" y="440" font-size="12" fill="#646A73" text-anchor="middle">65</text>
-<line x1="816.1" y1="416" x2="816.1" y2="420" stroke="#8F959E" stroke-width="1.5"/>
-<text x="816.1" y="440" font-size="12" fill="#646A73" text-anchor="middle">340</text>
-<line x1="923" y1="416" x2="923" y2="420" stroke="#8F959E" stroke-width="1.5"/>
-<text x="923" y="440" font-size="12" fill="#646A73" text-anchor="middle">400</text>
-<line x1="1065.6" y1="416" x2="1065.6" y2="420" stroke="#8F959E" stroke-width="1.5"/>
-<text x="1065.6" y="440" font-size="12" fill="#646A73" text-anchor="middle">480</text>
+<line x1="222.7" y1="416" x2="222.7" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="222.7" y="440" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="293" y1="416" x2="293" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="293" y="440" font-size="12" fill="#646A73" text-anchor="middle">40</text>
+<line x1="336.9" y1="416" x2="336.9" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="336.9" y="440" font-size="12" fill="#646A73" text-anchor="middle">65</text>
+<line x1="820.1" y1="416" x2="820.1" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="820.1" y="440" font-size="12" fill="#646A73" text-anchor="middle">340</text>
+<line x1="925.6" y1="416" x2="925.6" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="925.6" y="440" font-size="12" fill="#646A73" text-anchor="middle">400</text>
+<line x1="1066.1" y1="416" x2="1066.1" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1066.1" y="440" font-size="12" fill="#646A73" text-anchor="middle">480</text>
 <text x="1137.3" y="424.5" font-size="12" fill="#646A73">s</text>
 <text x="40" y="486" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes AttachDetachController 源码（maxWaitForUnmountDuration=6m）与 KEP-2268</text>
 </svg>

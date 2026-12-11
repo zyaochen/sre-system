@@ -48,7 +48,7 @@
           },
           {
             "label": "百万小文件 stat 慢",
-            "sub": "调高 attr-timeout=60 s"
+            "sub": "调高 --attr-cache=60"
           }
         ]
       },

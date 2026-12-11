@@ -40,7 +40,7 @@
 <text x="448" y="457.2" font-size="12" fill="#646A73" text-anchor="middle">SCM_RIGHTS 继承同一 fd</text>
 <rect x="648" y="349" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
 <text x="752" y="376.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">客户端属性缓存</text>
-<text x="752" y="396.7" font-size="12" fill="#646A73" text-anchor="middle">attr-timeout=60 s 挡 stat</text>
+<text x="752" y="396.7" font-size="12" fill="#646A73" text-anchor="middle">--attr-cache=60 挡 stat</text>
 <rect x="648" y="470" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
 <text x="752" y="497.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">本地 NVMe 缓存</text>
 <text x="752" y="517.7" font-size="12" fill="#646A73" text-anchor="middle">缓存 4 MiB 数据 Block</text>

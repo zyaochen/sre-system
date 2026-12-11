@@ -1,7 +1,7 @@
 {
   "type": "timeline",
-  "title": "节点断电默认卡 Multi-Attach 逾 480 s，非优雅污点压至 65 s",
-  "subtitle": "对比宿主机意外断电后 RWO 云盘默认防脑裂锁死路径与 Non-Graceful Node Shutdown 快速恢复路径",
+  "title": "节点断电致旧 Pod 卡 Terminating 锁卷，非优雅污点跳过 6 min 强拆等待",
+  "subtitle": "对比宿主机意外断电后旧 Pod 卡 Terminating / 删 Pod 6 min 强拆等待与 out-of-service 污点快速恢复路径",
   "source": "来源：Kubernetes AttachDetachController 源码（maxWaitForUnmountDuration=6m）与 KEP-2268",
   "axis": {
     "min": 0,
@@ -33,23 +33,23 @@
       ]
     },
     {
-      "label": "健康节点卸载超时",
+      "label": "删 Pod 后失联强拆",
       "spans": [
         {
           "start": 40,
           "end": 400,
-          "text": "360 s (6 min) 卸载上限",
+          "text": "旧 Pod 已删且 !isHealthy：等满 360 s (6 min) 强拆",
           "tone": "contrast"
         }
       ]
     },
     {
-      "label": "失联节点 RWO 禁拆",
+      "label": "旧 Pod 卡 Terminating",
       "spans": [
         {
           "start": 40,
           "end": 480,
-          "text": "防脑裂拒拆，卡 Multi-Attach > 480 s (8 min)",
+          "text": "kubelet 失联未删 Pod，卷留期望态无限期卡 Multi-Attach",
           "tone": "risk",
           "emph": true
         }
