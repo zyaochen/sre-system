@@ -75,6 +75,9 @@
 | 直方图与 OTel 采集背压、TSDB 高基数治理、列式日志/尾部采样、持续剖析与 FinOps | SYS-05、SYS-11、SYS-20 只讲单机 `perf`/eBPF 动态追踪、PSI 压力信号与硬件 Xid/ECC 遥测 | [SRE-Observability](https://zyaochen.github.io/sre-observability/) |
 | 限流、弃载、重试、熔断、自动扩缩、配置推送、渐进发布、功率封顶与全局切流的运行时控制 | SYS-15、SYS-16、SYS-20 只讲节点侧驱逐、混部压制与降频信号，集群级扩缩、限流和训练作业控制环外链 | [SRE-Control](https://zyaochen.github.io/sre-control/) |
 | 供电链、UPS 与柴发、制冷与热余量、物理故障域、硬件故障率与维修闭环 | SYS-01、SYS-20 只讲 MCE、Xid、ECC 与静默损坏的主机侧信号，机群故障率、维修闭环与机房供电制冷外链 | [SRE-Facility](https://zyaochen.github.io/sre-facility/) |
+| GPU 算力池化、万卡训练编排、在线推理显存、模型网关与 Agent 防失控 | SYS-18–20 聚焦单节点驱动、内存、存储 I/O 与硬件自愈，多机 AI 平台编排外链 | [SRE-AI Infra](https://zyaochen.github.io/sre-ai-infra/) |
+| JVM/Go/Python/Node.js 内存与 GC、进程内并发、客户端 SDK、消息幂等与活体取证 | SYS-02、SYS-03、SYS-11 讲 Linux 内核调度与 cgroup 机制，语言运行时与进程内诊断外链 | [SRE-Runtime](https://zyaochen.github.io/sre-runtime/) |
+| IaC 状态与漂移、CI/CD 交付流水线、多集群多租户治理、混沌工程与区域级冷启动 | SYS-12、SYS-15 聚焦单机容器运行时与节点级驱逐，集群交付与控制面平台外链 | [SRE-Platform](https://zyaochen.github.io/sre-platform/) |
 | CUDA 编程模型、Tensor Core、GEMM/FlashAttention 算子内核与 NCCL 源码 | SYS-18 至 SYS-20 专讲内核驱动、锁页内存、GDS 存储、Checkpoint、DRA 调度与硬件 Xid/SDC 运维 | [从 0 开始 GPU 优化](https://zyaochen.github.io/zero-to-gpu/) |
 | vLLM / SGLang / llama.cpp 推理引擎内部页表、调度器与投机解码实现 | SYS-18、SYS-19 从操作系统与存储底座核算 Pinned Memory 与 KV Cache 卸载带宽 | [从 0 开始 vLLM](https://zyaochen.github.io/zero-to-vllm/)、[从 0 开始 SGLang](https://zyaochen.github.io/zero-to-sglang/) |
 
