@@ -1,20 +1,17 @@
 # SYS-17｜集群与混部｜云原生存储栈：CSI 挂载生命周期、本地 NVMe RAID0、分布式存储元数据与 I/O 隔离
 
-> **一句话**：把单机块设备放进 Kubernetes 集群后，存储故障的重灾区从物理坏盘上移到了控制编排与跨层状态耦合——`200 万` 小文件卷沿用默认递归改权会把容器启动卡死 `20 min`，宿主机意外断电会让旧 Pod 卡在 `Terminating`、其持有的 `ReadWriteOnce`（`RWO`）云盘迟迟无法安全解绑（即使删掉旧 Pod 也须等满 `6 min` 强拆超时），令接管 Pod 卡在 `Multi-Attach error`，`8` 块本地 NVMe 组 `RAID0` 在换来 `56.0 GB/s` 读带宽的同时将阵列年损毁概率推至 `9.21%`，而用户态 FUSE 守护容器一旦被 OOM 杀掉，同机业务容器瞬间全量抛出 `Transport endpoint is not connected (ENOTCONN)` 且无法自愈。
->
-> 🎯 **这篇文档解决什么问题**：线上云原生存储排障最典型的四类盲区是——见 Pod 卡 `ContainerCreating` 只反复删 Pod，分不清卡在云盘 `16–32` 槽位上限、`NodeStageVolume` 格式化还是 `fsGroup` 遍历百万 `inode`；见节点失联后主库跨机漂移失败，盲目强删 `VolumeAttachment` 酿成双写脑裂；见 ClickHouse 或 AI 缓存节点将多块本地 NVMe 组 `RAID0` 却漏做应用层多副本与 SMART 预警；见共享存储升级或内存超限后业务全挂，不了解 `/dev/fuse` 句柄移交与元数据 `stat` 风暴治理。本篇基于 CNCF CSI `v1.9`、Kubernetes `1.28+` 与 Linux `6.6` 存储栈，逐层拆解三阶段挂载状态机、本地盘与 `RAID0` 可靠性算术、块/文件/对象融合架构与多租户节点 I/O 双重护栏。
->
-> 使用方式：第 1 章剖析 CSI 三阶段挂载、`fsGroupChangePolicy: OnRootMismatch`、`idmapped mounts` 及 Non-Graceful Node Shutdown 闭环；第 2 章对比 `emptyDir`（`tmpfs` vs 磁盘）与 TopoLVM，推导多盘 NVMe `RAID0` 带宽与年损毁率复利算术；第 3 章拆解块存储、CephFS 与 JuiceFS 元数据分离架构，锁定 FUSE 热升级与元数据缓存调优；第 4 章落地 XFS `prjquota` 硬配额与 `cgroups v2` `io.max` / `iocost` 限流；第 5 章复盘三起典型故障。线上应急可直接翻至第 6 章执行 12 条量化检查单。文中公开资料核对于 2026 年 12 月。
+> 把单机块设备纳入 Kubernetes 编排后，存储故障常集中在控制面与跨层状态耦合：`200 万` 小文件卷默认递归改权会阻塞启动 `20 min`，断电节点持有的 `RWO` 云盘会令接管 Pod 卡在 `Multi-Attach error`。本地 `8` 盘 NVMe `RAID0` 以 `9.21%` 年损毁率换取 `56.0 GB/s` 读带宽，而 FUSE 守护容器退出会导致同机业务容器全量报错 `ENOTCONN`。
+> 本篇基于 CNCF CSI `v1.9`、Kubernetes `1.28+` 与 Linux `6.6` 存储栈，拆解三阶段挂载状态机、本地盘与 `RAID0` 可靠性算术、块/文件/对象融合架构与多租户节点 I/O 隔离。文中公开资料核对于 2026 年 12 月。
 
-## 导读 · 先给结论
+## 核心结论
 
 - **CSI 挂载横跨控制面附着、节点全局挂载与容器绑定三道关卡，百万小文件卷必须关闭无差别递归 `chown`**。云盘 `ControllerPublishVolume` 受单机最大挂载槽位数（常见 `16–32` 块）与云 API 令牌桶约束 [[1]](https://github.com/container-storage-interface/spec/blob/v1.9.0/spec.md) [[6]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/volume_limits.html)；阶段 `3` 若沿用默认 `fsGroup` 策略，Kubelet 每次挂载都会递归遍历改权，在 `200 万` 小文件卷上耗时达 `20 min`，配置 `fsGroupChangePolicy: OnRootMismatch` [[3]](https://kubernetes.io/blog/2020/12/14/kubernetes-release-1.20-fsgroupchangepolicy-fsgrouppolicy/) 或 Linux `5.12+` `idmapped mounts` [[4]](https://docs.kernel.org/filesystems/idmappings.html) 可压至 `< 1 s`。
-- **宿主机失联后 `RWO` 云盘禁拆是防双写脑裂的保命锁，加速恢复必须先验电再打 `out-of-service` 污点**。节点心跳中断 `40 s` 变 `NotReady` 后，因旧节点 `kubelet` 失联无法回报容器退出，旧 Pod 会长期卡在 `Terminating`、卷继续留在期望状态中而无法解绑；即便手工删除旧 Pod，控制面也仅对失联节点（`!isHealthy`）在等满 `maxWaitForUnmountDuration`（`6 min`，`360 s`）后才触发强拆（健康节点不会因该超时强拆）。Kubernetes `1.28` GA 的 Non-Graceful Node Shutdown（`KEP-2268`）在确认物理断电后打上 `out-of-service` 污点，可立即强删旧 Pod 并跳过 `6 min` 等待直接拆挂（示意闭环可压至约 `65 s`）[[5]](https://kubernetes.io/blog/2023/08/16/kubernetes-1-28-non-graceful-node-shutdown-ga/)。
-- **`emptyDir: medium: Memory` 直接扣减容器内存配额，`8` 盘 NVMe `RAID0` 以 `9.21%` 年损毁率换取 `56.0 GB/s` 吞吐**。内存型 `emptyDir` 底层为 `tmpfs`，写入页全部计入容器 `memory.current`，超限立遭 `OOMKilled` [[7]](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)；单盘顺序读 `7.0 GB/s`、年化故障率（AFR）`1.2%` 的 NVMe 组 `8` 盘 `RAID0` 后聚合读带宽达 `56.0 GB/s`，但阵列年损毁率升至 $`1 - (1 - 0.012)^8 = 9.21\%`$（近每 `11` 台机器年崩 `1` 台阵列；`1.2%` 与企业级闪存在生产中约 `1%–2.5%/年` 的换盘率量级相近 [[10]](https://www.usenix.org/conference/fast16/technical-sessions/presentation/schroeder)），须靠上层多副本与 SMART 预警兜底。
-- **用户态 FUSE 文件系统的命门在 `/dev/fuse` 句柄保活与内核元数据缓存超时**。元数据与对象存储分离架构（如 JuiceFS）兼顾 `RWX` 共享与低成本弹性 [[15]](https://juicefs.com/docs/community/architecture/)，但只要守护容器因重启或 OOM 关闭最后一个 `/dev/fuse` 句柄，内核即中止 FUSE 连接并对业务容器抛 `ENOTCONN`（由内核 `fs/fuse/dev.c` `fuse_abort_conn()` 触发）；升级须经 Unix 域套接字 `SCM_RIGHTS` 热移交句柄 [[16]](https://juicefs.com/docs/csi/upgrade-juicefs-client/)，并设 `--attr-cache=60`（`60 s`）拦截高频 `stat`。
-- **混部节点防写爆根盘与 I/O 连坐，须联用 XFS `prjquota` 硬配额与 `cgroups v2` `io.max` / `iocost`**。Kubelet 默认 `du` 轮询驱逐存在秒级滞后盲区；通过 XFS Project Quota（`prjquota`）施加目录硬配额可在触及上限（如 `20 GiB`）时同步返回 `-EDQUOT` [[17]](https://docs.kernel.org/admin-guide/xfs.html)（Kubelet 的 `KEP-1029` 则借其做用量监控以替代 `du` 扫描 [[18]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/1029-ephemeral-storage-quotas)），配合 `io.max` 护住云盘 `3,000 IOPS` 基线与 `iocost`（权重 `1000:50`）守住在线读尾延迟 [[19]](https://docs.kernel.org/admin-guide/cgroup-v2.html) [[20]](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html)。
+- **宿主机失联后 `RWO` 云盘禁拆是防双写脑裂的保护锁，加速恢复必须先验电再打 `out-of-service` 污点**。节点心跳中断 `40 s` 变 `NotReady` 后，因旧节点 `kubelet` 失联无法回报容器退出，旧 Pod 会长期卡在 `Terminating`、卷继续留在期望状态中而无法解绑；即便手工删除旧 Pod，控制面也仅对失联节点（`!isHealthy`）在等满 `maxWaitForUnmountDuration`（`6 min`，`360 s`）后才触发强拆（健康节点不会因该超时强拆）。Kubernetes `1.28` GA 的 Non-Graceful Node Shutdown（`KEP-2268`）在确认物理断电后打上 `out-of-service` 污点，可立即强删旧 Pod 并跳过 `6 min` 等待直接拆挂（示意流程可压至约 `65 s`）[[5]](https://kubernetes.io/blog/2023/08/16/kubernetes-1-28-non-graceful-node-shutdown-ga/)。
+- **`emptyDir: medium: Memory` 直接扣减容器内存配额，`8` 盘 NVMe `RAID0` 以 `9.21%` 年损毁率换取 `56.0 GB/s` 吞吐**。内存型 `emptyDir` 底层为 `tmpfs`，写入页全部计入容器 `memory.current`，超限立遭 `OOMKilled` [[7]](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)；单盘顺序读 `7.0 GB/s`、年化故障率（AFR）`1.2%` 的 NVMe 组 `8` 盘 `RAID0` 后聚合读带宽达 `56.0 GB/s`，但阵列年损毁率升至 $`1 - (1 - 0.012)^8 = 9.21\%`$，约每 `11` 台机器每年损毁 `1` 台阵列。该 `1.2%` 假设与企业级闪存在生产中约 `1%–2.5%/年` 的换盘率量级相近 [[10]](https://www.usenix.org/conference/fast16/technical-sessions/presentation/schroeder)，须靠上层多副本与 SMART 预警兜底。
+- **用户态 FUSE 文件系统的关键在 `/dev/fuse` 句柄保活与内核元数据缓存超时**。元数据与对象存储分离架构（如 JuiceFS）兼顾 `RWX` 共享与低成本弹性 [[15]](https://juicefs.com/docs/community/architecture/)，但只要守护容器因重启或 OOM 关闭最后一个 `/dev/fuse` 句柄，内核即中止 FUSE 连接并对业务容器抛 `ENOTCONN`（由内核 `fs/fuse/dev.c` `fuse_abort_conn()` 触发）；升级须经 Unix 域套接字 `SCM_RIGHTS` 热移交句柄 [[16]](https://juicefs.com/docs/csi/upgrade-juicefs-client/)，并设 `--attr-cache=60`（`60 s`）拦截高频 `stat`。
+- **混部节点防写爆根盘与 I/O 连坐，须联用 XFS `prjquota` 硬配额与 `cgroups v2` `io.max` / `iocost`**。Kubelet 默认 `du` 轮询驱逐存在秒级滞后盲区。通过 XFS Project Quota（`prjquota`）施加目录硬配额可在触及上限（如 `20 GiB`）时同步返回 `-EDQUOT` [[17]](https://docs.kernel.org/admin-guide/xfs.html)，而 Kubelet 的 `KEP-1029` 则借其做用量监控以替代 `du` 扫描 [[18]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/1029-ephemeral-storage-quotas)；配合 `io.max` 护住云盘 `3,000 IOPS` 基线与 `iocost`（权重 `1000:50`）守住在线读尾延迟 [[19]](https://docs.kernel.org/admin-guide/cgroup-v2.html) [[20]](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html)。
 
-本文把全书四个核心维度落到集群存储栈：执行与调度追踪卷协调协程、FUSE 线程与块限流引发的 `ContainerCreating` 及 `D` 状态阻塞（见 [SYS-02](./02-process-scheduler.md)、[SYS-14](./14-k8s-scheduler-numa.md)）；地址与容量核算 `tmpfs` 内存侵占、VFS `dentry` 驻留与本地 LVM 空间切分（见 [SYS-03](./03-virtual-memory-oom.md)、[SYS-15](./15-kubelet-qos-eviction.md)）；持久化与吞吐量化 `RAID0` 带宽、物理与远端介质 `80 μs–10 ms` 延迟跨度及分块引擎吞吐（见 [SYS-04](./04-vfs-block-nvme.md)）；隔离与护栏构建第 `1` 层 CSI 防脑裂围栏与第 `3–4` 层 `prjquota` + `iocost` 混部防线（见 [SYS-11](./11-cgroups-v2-psi.md)、[SYS-16](./16-colocation-isolation.md)）。
+本文把全书四个核心维度落到集群存储栈：执行与调度追踪卷协调协程、FUSE 线程与块限流引发的 `ContainerCreating` 及 `D` 状态阻塞（见 [SYS-02](./02-process-scheduler.md)、[SYS-14](./14-k8s-scheduler-numa.md)）；地址与容量核算 `tmpfs` 内存侵占、VFS `dentry` 驻留与本地 LVM 空间切分（见 [SYS-03](./03-virtual-memory-oom.md)、[SYS-15](./15-kubelet-qos-eviction.md)）；持久化与吞吐量化 `RAID0` 带宽、物理与远端介质 `80 μs–10 ms` 延迟跨度及分块引擎吞吐（见 [SYS-04](./04-vfs-block-nvme.md)）；隔离与防护构建第 `1` 层 CSI 防脑裂围栏与第 `3–4` 层 `prjquota` + `iocost` 混部防线（见 [SYS-11](./11-cgroups-v2-psi.md)、[SYS-16](./16-colocation-isolation.md)）。
 
 ![云原生存储横跨四层平面，挂载阻塞与 I/O 干扰分属不同关卡](assets/17-cloud-native-storage/fig-01.svg)
 
@@ -28,9 +25,9 @@
 
 ---
 
-## 第 1 章 · Kubernetes CSI 三阶段挂载全链路与经典卡死点
+## 第 1 章 · Kubernetes CSI 三阶段挂载链路与经典卡死点
 
-CNCF 容器存储接口（CSI，本文基于 `v1.9` 规范）通过标准 gRPC 协议将存储插件拆为两组进程：以 Deployment 运行的 CSI Controller（对接云存储 API 管理卷供给与宿主机挂卸）和以 DaemonSet 运行在每台工作节点的 CSI Node（经宿主机 Unix 域套接字对接 Kubelet 执行格式化与目录挂载）[[1]](https://github.com/container-storage-interface/spec/blob/v1.9.0/spec.md)。厘清持久卷从 `PVC` 声明到容器内可见的四步状态机，是定位一切挂载卡死的前提。
+CNCF 容器存储接口（CSI，本文基于 `v1.9` 规范）通过标准 gRPC 协议将存储插件拆为两组进程。一组是以 Deployment 运行的 CSI Controller，对接云存储 API 管理卷供给与宿主机挂卸；另一组是以 DaemonSet 运行在每台工作节点的 CSI Node，经宿主机 Unix 域套接字对接 Kubelet 执行格式化与目录挂载 [[1]](https://github.com/container-storage-interface/spec/blob/v1.9.0/spec.md)。厘清持久卷从 `PVC` 声明到容器内可见的四步状态机，是定位挂载卡死的前提。
 
 ### 1.1 从动态供给到容器可见：CSI 生命周期四步拆解
 
@@ -61,12 +58,12 @@ $ kubectl describe volumeattachment csi-8f4d2b1c9a3e7f01... | tail -n 5
 
 背后是两道硬约束：
 
-- **Hypervisor PCIe 槽位硬上限（`16–32` 块）**：每块挂载云盘占用一个虚拟 PCIe Virtio-blk 或 NVMe 控制器槽位（见 [SYS-08](./08-virtio-vfio-offload.md)）。以 AWS Nitro 实例为例，共享槽位机型通常整机共享 `28` 个设备槽位（扣除至少 `1` 块弹性网卡与本地 NVMe 实例存储后，含根卷最多可挂 `27` 块 EBS 卷；新一代专用槽位机型如 M7i / M8g 则按规格独立分配上限，常见 `16–32` 块以上）[[6]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/volume_limits.html)。CSI Node 通过 `NodeGetInfo` 上报 `max_volumes_per_node` 写入 `CSINode` 供调度器过滤；一旦运维在宿主机侧私自手工挂载了调试盘或额外动态网卡挤占槽位，调度器记录额度与底层真实剩余槽位失步，Pod 调度落机后便永久卡死。
-- **云厂商写 API 令牌桶限流（`RequestLimitExceeded`）**：单一租户同地域 `AttachVolume` / `DetachVolume` 等写接口受云厂商令牌桶限流约束（触发 `RequestLimitExceeded`）。百余个有状态 Pod 同时重建会瞬间打空令牌桶并触发指数退避，将单次重试间隔拉长至 `5–10 min`。大集群须收敛 `external-attacher` 并发协程与客户端 QPS。
+- **Hypervisor PCIe 槽位硬上限（`16–32` 块）**：每块挂载云盘占用一个虚拟 PCIe Virtio-blk 或 NVMe 控制器槽位（见 [SYS-08](./08-virtio-vfio-offload.md)）。以 AWS Nitro 实例为例，共享槽位机型通常整机共享 `28` 个设备槽位：扣除至少 `1` 块弹性网卡与本地 NVMe 实例存储后，含根卷最多可挂 `27` 块 EBS 卷；新一代专用槽位机型如 M7i / M8g 则按规格独立分配上限，常见 `16–32` 块以上 [[6]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/volume_limits.html)。CSI Node 通过 `NodeGetInfo` 上报 `max_volumes_per_node` 写入 `CSINode` 供调度器过滤；一旦运维在宿主机侧私自手工挂载了调试盘或额外动态网卡挤占槽位，调度器记录额度与底层真实剩余槽位失步，Pod 调度落机后便永久卡死。
+- **云厂商写 API 令牌桶限流（`RequestLimitExceeded`）**：单一租户同地域 `AttachVolume` / `DetachVolume` 等写接口受云厂商令牌桶限流约束（触发 `RequestLimitExceeded`）。百余个有状态 Pod 同时重建会很快打空令牌桶并触发指数退避，将单次重试间隔拉长至 `5–10 min`。大集群须收敛 `external-attacher` 并发协程与客户端 QPS。
 
 ### 1.3 节点面卡死点：百万小文件 `fsGroup` 递归改权耗时 `20 min` 与 `idmapped mounts`
 
-当 `VolumeAttachment` 已显示 `attached: true`，Pod 却仍卡在 `ContainerCreating` 逾十几分钟，且宿主机 Kubelet 子线程持续刷元数据 I/O——罪魁祸首几乎都是 `securityContext.fsGroup` 默认递归改权 [[3]](https://kubernetes.io/blog/2020/12/14/kubernetes-release-1.20-fsgroupchangepolicy-fsgrouppolicy/)。
+当 `VolumeAttachment` 已显示 `attached: true`，Pod 却仍卡在 `ContainerCreating` 逾十几分钟，且宿主机 Kubelet 子线程持续刷元数据 I/O，常见原因就是 `securityContext.fsGroup` 默认递归改权 [[3]](https://kubernetes.io/blog/2020/12/14/kubernetes-release-1.20-fsgroupchangepolicy-fsgrouppolicy/)。
 
 容器常以非 `root` 身份（如 `UID=1000, GID=2000`）运行，而新盘根目录属主为 `root:root`。配置 `fsGroup: 2000` 后，在默认策略 `fsGroupChangePolicy: Always` 下，每次执行阶段 `3` 挂载，Kubelet 都会深度遍历卷内全部目录与文件，逐一调用 `lchown()` 改属组并补 `setgid` 位。当卷内积攒了 `200 万` 个小文件时，即便单次远程元数据修改仅耗时 `0.6 ms`，遍历一遍也要整整 `20 min`（`1,200 s`）。
 
@@ -82,7 +79,7 @@ spec:
     fsGroupChangePolicy: OnRootMismatch # 根目录权限匹配时 < 1 s 跳过递归 chown
 ```
 
-- **启用 Linux `5.12+` 内核 `idmapped mounts`** [[4]](https://docs.kernel.org/filesystems/idmappings.html)：对首次挂载且根目录属组不匹配的百万文件快照盘，内核通过 `mount_setattr(..., MOUNT_ATTR_IDMAP)` 在 `vfsmount` 挂载点附加内存态 UID/GID 映射表，VFS 在路径解析时动态把磁盘 `UID=0` 翻译为容器内 `UID=1000 / GID=2000`，实现零磁盘 `inode` 改写的瞬时挂载。
+- **启用 Linux `5.12+` 内核 `idmapped mounts`** [[4]](https://docs.kernel.org/filesystems/idmappings.html)：对首次挂载且根目录属组不匹配的百万文件快照盘，内核通过 `mount_setattr(..., MOUNT_ATTR_IDMAP)` 在 `vfsmount` 挂载点附加内存态 UID/GID 映射表。VFS 在路径解析时动态把磁盘 `UID=0` 翻译为容器内 `UID=1000 / GID=2000`，实现零磁盘 `inode` 改写的快速挂载。
 
 ### 1.4 节点断电失联：`RWO` 云盘 `6 min` 超时、防脑裂禁拆与 Non-Graceful Shutdown
 
@@ -92,28 +89,28 @@ spec:
 
 1. **`0–40 s`（心跳超时）**：节点断电停止续租，`40 s` 后被判为 `NotReady`。
 2. **`40–340 s`（驱逐等待）**：默认 Pod 带 `300 s` `unreachable` 容忍度，直至 `340 s` 才触发驱逐重建；StatefulSet 更会因无法确认旧容器停止而卡在 `Terminating`。
-3. **`Terminating` 锁死 vs 删 Pod 后 `6 min`（`360 s`）强拆超时**：只要旧 Pod 仍卡在 `Terminating`（断电节点 `kubelet` 无法上报容器退出），卷就留在 `DesiredStateOfWorld` 中，`AttachDetachController` 根本不会启动拆盘，新 Pod 会持续报 `Multi-Attach error` 陷入无限期等待；相反，一旦旧 Pod 被删除移除出期望状态，控制面遵循 `forceDetach := !isHealthy && timeout` 逻辑——对**健康节点**不会因超时强拆仍在挂载的卷，而对**失联（`NotReady`）节点**会在等满 `maxWaitForUnmountDuration = 6m`（`360 s`）后跳过安全校验执行强拆（若未先确认断电，此举仍存在脑裂风险）[[5]](https://kubernetes.io/blog/2023/08/16/kubernetes-1-28-non-graceful-node-shutdown-ga/)。
+3. **`Terminating` 锁死 vs 删 Pod 后 `6 min`（`360 s`）强拆超时**：只要旧 Pod 仍卡在 `Terminating`（断电节点 `kubelet` 无法上报容器退出），卷就留在 `DesiredStateOfWorld` 中。此时 `AttachDetachController` 不会启动拆盘，新 Pod 会持续报 `Multi-Attach error` 陷入无限期等待。相反，一旦旧 Pod 被删除移出期望状态，控制面便按 `forceDetach := !isHealthy && timeout` 逻辑判断。对**健康节点**不会因超时强拆仍在挂载的卷；对**失联（`NotReady`）节点**则会在等满 `maxWaitForUnmountDuration = 6m`（`360 s`）后跳过安全校验执行强拆（若未先确认断电，此举仍存在脑裂风险）[[5]](https://kubernetes.io/blog/2023/08/16/kubernetes-1-28-non-graceful-node-shutdown-ga/)。
 
-标准解法是 Kubernetes `1.28` GA 的 Non-Graceful Node Shutdown（`KEP-2268`） [[5]](https://kubernetes.io/blog/2023/08/16/kubernetes-1-28-non-graceful-node-shutdown-ga/)：硬件自愈控制器先经带外 IPMI / Redfish 或云电源 API 确证旧机已彻底断电（或执行 STONITH 断电隔离），再自动注入污点：
+标准解法是 Kubernetes `1.28` GA 的 Non-Graceful Node Shutdown（`KEP-2268`） [[5]](https://kubernetes.io/blog/2023/08/16/kubernetes-1-28-non-graceful-node-shutdown-ga/)：硬件自愈控制器先经带外 IPMI / Redfish 或云电源 API 确证旧机已完全断电（或执行 STONITH 断电隔离），再自动注入污点：
 
 ```bash
 # 铁律：仅在 IPMI / 云电源 API 确证旧节点物理断电后执行！
 $ kubectl taint nodes node-az1-03 node.kubernetes.io/out-of-service=nodeshutdown:NoExecute
 ```
 
-控制面识别该污点后立即清理 `Terminating` Pod 与残留 `VolumeAttachment`，新节点挂盘恢复读写，全链路 RTO 从无限期阻塞压至 `65 s`（`40 s` 判失联 + `15 s` 验电打标 + `10 s` 拆挂重连；旧机修复入池前须先移除该污点）。
+控制面识别该污点后立即清理 `Terminating` Pod 与残留 `VolumeAttachment`，新节点挂盘恢复读写，端到端 RTO 从无限期阻塞压至 `65 s`（`40 s` 判失联、`15 s` 验电、`10 s` 拆挂重连；旧机入池前须先移除污点）。
 
 ---
 
 ## 第 2 章 · 临时存储、本地持久卷与多盘 NVMe RAID0 可靠性算术
 
-当分析型数据库、流处理引擎或大模型训练缓存需要单机数十 `GB/s`（本章磁盘容量与总线吞吐采用十进制 `GB`、`TB`、`GB/s`，内存与页缓存采用二进制 `MiB`、`GiB`）吞吐与百微秒级延迟时，宿主机直连 PCIe NVMe 通常是性价比最高的选择。落地前须先划清三类节点本地卷的内核隔离边界。
+当分析型数据库、流处理引擎或大模型训练缓存需要单机数十 `GB/s` 吞吐与百微秒级延迟时，宿主机直连 PCIe NVMe 通常是性价比最高的选择。本章磁盘容量与总线吞吐采用十进制 `GB`、`TB`、`GB/s`，内存与页缓存采用二进制 `MiB`、`GiB`。落地前须先划清三类节点本地卷的内核隔离边界。
 
 ### 2.1 `emptyDir`（`Memory` vs 磁盘）与本地持久卷（Local PV / TopoLVM）
 
 ![内存 emptyDir 计入容器内存上限，本地卷靠 LVM 与配额硬隔离](assets/17-cloud-native-storage/fig-04.svg)
 
-1. **`emptyDir.medium: Memory`（`tmpfs` 挤占容器内存上限）** [[7]](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)：底层挂载宿主机 `tmpfs`（常用于扩容 `/dev/shm` 突破默认 `64 MiB` 限制）。线上高频暗坑在于：写入 `tmpfs` 的每一页均计入容器 `memory.current` 且不可刷盘回收（见 [SYS-11](./11-cgroups-v2-psi.md)、[SYS-15](./15-kubelet-qos-eviction.md)）。若容器内存 Limit 为 `16 GiB`、进程堆已用 `11 GiB`，再向 `emptyDir(Memory)` 写入 `6 GiB`，即使卷 `sizeLimit` 设为 `8Gi`，总和触顶瞬间仍会触发容器 `OOMKilled`。
+1. **`emptyDir.medium: Memory`（`tmpfs` 挤占容器内存上限）** [[7]](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)：底层挂载宿主机 `tmpfs`（常用于扩容 `/dev/shm` 突破默认 `64 MiB` 限制）。线上高频隐患在于：写入 `tmpfs` 的每一页均计入容器 `memory.current` 且不可刷盘回收（见 [SYS-11](./11-cgroups-v2-psi.md)、[SYS-15](./15-kubelet-qos-eviction.md)）。若容器内存 Limit 为 `16 GiB`、进程堆已用 `11 GiB`，再向 `emptyDir(Memory)` 写入 `6 GiB`，即使卷 `sizeLimit` 设为 `8Gi`，总和触顶时仍会触发容器 `OOMKilled`。
 2. **默认磁盘 `emptyDir`（轮询驱逐存在写爆时间窗）** [[7]](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)：默认共享宿主机 `/var/lib/kubelet` 分区，消耗 `ephemeral-storage`。未启用文件系统硬配额时，内核并不拦截超限写入，仅靠 Kubelet 每 `10–60 s` 调 `du` 轮询扫描后再异步驱逐；突发 `3.0 GB/s` 异常刷盘在 `15 s` 内即可灌入 `45 GB` 写爆根盘瘫痪整机。
 3. **Local PV 与 TopoLVM（拓扑感知 + 块级硬边界）** [[8]](https://kubernetes.io/blog/2019/04/04/kubernetes-1.14-local-persistent-volumes-ga/) [[9]](https://github.com/topolvm/topolvm/blob/main/docs/design.md)：CNCF TopoLVM 将本地 NVMe 纳入 LVM 卷组，配合 `WaitForFirstConsumer` 在 Pod 调度落定后按需 `lvcreate` 切出独立逻辑卷格式化挂载。每个 Pod 独占固定扇区上限的 `/dev/dm-*` 块设备与独立请求队列，写满仅本卷报 `-ENOSPC` 且 Pod 原地重建数据保留。
 
@@ -122,7 +119,7 @@ $ kubectl taint nodes node-az1-03 node.kubernetes.io/out-of-service=nodeshutdown
 面对单机 `4–8` 块企业级 PCIe Gen4×4 NVMe（单盘顺序读 `7.0 GB/s`），云原生有状态节点常采用内核 `md` 软 `RAID0`（`mdadm`）[[11]](https://docs.kernel.org/admin-guide/md.html)，而非硬件 RAID 卡或 `RAID5`/`RAID10`：
 
 - **硬件卡带宽倒挂与 `RAID5` 写惩罚**：单张 PCIe Gen4×16 硬件 RAID 卡上游带宽仅约 `25–31.5 GB/s`（见 [SYS-06](./06-numa-pcie-iommu.md)），直插 `8` 块 `7.0 GB/s` 盘直接损失过半吞吐；而软 `RAID5` 小块随机写需承受「读旧数据 + 读旧校验 + 写新数据 + 写新校验」4 次 I/O 惩罚与条带锁争用，严重拖慢尾延迟并加速闪存磨损（见 [SYS-04](./04-vfs-block-nvme.md)）。
-- **避免与分布式存储层重复冗余**：TiKV、ClickHouse、MinIO 等引擎本身已在跨机架层维护 `3` 副本或纠删码；底层若再叠 `RAID10`，`1 TB` 数据将耗费 `6 TB` 物理闪存。因此标准范式是单机 `RAID0` 榨干 `100%` 容量与带宽，容错上推给应用层副本。
+- **避免与分布式存储层重复冗余**：TiKV、ClickHouse、MinIO 等引擎本身已在跨机架层维护 `3` 副本或纠删码；底层若再叠 `RAID10`，`1 TB` 数据将耗费 `6 TB` 物理闪存。因此常见做法是单机 `RAID0` 跑满 `100%` 容量与带宽，容错上推给应用层副本。
 
 创建条带对齐的 `8` 盘内核 `md` `RAID0` [[11]](https://docs.kernel.org/admin-guide/md.html) 与 XFS 文件系统命令如下：
 
@@ -150,8 +147,8 @@ aggregate 56.0 GB/s, array annual failure 18.33%
 
 ![8 盘 NVMe RAID0 读带宽达 56.0 GB/s，年损毁率升至 9.21%](assets/17-cloud-native-storage/fig-05.svg)
 
-- **标准盘基线（单盘 AFR `1.2%`）**：`1 盘`（`7.0 GB/s`）、`2 盘`（`14.0 GB/s`）、`4 盘`（`28.0 GB/s`）、`6 盘`（`42.0 GB/s`）至 `8 盘`（`56.0 GB/s`），年损毁率依次为 `1.20%`、`2.39%`、`4.71%`、`6.99%`、`9.21%`——`8` 盘阵列近每 `11` 台服务器每年必崩 `1` 台。`220` 节点的集群平均每两周半就会遭遇一次整机本地盘清零重建。
-- **高故障率型号 / 老化盘基线（单盘 AFR `2.5%`，与 FAST '16 观测到最差闪存型号四年约 `10%` 永久换盘率量级相当 [[10]](https://www.usenix.org/conference/fast16/technical-sessions/presentation/schroeder)）**：`1`、`2`、`4`、`6`、`8` 盘年损毁率升至 `2.50%`、`4.94%`、`9.63%`、`14.09%`、`18.33%`（逼近 `20%` 满刻度线）。
+- **标准盘基线（单盘 AFR `1.2%`）**：`1 盘`（`7.0 GB/s`）、`2 盘`（`14.0 GB/s`）、`4 盘`（`28.0 GB/s`）、`6 盘`（`42.0 GB/s`）至 `8 盘`（`56.0 GB/s`），年损毁率依次为 `1.20%`、`2.39%`、`4.71%`、`6.99%`、`9.21%`。也就是说 `8` 盘阵列近每 `11` 台服务器每年必崩 `1` 台，`220` 节点的集群平均每两周半就会遭遇一次整机本地盘清零重建。
+- **高故障率型号 / 老化盘基线（单盘 AFR `2.5%`）**：与 FAST '16 观测到最差闪存型号四年约 `10%` 永久换盘率量级相当 [[10]](https://www.usenix.org/conference/fast16/technical-sessions/presentation/schroeder)，`1`、`2`、`4`、`6`、`8` 盘年损毁率升至 `2.50%`、`4.94%`、`9.63%`、`14.09%`、`18.33%`（逼近 `20%` 满刻度线）。
 - **架构选型准则**：凡引擎原生支持多目录分片（Kafka 多 `log.dirs`、ClickHouse 多盘策略、MinIO JBOD），优先单盘独立挂载而非组 `RAID0`，单盘坏死仅重传 $`1/8`$ 数据；确需单一挂载点跑满 `56.0 GB/s`（如大模型百 GB Checkpoint 落盘，见 [SYS-19](./19-ai-storage-checkpoint.md)）时，必须配齐 `/etc/fstab` `nofail` 与 SMART `media_errors > 0` 自动摘流腾挪机制。
 
 ---
@@ -160,14 +157,14 @@ aggregate 56.0 GB/s, array annual failure 18.33%
 
 跨节点远程持久化存储按协议栈分为分布式块存储、POSIX 共享文件系统与元数据/数据分离的用户态 FUSE 文件系统三类。选型失当或违背内核 `/dev/fuse` 契约会直接酿成全站级故障。
 
-### 3.1 四类远程存储形态对决：访问语义、随机延迟与元数据扩展
+### 3.1 四类远程存储形态对比：访问语义、随机延迟与元数据扩展
 
 ![块存储赢在单写低延迟，元数据分离架构兼顾多机共享与低成本](assets/17-cloud-native-storage/fig-06.svg)
 
-1. **云盘 / Ceph RBD（块存储，`RWO` / `RWOP`）**：客户端经 CRUSH 哈希 [[12]](https://www.usenix.org/legacy/events/osdi06/tech/weil.html) 直连 OSD 或虚拟块设备，目录树与日志由宿主机内核 XFS 自管，免除了每次 `open/create` 的跨网分布式锁，`4 KiB` 随机延迟通常为 `0.2–1.0 ms`，是 MySQL / PostgreSQL / Etcd 主库的首选。
+1. **云盘 / Ceph RBD（块存储，`RWO` / `RWOP`）**：客户端经 CRUSH 哈希 [[12]](https://www.usenix.org/legacy/events/osdi06/tech/weil.html) 直连 OSD 或虚拟块设备，目录树与日志由宿主机内核 XFS 自管。由于免除了每次 `open/create` 的跨网分布式锁，`4 KiB` 随机延迟通常为 `0.2–1.0 ms`，是 MySQL / PostgreSQL / Etcd 主库的首选。
 2. **`NFS v4` / 云文件 EFS（集中式共享文件，`RWX`）**：支持多机共读共写，但每次未缓存元数据操作与锁请求均需往返网关，`4 KiB` 随机延迟 `1.0–5.0 ms`，海量小文件并发 `stat` 极易阻塞。
-3. **CephFS 多活 MDS（分布式 POSIX 文件，`RWX`）** [[12]](https://www.usenix.org/legacy/events/osdi06/tech/weil.html)：Weil 等人在 OSDI `2006` 提出动态子树分区（Dynamic Subtree Partitioning），将热点目录切分至多台 Active MDS 并行承载，数据直连 OSD，`4 KiB` 延迟 `0.5–2.0 ms`，但需精细治理多 MDS 迁移与客户端租约回收。
-4. **JuiceFS 元数据分离架构（POSIX over Object，`RWX`）** [[15]](https://juicefs.com/docs/community/architecture/)：将文件系统拆解为独立事务型元数据引擎（Redis / TiKV / SQL 存 `inode` 与目录树）与对象存储（S3 存数据分块），叠加宿主机本地 NVMe 缓存盘（缓存命中读延迟 `< 0.2 ms`），成为 AI 海量样本集与多机共享池的主流底座。
+3. **CephFS 多活 MDS（分布式 POSIX 文件，`RWX`）** [[12]](https://www.usenix.org/legacy/events/osdi06/tech/weil.html)：Weil 等人在 OSDI `2006` 提出动态子树分区（Dynamic Subtree Partitioning），将热点目录切分至多台 Active MDS 并行承载。数据直连 OSD，`4 KiB` 延迟 `0.5–2.0 ms`，但需精细治理多 MDS 迁移与客户端租约回收。
+4. **JuiceFS 元数据分离架构（POSIX over Object，`RWX`）** [[15]](https://juicefs.com/docs/community/architecture/)：将文件系统拆解为独立事务型元数据引擎（Redis / TiKV / SQL 存 `inode` 与目录树）与对象存储（S3 存数据分块）。叠加宿主机本地 NVMe 缓存盘（缓存命中读延迟 `< 0.2 ms`），成为 AI 海量样本集与多机共享池的常用方案。
 
 ### 3.2 元数据与数据分离拆解：`64 MiB` Chunk 与 `4 MiB` Block
 
@@ -178,16 +175,16 @@ aggregate 56.0 GB/s, array annual failure 18.33%
 - **元数据操作零对象 I/O**：`stat`、`chmod` 与百万文件目录原子 `rename` 仅在 Redis 或 TiKV 内执行键值事务，亚毫秒至毫秒级完成。
 - **数据按 `64 MiB` Chunk → Slice → `4 MiB` Block 追加落盘**：文件按偏移切为 `64 MiB` Chunk，每次连续写生成顺序 Slice，再拆为最大 `4 MiB` Block 对象并发上传 S3 后提交元数据指针；小块随机覆写仅追加新 Slice 覆盖映射区间并由后台异步 Compaction 合并，读路径将热 `4 MiB` Block 缓存在本地 NVMe 盘供多轮训练复用 [[15]](https://juicefs.com/docs/community/architecture/)。
 
-### 3.3 FUSE 生死线一：`ENOTCONN` 断连雪崩与 `SCM_RIGHTS` 句柄热移交
+### 3.3 FUSE 风险一：`ENOTCONN` 断连与 `SCM_RIGHTS` 句柄热移交
 
-CSI 驱动通常以独立 Mount Pod 运行用户态 FUSE 守护进程，经 `HostToContainer` 挂载传播（见 [SYS-10](./10-linux-namespaces.md)）映射进业务容器。这里埋着致命的 `/dev/fuse` 句柄生命周期耦合 [[14]](https://docs.kernel.org/filesystems/fuse/fuse.html)：
+CSI 驱动通常以独立 Mount Pod 运行用户态 FUSE 守护进程，经 `HostToContainer` 挂载传播（见 [SYS-10](./10-linux-namespaces.md)）映射进业务容器。这里存在高风险的 `/dev/fuse` 句柄生命周期耦合 [[14]](https://docs.kernel.org/filesystems/fuse/fuse.html)：
 
 - **断连机理**：Mount 进程启动时打开 `/dev/fuse` 获得文件描述符 `fd` 并绑定内核 `struct fuse_conn` 队列。一旦运维直接删除重建 Mount Pod，或 Mount Pod 因内存不足被 OOM Killer `kill -9` 杀掉，内核回收关闭最后一个 `/dev/fuse` 句柄，触发 `fuse_abort_conn()` 永久中止该 `super_block`。同机所有业务容器立刻全量报错 `Transport endpoint is not connected (ENOTCONN)`。哪怕新 Mount Pod 数秒后重启生成新挂载实例，存活业务容器命名空间内的旧挂载引用与打开句柄仍锁在废弃的 `super_block` 上，未启用平滑升级或自动挂载恢复时通常需要重建业务 Pod 恢复 [[16]](https://juicefs.com/docs/csi/upgrade-juicefs-client/)。
-- **零断连热升级（`SCM_RIGHTS`）与防 OOM 铁律**：升级 FUSE 二进制严禁先杀旧进程，必须拉起新守护进程后，由旧进程序列化内存状态并通过本机 Unix 域套接字 `sendmsg()` 附带 `SCM_RIGHTS` 控制消息，将正在工作的 `/dev/fuse` `fd` 直接跨进程移交给新进程——交接全程内核句柄引用计数 `1 → 2 → 1` 从未归零，业务 I/O 零感知无缝切换 [[16]](https://juicefs.com/docs/csi/upgrade-juicefs-client/)。同时须将 Mount Pod 设为 `system-node-critical` 并预留充裕内存（如 `4 GiB`）。
+- **零断连热升级（`SCM_RIGHTS`）与防 OOM 约束**：升级 FUSE 二进制严禁先杀旧进程，必须拉起新守护进程后，由旧进程序列化内存状态并通过本机 Unix 域套接字 `sendmsg()` 附带 `SCM_RIGHTS` 控制消息，将正在工作的 `/dev/fuse` `fd` 直接跨进程移交给新进程。交接全程内核句柄引用计数经 `1 → 2 → 1` 从未归零，业务 I/O 零感知无缝切换 [[16]](https://juicefs.com/docs/csi/upgrade-juicefs-client/)。同时须将 Mount Pod 设为 `system-node-critical` 并预留充裕内存（如 `4 GiB`）。
 
-### 3.4 FUSE 生死线二：特权级跨越开销与 `--attr-cache=60` 元数据加速
+### 3.4 FUSE 风险二：特权级跨越开销与 `--attr-cache=60` 元数据加速
 
-FAST `2017` 经典研究《To FUSE or Not to FUSE》[[13]](https://www.usenix.org/conference/fast17/technical-sessions/presentation/vangoor) 在本地 Ext4 叠层评测中证实：经优化的 FUSE 在多项顺序/大块负载下性能损耗可控制在 `5%` 以内，但在百万级小文件高频创建等元数据密集负载下，即便开启优化仍可劣化达 `83%`（最差 `files-cr-1th` 达 `-83.1%`）。放到分布式网络存储上，每次缓存未命中还要再叠加跨网元数据往返（「陷入内核 → `/dev/fuse` 唤醒用户态守护进程 → 跨网查元数据 → 写回内核唤醒应用」），高频 `stat` 性能可再跌去一个数量级。
+FAST `2017` 经典研究《To FUSE or Not to FUSE》[[13]](https://www.usenix.org/conference/fast17/technical-sessions/presentation/vangoor) 在本地 Ext4 叠层评测中证实：经优化的 FUSE 在多项顺序/大块负载下性能损耗可控制在 `5%` 以内，但在百万级小文件高频创建等元数据密集负载下，即便开启优化仍可劣化达 `83%`（最差 `files-cr-1th` 达 `-83.1%`）。放到分布式网络存储上，每次缓存未命中都要走完整路径：陷入内核、经 `/dev/fuse` 唤醒用户态守护进程、跨网查元数据、再写回内核唤醒应用，高频 `stat` 性能可再跌去一个数量级。
 
 核心治理手段是拉长宿主内核 VFS `dentry` 与属性缓存超时，把重复 `stat` 拦截在内核态：
 
@@ -197,19 +194,19 @@ $ juicefs mount redis://meta-svc:6379/1 /mnt/jfs \
     --attr-cache=60 --entry-cache=60 --dir-entry-cache=60 --open-cache=60 --prefetch=3
 ```
 
-开启 `--attr-cache=60` 与 `--entry-cache=60`（默认 `1 s`）后，有效期内重复路径查找直接在内核 RCU `dcache` 中纳秒级命中，元数据引擎 QPS 可大幅下降（代价是跨机修改存在最长 `60 s` 可见延迟，强一致读写目录保留 `1 s`）。日常需巡检 `/sys/fs/fuse/connections/<dev>/waiting`（反映全部排队及处理中请求数；内核另设默认 `congestion_threshold=9` 约束异步后台请求上限，见 [[14]](https://docs.kernel.org/filesystems/fuse/fuse.html)），若 `waiting` 长期居高不下或空闲时非零，说明守护进程遭遇 CPU 节流、死锁或后端存储慢响应。
+开启 `--attr-cache=60` 与 `--entry-cache=60`（默认 `1 s`）后，有效期内重复路径查找直接在内核 RCU `dcache` 中纳秒级命中，元数据引擎 QPS 可降到原来的零头（代价是跨机修改存在最长 `60 s` 可见延迟，强一致读写目录保留 `1 s`）。日常需巡检 `/sys/fs/fuse/connections/<dev>/waiting`：该值反映全部排队及处理中请求数，内核另设默认 `congestion_threshold=9` 约束异步后台请求上限 [[14]](https://docs.kernel.org/filesystems/fuse/fuse.html)。若 `waiting` 长期居高不下或空闲时非零，说明守护进程遭遇 CPU 节流、死锁或后端存储慢响应。
 
 ---
 
 ## 第 4 章 · 多租户节点存储隔离：XFS `prjquota` 硬配额与 `cgroups v2` 块限流
 
-混部宿主机上，失控日志容器可在十几秒内写爆根盘瘫痪 `kubelet`，离线批处理解压则能瞬间吃光云盘 IOPS 令牌桶拖垮在线服务。内核级根治方案是联用 XFS 目录项目配额（`prjquota`）与 `cgroups v2` `io.max` / `blk-iocost` 构建双重护栏：
+混部宿主机上，失控日志容器可在十几秒内写爆根盘瘫痪 `kubelet`，离线批处理解压则能很快吃光云盘 IOPS 令牌桶拖垮在线服务。内核级根治方案是联用 XFS 目录项目配额（`prjquota`）与 `cgroups v2` `io.max` / `blk-iocost` 构建双重隔离：
 
 ![XFS 目录配额与 cgroups v2 iocost 构建节点存储双重护栏](assets/17-cloud-native-storage/fig-08.svg)
 
 ### 4.1 淘汰 `du` 滞后扫描：XFS `prjquota` 目录级秒级硬配额
 
-Kubelet 默认靠每 `10–60 s` 周期扫描目录统计字节数来驱逐超额 `emptyDir` 与容器可写层，既防不住高速 NVMe 在扫描间隙瞬间写满分区，又会在百万碎文件目录上制造沉重的 `stat` 扫描开销 [[18]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/1029-ephemeral-storage-quotas)。
+Kubelet 默认靠每 `10–60 s` 周期扫描目录统计字节数来驱逐超额 `emptyDir` 与容器可写层，既防不住高速 NVMe 在扫描间隙快速写满分区，又会在百万碎文件目录上制造沉重的 `stat` 扫描开销 [[18]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/1029-ephemeral-storage-quotas)。
 
 XFS Project Quota（`prjquota`）直接在文件系统块分配器层实施 $`O(1)`$ 同步硬拦截 [[17]](https://docs.kernel.org/admin-guide/xfs.html)：XFS 磁盘 `inode` 原生携带 32 位 `di_projid` 字段；对容器临时卷根目录绑定唯一 Project ID 并打上 `FS_XFLAG_PROJINHERIT` 继承标志后，子目录新建文件自动继承该 ID，每次分配或释放 `4 KiB` 块直接原子更新内存 `xfs_dquot` 计数。一旦写入触及硬配额（如 `20 GiB`），内核分配器当场拒绝并返回 `-EDQUOT`（`Disk quota exceeded`），同机其余容器零波及：
 
@@ -226,11 +223,11 @@ Project ID   Used   Soft   Hard Warn/Grace     Used   Soft   Hard Warn/Grace
 #1042       20.0G      0  20.0G  00 [------]  12049      0   500k  00 [------]
 ```
 
-生产节点为 `/var/lib/kubelet` 挂载 `prjquota` XFS 分区并开启 Kubelet `LocalStorageCapacityIsolationFSQuotaMonitoring`（`KEP-1029`，Kubernetes `1.31` 进入 Beta），可将 `emptyDir` 用量统计从 `du` 遍历切换为内核项目配额查询 [[18]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/1029-ephemeral-storage-quotas)；需注意 `KEP-1029` 仅做用量监控（超限仍由 Kubelet 驱逐，硬拦截 `-EDQUOT` 与容器可写层均在其 Non-Goals 之列），且 `containerd` 内置 `overlayfs` 快照器默认不提供原生 XFS `prjquota` RootFS 硬配额开关。
+生产节点为 `/var/lib/kubelet` 挂载 `prjquota` XFS 分区并开启 Kubelet `LocalStorageCapacityIsolationFSQuotaMonitoring`（`KEP-1029`，K8s `1.31` Beta）后，可将 `emptyDir` 用量统计从 `du` 遍历切换为内核项目配额查询 [[18]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/1029-ephemeral-storage-quotas)。需注意 `KEP-1029` 仅做用量监控：超限仍由 Kubelet 驱逐，硬拦截 `-EDQUOT` 与容器可写层均不在其目标范围内，且 `containerd` 内置 `overlayfs` 快照器默认不提供原生 XFS `prjquota` RootFS 硬配额开关。
 
 ### 4.2 云盘突发令牌桶保护与 `cgroups v2` `io.max` / `blk-iocost` 调度
 
-公有云通用块存储普遍受基线或积分令牌桶约束——例如 AWS EBS `gp3` 默认基线为 `3,000 IOPS` / `125 MiB/s`，而存量 `gp2` 积分耗尽后会降至每 GiB `3 IOPS`（下限 `100 IOPS`、上限 `16,000 IOPS`）[[20]](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html)。多容器共享磁盘时，必须在 cgroups v2 下启用内存与块层联动的脏页回写归属（防止缓冲 `write()` 脏页借全局 `kworker` 逃逸至根组，见 [SYS-11](./11-cgroups-v2-psi.md)），再按介质分层限流 [[19]](https://docs.kernel.org/admin-guide/cgroup-v2.html)：
+公有云通用块存储普遍受基线或积分令牌桶约束：例如 AWS EBS `gp3` 默认基线为 `3,000 IOPS` / `125 MiB/s`，而存量 `gp2` 积分耗尽后会降至每 GiB `3 IOPS`（下限 `100 IOPS`、上限 `16,000 IOPS`）[[20]](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html)。多容器共享磁盘时，必须在 cgroups v2 下启用内存与块层联动的脏页回写归属（防止缓冲 `write()` 脏页借全局 `kworker` 逃逸至根组，见 [SYS-11](./11-cgroups-v2-psi.md)），再按介质分层限流 [[19]](https://docs.kernel.org/admin-guide/cgroup-v2.html)：
 
 - **用 `io.max` 静态钳制守护云盘 `3,000 IOPS` 基线**：对离线 BestEffort 组按整盘设备号 `MAJ:MIN` 限制最大写吞吐与写 IOPS（如上限 `40 MiB/s`、`800 IOPS`），将 `2,200+ IOPS` 留给在线业务与 Kubelet：
 
@@ -239,7 +236,7 @@ $ lsblk -d -o NAME,MAJ:MIN,SIZE && echo "259:0 wbps=41943040 wiops=800" > \
     /sys/fs/cgroup/kubepods.slice/kubepods-besteffort.slice/io.max
 ```
 
-- **用 `blk-iocost` 动态比例权重榨干本地 NVMe 吞吐并死保读 `p99`** [[19]](https://docs.kernel.org/admin-guide/cgroup-v2.html)：在高速本地 NVMe 上配置 `io.cost.qos` 延迟红线（如设 `rpct=95.00 rlat=2000`，当读 `p95` 超 `2000 μs` 时内核判定设备饱和并自动下调全盘发包率），并将在线组与离线组 `io.weight` 设为 `1000:50`（即 `1000` 对 `50` 的 `20:1` 级差）。在线空闲时离线任务可跑满 `100%` 带宽；一旦在线读延迟越界，内核立即按 `1000:50` 比例压制离线 I/O：
+- **用 `blk-iocost` 动态比例权重榨干本地 NVMe 吞吐并守住读 `p99`** [[19]](https://docs.kernel.org/admin-guide/cgroup-v2.html)：在高速本地 NVMe 上配置 `io.cost.qos` 延迟红线，如设 `rpct=95.00 rlat=2000`，当读 `p95` 超 `2000 μs` 时内核判定设备饱和并自动下调全盘发包率。同时将在线组与离线组 `io.weight` 设为 `1000:50`（`20:1` 级差）：在线空闲时离线任务可跑满 `100%` 带宽；一旦在线读延迟越界，内核立即按 `1000:50` 比例压制离线 I/O：
 
 ```bash
 $ echo "259:1 enable=1 ctrl=auto rpct=95.00 rlat=2000 wpct=95.00 wlat=5000 min=50.00 max=150.00" > /sys/fs/cgroup/io.cost.qos
@@ -267,7 +264,7 @@ $ echo "default 50"   > /sys/fs/cgroup/kubepods.slice/kubepods-besteffort.slice/
 
 现象：承载 PostgreSQL 主库（挂载 Ceph RBD `RWO` 卷）的物理机因电源模块短路硬断电，高可用算子于 `40 s` 后在健康节点拉起新主库 Pod，但新实例持续报 `Multi-Attach error for volume` 阻塞达 `520 s`（逾 `8 min`）。
 定位：旧节点断电进入 `NotReady` 失联态后，旧主库 Pod 因 `kubelet` 失联一直卡在 `Terminating` 状态、卷仍留在 `DesiredStateOfWorld` 中，`AttachDetachController` 无法进入卸载计时与拆盘流程，导致新主库 Pod 持续报 `Multi-Attach error` [[5]](https://kubernetes.io/blog/2023/08/16/kubernetes-1-28-non-graceful-node-shutdown-ga/)。
-根治：经带外 `ipmitool chassis power status` 确认物理断电后，对旧节点注入 `node.kubernetes.io/out-of-service=nodeshutdown:NoExecute` 污点，`8 s` 内自动解绑重挂恢复主库；事后打通 BMC 电源围栏自动化闭环，将硬掉电切换 RTO 压入 `65 s`。
+根治：经带外 `ipmitool chassis power status` 确认物理断电后，对旧节点注入 `node.kubernetes.io/out-of-service=nodeshutdown:NoExecute` 污点，`8 s` 内自动解绑重挂恢复主库；事后打通 BMC 电源围栏自动化流程，将硬掉电切换 RTO 压入 `65 s`。
 
 ---
 
@@ -287,17 +284,17 @@ $ echo "default 50"   > /sys/fs/cgroup/kubepods.slice/kubepods-besteffort.slice/
 - [ ] **8. 核查 `emptyDir(Memory)` `tmpfs` 侵占容器内存**：运行 `df -hT | grep tmpfs` 对照容器 `memory.current` 与 `memory.max`。阈值：`tmpfs` 用量 + 进程堆总和 `< 85%` 内存 Limit。动作：收紧 `sizeLimit` 并等量上调 Pod 内存 Limit，大文件暂存迁回 NVMe 磁盘卷。
 - [ ] **9. 检查宿主机 XFS `prjquota` 目录级硬配额**：执行 `findmnt -no OPTIONS /var/lib/kubelet` 与 `xfs_quota -x -c 'report -p -h' /var/lib/kubelet`。阈值：含 `prjquota` 标志，单容器写超配额（如 `20 GiB`）立即同步报 `-EDQUOT`，宿主分区总用率 `< 80%`。动作：为 `/var/lib/kubelet` 与 `/var/lib/containerd` 启用独立 XFS 项目配额硬隔离。
 - [ ] **10. 巡检本地多盘 NVMe `RAID0` 与 SMART 预警**：运行 `mdadm --detail /dev/md0` 与 `nvme smart-log /dev/nvme*n1`。阈值：阵列 `State : clean`，成员盘 `critical_warning == 0` 且 `media_errors == 0`。动作：牢记 `8` 盘 `RAID0` 年损毁率达 `9.21%`；一旦发现 `media_errors > 0` 或备用块低于 `20%`，立即 `cordon` 节点迁走副本换盘，且 `/etc/fstab` 必配 `nofail`。
-- [ ] **11. 排查云盘基线 IOPS / 突发令牌桶耗尽**：联看 `iostat -xz 1`（是否平顶卡在 `3,000 IOPS` 或 `125 MiB/s` 且 `await > 10 ms`）与云监控突发余额。阈值：突发积分 `> 30%`，稳态 IOPS `< 85%` 预置上限。动作：升级恒定性能云盘或在线扩容预置 IOPS，并对同盘离线组配置 `io.max` 上限。
+- [ ] **11. 排查云盘基线 IOPS / 突发令牌桶耗尽**：联看 `iostat -xz 1` 与云监控突发余额，检查是否平顶卡在 `3,000 IOPS` 或 `125 MiB/s` 且 `await > 10 ms`。阈值：突发积分 `> 30%`，稳态 IOPS `< 85%` 预置上限。动作：升级恒定性能云盘或在线扩容预置 IOPS，并对同盘离线组配置 `io.max` 上限。
 - [ ] **12. 校准 `cgroups v2` 回写归属与 `blk-iocost` 权重**：检查 `/sys/fs/cgroup/cgroup.controllers`（须含 `memory` 与 `io`）、`io.cost.qos` 与 `io.pressure`。阈值：在线容器 `io.pressure` `full avg10 < 2.0%`，在线与离线 `io.weight` 保持 `1000:50`。动作：开启本地 NVMe `iocost` 延迟反馈控制，守住在线读 `p99`。
 
 ## 延伸阅读
 
-- 📎 [SYS-04｜内核｜文件系统与存储 I/O：VFS、脏页回写、io_uring、blk-mq 与 NVMe 尾延迟](./04-vfs-block-nvme.md)：深入 VFS 四大对象、XFS 分配组日志、`balance_dirty_pages` 同步墙与 NVMe GC/WAF 寿命算术。
-- 📎 [SYS-09｜硬件与虚拟化｜启动链路与内核韧性：UEFI、systemd、kpatch 热补丁、kdump 与 Watchdog](./09-boot-kpatch-kdump.md)：本地数据盘或软 `RAID0` 漏配 `/etc/fstab` `nofail` 阻塞 `90 s` 触发宿主机失联的排障闭环。
-- 📎 [SYS-10｜容器运行时｜Namespace 视图隔离：PID 1 信号与僵尸、Mount 传播风暴与名字空间泄露](./10-linux-namespaces.md)：CSI Mount Pod 借助 `HostToContainer` / `Bidirectional` 挂载传播投递 FUSE 卷的内核机理。
-- 📎 [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](./11-cgroups-v2-psi.md)：cgroups v2 跨内存与块层的异步脏页回写归属及 `blk-iocost` 代价模型。
-- 📎 [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](./15-kubelet-qos-eviction.md)：`tmpfs` 内存页计入 WorkingSet 触发容器 OOM 与节点驱逐的边界核算。
-- 📎 [SYS-19｜AI 系统｜AI 存储与 Checkpoint 工程：数据供给瓶颈、GPUDirect Storage 与百 GB 秒级落盘](./19-ai-storage-checkpoint.md)：多盘 NVMe `RAID0`、并行文件系统与 GPUDirect Storage 协同支撑大模型百 GB 秒级 Checkpoint。
+- [SYS-04｜内核｜文件系统与存储 I/O：VFS、脏页回写、io_uring、blk-mq 与 NVMe 尾延迟](./04-vfs-block-nvme.md)：深入 VFS 四大对象、XFS 分配组日志、`balance_dirty_pages` 同步墙与 NVMe GC/WAF 寿命算术。
+- [SYS-09｜硬件与虚拟化｜启动链路与内核韧性：UEFI、systemd、kpatch 热补丁、kdump 与 Watchdog](./09-boot-kpatch-kdump.md)：本地数据盘或软 `RAID0` 漏配 `/etc/fstab` `nofail` 阻塞 `90 s` 触发宿主机失联的排障路径。
+- [SYS-10｜容器运行时｜Namespace 视图隔离：PID 1 信号与僵尸、Mount 传播风暴与名字空间泄露](./10-linux-namespaces.md)：CSI Mount Pod 借助 `HostToContainer` / `Bidirectional` 挂载传播投递 FUSE 卷的内核机理。
+- [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](./11-cgroups-v2-psi.md)：cgroups v2 跨内存与块层的异步脏页回写归属及 `blk-iocost` 代价模型。
+- [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](./15-kubelet-qos-eviction.md)：`tmpfs` 内存页计入 WorkingSet 触发容器 OOM 与节点驱逐的边界核算。
+- [SYS-19｜AI 系统｜AI 存储与 Checkpoint 工程：数据供给瓶颈、GPUDirect Storage 与百 GB 秒级落盘](./19-ai-storage-checkpoint.md)：多盘 NVMe `RAID0`、并行文件系统与 GPUDirect Storage 协同支撑大模型百 GB 秒级 Checkpoint。
 
 ## 参考文献
 
