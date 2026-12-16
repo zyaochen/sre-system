@@ -1,17 +1,14 @@
 # SYS-22｜索引｜系统工程算术速查：七组公式、适用条件与复算脚本
 
-> **一句话**：多数容量事故并非死于冷门内核缺陷，而是死于白板上把十进制 `GB/s` 当二进制 `GiB/s`、在 `85%` 利用率下线性外推排队时延、把 `16` 线程共享的 `200 ms` CFS 配额误判为不节流，或漏算 `1024` 节点串联后跌至 `42.77` 小时的集群 MTBF；将全书 `20` 条算式与失效边界固化为 `tools/arith.py`，才能十分钟完成可复核的容量核算。
->
-> 🎯 **这篇文档解决什么问题**：扩容选型与复盘高频踩中四类盲区——「堆核翻倍吞吐反降（忽略一致性二次项）」、「五成水位频爆百毫秒毛刺（忽视排队发散与多线程配额秒空）」、「NVMe 与 PCIe 跑不满带宽或未满一年磨穿闪存（混淆编码损耗、队列深度与写放大）」、「千卡训练频繁被落盘与掉机打断（漏算锁页内存、状态体积与最优存盘周期）」。本篇收拢 `SYS-01` 至 `SYS-20` 定量模型，浓缩为七组公式与 2026 延迟速查表。
->
-> 使用方式：导读给出单位原则与 `tools/arith.py` 全部 `20` 个子命令路由表；第 1–7 章逐条拆解① 数学表达式、② 物理口径、③ 适用与失效边界、④ 复算命令与输出、⑤ 正文链接；第 8 章汇总 `0.3125 ns` 至 `44.80 s` 延迟阶梯；评审现场直接翻至第 9 章勾选 12 条核对清单。数据与脚本核对于 2026 年 12 月。
+> 多数容量事故并非源于冷门内核缺陷，而是把十进制 `GB/s` 当二进制 `GiB/s`、在 `85%` 利用率下线性外推排队时延、把 `16` 线程共享的 `200 ms` CFS 配额误判为不节流，或漏算 `1024` 节点串联后跌至 `42.77` 小时的集群 MTBF。
+> 本篇将 `SYS-01` 至 `SYS-20` 的 `20` 条定量模型浓缩为七组公式、适用与失效边界、2026 延迟量级速查表及 `tools/arith.py` 复算脚本，供容量评审与架构核算直接复核。数据与脚本核对于 2026 年 12 月。
 
-## 导读 · 先给结论
+## 核心结论
 
 - **脱离失效边界套公式比不估算更危险**。Amdahl 假设跨核零通信 [[1]](https://doi.org/10.1145/1465482.1465560)，遇 `64 B` 伪共享须切至含 $`\kappa N(N-1)`$ 的 USL 扩展律 [[2]](https://doi.org/10.1007/978-3-540-31010-5)；M/M/1 面对微突发与 GC 仅为乐观下界，重尾现实须乘 Kingman 变异因子 [[6]](https://doi.org/10.1017/S0305004100036094)。
 - **二进制内存（`KiB/MiB/GiB/TiB`，$`2^{10}`$）与十进制磁盘/总线（`KB/MB/GB/TB`、$`10^9\text{ B/s}`$）混算会产生 `2.4%`–`9.95%` 偏差**。`128 GiB` 虚机经 `25 Gbps` 首轮传输需 `43.98 s`（CLI 输出 `44.0 s`）；`70B` 模型 `16 B/param` 全状态为 `1120.0 GB`（二进制 `1043.1 GiB`）。
 - **稳态均值掩盖不了毫秒级配额秒空与秒级同步回写墙**。Little 定律算出 `300.0` 仅是均值；`200 ms / 100 ms`（等效 `2.00` 核）遇 `16` 线程齐跑 `12.50 ms` 即耗尽并冻结 `87.50 ms` [[7]](https://docs.kernel.org/scheduler/sched-bwc.html)；`256 GiB` 内存撞 `20%` 脏页墙（`51.20 GiB`）后按 `1500 MiB/s` 刷盘需排空 `34.95 s` [[10]](https://docs.kernel.org/admin-guide/sysctl/vm.html)。
-- **条带与集群规模翻倍，串联失效率同步倍增**。`8` 盘（单盘 `7.0 GB/s`、AFR `1.2%`）组 `RAID0` 得 `56.0 GB/s`，年故障率却升至 `9.21%` [[14]](https://doi.org/10.1145/50202.50214) [[25]](https://doi.org/10.1145/176979.176981)；单机 MTBF `43800` 小时（`5` 年）扩至 `1024` 台后坍缩至 `42.77` 小时，在单次存盘开销 `C = 2 min` 下按 Young-Daly 一阶公式每 `101.3 min` 存盘 [[26]](https://doi.org/10.1145/361147.361115) [[21]](https://doi.org/10.1016/j.future.2004.11.016)。
+- **条带与集群规模翻倍，串联失效率同步倍增**。`8` 盘（单盘 `7.0 GB/s`、AFR `1.2%`）组 `RAID0` 得 `56.0 GB/s`，年故障率却升至 `9.21%` [[14]](https://doi.org/10.1145/50202.50214) [[25]](https://doi.org/10.1145/176979.176981)。单机 MTBF `43800` 小时（`5` 年）扩至 `1024` 台后降至 `42.77` 小时，在单次存盘开销 `C = 2 min` 下按 Young-Daly 一阶公式每 `101.3 min` 存盘 [[26]](https://doi.org/10.1145/361147.361115) [[21]](https://doi.org/10.1016/j.future.2004.11.016)。
 
 仓库内置 `tools/arith.py` 仅依赖标准库（单测 `python3 -m unittest discover -s tools`），`20` 个子命令速查路由如下：
 
@@ -44,14 +41,14 @@
 
 ### 1.1 单核时钟周期、CPI 与有效指令吞吐（`pipeline`）
 
-- **① 数学表达式**：设核心实际工作主频为 $`f`$（`GHz`，$`10^9\text{ cycles/s}`$），每周期退休指令数为 $`\text{IPC}`$，则单周期时长 $`T_{\text{cycle}}`$（`ns`）、每指令周期数 $`\text{CPI}`$ 与单核指令吞吐 $`R_{\text{inst}}`$（`GIPS`，$`10^9\text{ inst/s}`$）为：
+- **① 数学表达式**：设核心实际工作主频为 $`f`$（`GHz`，$`10^9\text{ cycles/s}`$）、每周期退休指令数为 $`\text{IPC}`$。单周期时长 $`T_{\text{cycle}}`$（`ns`）、每指令周期数 $`\text{CPI}`$ 与单核指令吞吐 $`R_{\text{inst}}`$（`GIPS`，$`10^9\text{ inst/s}`$）如下：
 
 $$
 T_{\text{cycle}} = \frac{1}{f}, \qquad \text{CPI} = \frac{1}{\text{IPC}}, \qquad R_{\text{inst}} = f \times \text{IPC}
 $$
 
-- **② 物理口径**：$`f`$ 须取运行期硬件实测活跃主频（Linux `turbostat` 的 `Bzy_MHz / 1000`，由 `APERF/MPERF` 计数折算）[[23]](https://github.com/torvalds/linux/blob/master/tools/power/x86/turbostat/turbostat.8)，而非铭牌基频；$`\text{IPC} = \text{instructions} / \text{cycles}`$ 由 PMU 硬件计数器采样 [[3]](https://doi.org/10.1109/ISPASS.2014.6844459)。`5-wide` 超标量核心跑紧凑在线 RPC 常在 `IPC = 1.0–1.6`，而大哈希表随机访存穿透 `L3` 等 `80 ns` 主存时，`%Cpu` 虽显示 `100%`，`IPC` 却跌至 `0.35` 附近。
-- **③ 适用与失效边界**：仅限同指令集、同编译选项对比。三类场景不应盲套：（1）忙轮询假高 `IPC`：自旋锁空转或 DPDK 空轮询令 `IPC > 2.5`，但有效业务产出为零；（2）SIMD 向量化不可直接比 `GIPS`：`AVX-512` 单条指令顶替 `8`–`16` 条标量指令（部分架构如 Skylake-SP / Cascade Lake 还会触发每档数百 MHz 的跨档降频，Sapphire Rapids 与 Zen 4 已明显收敛），退休指令数下降而字节吞吐翻倍；（3）SMT 超线程共享：双逻辑核共享物理执行端口，整核产出须合并姊妹核计数。
+- **② 物理口径**：$`f`$ 须取运行期硬件实测活跃主频（`turbostat` `Bzy_MHz / 1000`，`APERF/MPERF` 折算）[[23]](https://github.com/torvalds/linux/blob/master/tools/power/x86/turbostat/turbostat.8)，而非铭牌基频；$`\text{IPC} = \text{instructions} / \text{cycles}`$ 由 PMU 硬件计数器采样 [[3]](https://doi.org/10.1109/ISPASS.2014.6844459)。`5-wide` 超标量核心跑紧凑在线 RPC 常在 `IPC = 1.0–1.6`，而大哈希表随机访存穿透 `L3` 等 `80 ns` 主存时，`%Cpu` 虽显示 `100%`，`IPC` 却跌至 `0.35` 附近。
+- **③ 适用与失效边界**：仅限同指令集、同编译选项对比。三类场景不应盲套：（1）忙轮询假高 `IPC`：自旋锁空转或 DPDK 空轮询令 `IPC > 2.5`，但有效业务产出为零。（2）SIMD 向量化不可直接比 `GIPS`：`AVX-512` 单条指令可顶替 `8`–`16` 条标量指令，退休指令数下降而字节吞吐翻倍；部分架构如 Skylake-SP / Cascade Lake 还会触发每档数百 MHz 降频，Sapphire Rapids 与 Zen 4 已明显收敛。（3）SMT 超线程共享：双逻辑核共享物理执行端口，整核产出须合并姊妹核计数。
 - **④ 复算与输出**（见 [SYS-01](./01-cpu-cache-hw.md)）：
 
 ```bash
@@ -87,7 +84,7 @@ $$
 C(N) = \frac{N}{1 + \sigma (N - 1) + \kappa N (N - 1)}, \qquad N_{\max} = \left\lfloor \sqrt{\frac{1 - \sigma}{\kappa}} \right\rfloor
 $$
 
-- **② 物理口径**：$`N`$ 核间有 $`N(N-1)/2`$ 对交互路径，多线程并发改写同一条 `64 B` 缓存行（伪共享）触发 RFO 作废广播与远程 `HITM`，令分母二次项 $`\kappa N(N-1)`$ 最终压倒分子 [[16]](https://people.freebsd.org/~lstewart/articles/cpumemory.pdf)。如下图所示，核数 $`N`$ 取 `1`、`8`、`16`、`32`、`44`、`64`、`128` 时，Amdahl（`p=0.95`）从 `1.0` 经 `5.93`、`9.14`、`12.55`、`13.97`、`15.42` 单调升至 `17.41`（上限 `20` 即 `20.00x`）；而 USL（`σ=0.02, κ=0.0005`）经 `1.0`、`6.85`、`11.27`、`15.12` 在 `N_max=44` 触顶 `15.68`（`15.68x`），到 `64` 核跌回 `14.97`，`128` 核更是跌至 `10.97`。
+- **② 物理口径**：$`N`$ 核间有 $`N(N-1)/2`$ 对交互路径，多线程并发改写同一条 `64 B` 缓存行（伪共享）触发 RFO 作废广播与远程 `HITM`，令分母二次项 $`\kappa N(N-1)`$ 最终压倒分子 [[16]](https://people.freebsd.org/~lstewart/articles/cpumemory.pdf)。如下图所示，核数 $`N`$ 取 `1`、`8`、`16`、`32`、`44`、`64`、`128` 时，Amdahl（`p=0.95`）从 `1.0` 经 `5.93`、`9.14`、`12.55`、`13.97`、`15.42` 单调升至 `17.41`（上限 `20` 即 `20.00x`）。而 USL（`σ=0.02, κ=0.0005`）经 `1.0`、`6.85`、`11.27`、`15.12` 在 `N_max=44` 触顶 `15.68`（`15.68x`），到 `64` 核跌回 `14.97`，`128` 核则跌至 `10.97`。
 
 ![一致性开销让多核扩展在 44 核见顶，64 核后反降速](assets/22-system-arithmetic/fig-01.svg)
 
@@ -134,7 +131,7 @@ $$
 W = \frac{S}{1 - \rho}, \qquad W_q = \frac{\rho}{1 - \rho} S, \qquad W_{q,\text{G/G/1}} \approx \left(\frac{c_a^2 + c_s^2}{2}\right)\frac{\rho}{1 - \rho}S
 $$
 
-- **② 物理口径**：因子 $`1/(1-\rho)`$ 在 `70%`–`85%` 拐弯发散——净服务 `50 us` 在 `50%` 利用率下排队 `50.0 us`（驻留 `100.0 us`），到 `85%` 涨至等待 `283.3 us`、总驻留 `333.3 us`（`6.67` 倍），`95%` 时升至 `1000.0 us`。线上微突发（到达变异系数 $`c_a \ge 2`$）叠 GC/I/O 毛刺（服务变异系数 $`c_s \ge 3`$）令 $`(c_a^2+c_s^2)/2 = 6.5`$，真实排队比 M/M/1 陡峭数倍。
+- **② 物理口径**：因子 $`1/(1-\rho)`$ 在 `70%`–`85%` 拐弯发散。净服务 `50 us` 在 `50%` 利用率下排队 `50.0 us`（驻留 `100.0 us`），到 `85%` 涨至等待 `283.3 us`、总驻留 `333.3 us`（`6.67` 倍），`95%` 时升至 `1000.0 us`。线上微突发（到达变异系数 $`c_a \ge 2`$）叠 GC/I/O 毛刺（服务变异系数 $`c_s \ge 3`$）令 $`(c_a^2+c_s^2)/2 = 6.5`$，真实排队比 M/M/1 陡峭数倍。
 - **③ 适用与失效边界**：不应代入 $`\rho \ge 100\%`$（队列随时间无限发散）；多核共享工作窃取队列（M/M/c）在中低水位排队轻于单队列，但越过 `85%` 后同样随 $`1/(1-\rho)`$ 陡峭发散。
 - **④ 复算与输出**（见 [SYS-02](./02-process-scheduler.md)、[SYS-14](./14-k8s-scheduler-numa.md)）：
 
@@ -148,13 +145,13 @@ queue wait 950.0 us, mean sojourn 1000.0 us
 
 ### 2.3 cgroups CFS 配额多线程耗尽与节流停顿（`cfs`）
 
-- **① 数学表达式**：设 CFS 周期为 $`P`$（`ms`，默认 `100`）、周期配额为 $`Q`$（`ms`）、并发活跃线程数为 $`T \ge 1`$，则等效核数 $`C_{\text{eff}}`$、单周期烧光窗口 $`W_{\text{burn}}`$（`ms`）与节流冻结窗口 $`W_{\text{stall}}`$（`ms`）为 [[7]](https://docs.kernel.org/scheduler/sched-bwc.html) [[8]](https://www.kernel.org/doc/ols/2010/ols2010-pages-245-254.pdf)：
+- **① 数学表达式**：设 CFS 周期为 $`P`$（`ms`，默认 `100`）、周期配额为 $`Q`$（`ms`）、并发活跃线程数为 $`T \ge 1`$。等效核数 $`C_{\text{eff}}`$、单周期烧光窗口 $`W_{\text{burn}}`$（`ms`）与节流冻结窗口 $`W_{\text{stall}}`$（`ms`）如下 [[7]](https://docs.kernel.org/scheduler/sched-bwc.html) [[8]](https://www.kernel.org/doc/ols/2010/ols2010-pages-245-254.pdf)：
 
 $$
 C_{\text{eff}} = \frac{Q}{P}, \qquad W_{\text{burn}} = \min\!\left(P,\; \frac{Q}{T}\right), \qquad W_{\text{stall}} = \max\!\left(0,\; P - W_{\text{burn}}\right)
 $$
 
-- **② 物理口径**：容器设 `limits.cpu: "2"`（`200 ms / 100 ms`，等效 `2.00` 核）却唤醒 `16` 个活跃线程（按下图 `T1–T4`、`T5–T8`、`T9–T12`、`T13–T16` 共 `4` 组）在宿主机多核齐跑时，每组在 `0` 至 `12.5` ms（`12.50 ms`）内各烧掉 `50 ms` 合计耗尽 `200 ms` 额度，余下横跨 `25`、`50`、`75` 至 `100` ms 的 `87.50 ms` 全组被强行冻结，`nr_throttled` 暴增。
+- **② 物理口径**：容器设 `limits.cpu: "2"`（`200 ms / 100 ms`，等效 `2.00` 核）却唤醒 `16` 个活跃线程，如下图中 `T1–T4`、`T5–T8`、`T9–T12`、`T13–T16` 共 `4` 组在宿主机多核齐跑。每组在 `0` 至 `12.5` ms（`12.50 ms`）内各烧掉 `50 ms`、合计耗尽 `200 ms` 额度；余下横跨 `25`、`50`、`75` 至 `100` ms 的 `87.50 ms` 全组被强行冻结，`nr_throttled` 随之激增。
 
 ![16 线程 12.50 ms 烧光配额，余下 87.50 ms 全组节流](assets/22-system-arithmetic/fig-02.svg)
 
@@ -174,13 +171,13 @@ effective 2.00 cores, burn 12.50 ms, throttle stall 87.50 ms
 
 ### 3.1 页表末级 PTE 占用与 TLB 覆盖半径（`pagetable`）
 
-- **① 数学表达式**：设进程常驻集为 $`\text{RSS}_{\text{GiB}}`$，页大小为 $`P_{\text{KiB}}`$（标准页 `4`，大页 `2048` 即 `2 MiB`），每项 PTE 占 `8 B`，单核二级共享 TLB（STLB）项数为 $`E_{\text{TLB}}`$，则物理页总数 $`N_{\text{pages}}`$、末级 PTE 内存 $`M_{\text{PTE}}`$（`MiB`）与 TLB 覆盖半径 $`R_{\text{TLB}}`$（`MiB`）为 [[9]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html)：
+- **① 数学表达式**：设进程常驻集为 $`\text{RSS}_{\text{GiB}}`$、页大小为 $`P_{\text{KiB}}`$（标准页 `4`，大页 `2048` 即 `2 MiB`）、每项 PTE 占 `8 B`、单核二级共享 TLB（STLB）项数为 $`E_{\text{TLB}}`$。物理页总数 $`N_{\text{pages}}`$、末级 PTE 内存 $`M_{\text{PTE}}`$（`MiB`）与 TLB 覆盖半径 $`R_{\text{TLB}}`$（`MiB`）如下 [[9]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html)：
 
 $$
 N_{\text{pages}} = \frac{\text{RSS}_{\text{GiB}} \times 1024^2}{P_{\text{KiB}}}, \qquad M_{\text{PTE}} = \frac{N_{\text{pages}} \times 8}{1024^2}, \qquad R_{\text{TLB}} = \frac{E_{\text{TLB}} \times P_{\text{KiB}}}{1024}
 $$
 
-- **② 物理口径**：如下图所示，`512 GiB` 常驻集在 `4 KiB` 标准页下多达 `134,217,728` 页，末级 PTE 吃掉 `1024.00 MiB` 不可换出内存，且 `1536` 项二级共享 TLB（STLB）仅覆盖 `6.00 MiB`（占 `512 GiB` 的 `0.0011%`）；切为 `2048 KiB`（`2 MiB`）大页后缩至 `262,144` 页，末级页表仅 `2.00 MiB`（省 `512` 倍），`1536` 项覆盖扩至 `3072.00 MiB`（占 `0.5859%`）。
+- **② 物理口径**：如下图所示，`512 GiB` 常驻集在 `4 KiB` 标准页下多达 `134,217,728` 页，末级 PTE 吃掉 `1024.00 MiB` 不可换出内存，且 `1536` 项二级共享 TLB（STLB）仅覆盖 `6.00 MiB`（占 `512 GiB` 的 `0.0011%`）。切为 `2048 KiB`（`2 MiB`）大页后缩至 `262,144` 页，末级页表仅 `2.00 MiB`（省 `512` 倍），`1536` 项覆盖扩至 `3072.00 MiB`（占 `0.5859%`）。
 
 ![切 2 MiB 大页后，512 GiB 进程页表缩至 2.00 MiB](assets/22-system-arithmetic/fig-03.svg)
 
@@ -197,13 +194,13 @@ pages 262,144, leaf PTE 2.00 MiB, TLB reach 3072.00 MiB
 
 ### 3.2 Linux Page Cache 脏页水线与同步排空耗时（`dirty`）
 
-- **① 数学表达式**：设可分配脏页基准内存为 $`M_{\text{avail}}`$（`GiB`），后台回写比 `dirty_background_ratio` 为 $`r_{\text{bg}}\%`$，同步节流比 `dirty_ratio` 为 $`r_{\text{wall}}\%`$，存储持续回写带宽为 $`B_{\text{flush}}`$（`MiB/s`），则后台唤醒线 $`D_{\text{bg}}`$、同步阻塞墙 $`D_{\text{wall}}`$（`GiB`）及积压排空耗时 $`T_{\text{drain}}`$（`s`）为 [[10]](https://docs.kernel.org/admin-guide/sysctl/vm.html)：
+- **① 数学表达式**：设脏页基准内存 $`M_{\text{avail}}`$（`GiB`）、`dirty_background_ratio` 为 $`r_{\text{bg}}\%`$、`dirty_ratio` 为 $`r_{\text{wall}}\%`$，存储回写带宽 $`B_{\text{flush}}`$（`MiB/s`）。后台唤醒线 $`D_{\text{bg}}`$、同步阻塞墙 $`D_{\text{wall}}`$（`GiB`）及排空耗时 $`T_{\text{drain}}`$（`s`）如下 [[10]](https://docs.kernel.org/admin-guide/sysctl/vm.html)：
 
 $$
 D_{\text{bg}} = M_{\text{avail}} \frac{r_{\text{bg}}}{100}, \qquad D_{\text{wall}} = M_{\text{avail}} \frac{r_{\text{wall}}}{100}, \qquad T_{\text{drain}} = \frac{D_{\text{wall}} \times 1024}{B_{\text{flush}}}
 $$
 
-- **② 物理口径**：`256 GiB` 机器沿用内核默认 `10% / 20%`（定义见 `mm/page-writeback.c` [[24]](https://github.com/torvalds/linux/blob/v6.6/mm/page-writeback.c)）时，后台唤醒线达 `25.60 GiB`，同步墙高达 `51.20 GiB`；一旦突发写入撞墙，业务线程陷入 `balance_dirty_pages()` 同步阻塞，以 `1500 MiB/s` 落盘需整整 `34.95 s` 才能排空。
+- **② 物理口径**：`256 GiB` 机器沿用内核默认 `10% / 20%`（定义见 `mm/page-writeback.c` [[24]](https://github.com/torvalds/linux/blob/v6.6/mm/page-writeback.c)）时，后台唤醒线达 `25.60 GiB`，同步墙高达 `51.20 GiB`。一旦突发写入撞墙，业务线程陷入 `balance_dirty_pages()` 同步阻塞，以 `1500 MiB/s` 落盘需整整 `34.95 s` 才能排空。
 - **③ 适用与失效边界**：仅针对缓冲写（Buffered I/O）。一旦设置了互斥的 `vm.dirty_bytes`（大内存节点必设 `1–2 GiB`）、使用 `O_DIRECT` 绕过页缓存，或受限于子 cgroup 局部内存配额时，宿主机百分比公式不再适用。
 - **④ 复算与输出**（见 [SYS-04](./04-vfs-block-nvme.md)）：
 
@@ -218,13 +215,13 @@ bg wakeup 25.60 GiB, sync wall 51.20 GiB, drain 34.95 s
 
 ### 4.1 块设备 IOPS、带宽与队列深度时延换算（`iops`）
 
-- **① 数学表达式**：设每秒 I/O 数为 $`\text{IOPS}`$，块大小为 $`B_{\text{KiB}}`$（`KiB`），平均队列深度为 $`\text{QD}`$，按带宽单位换算与 Little 定律 [[5]](https://doi.org/10.1287/opre.9.3.383)，二进制吞吐 $`\text{BW}_{\text{MiB/s}}`$、十进制吞吐 $`\text{BW}_{\text{MB/s}}`$ 与均值时延 $`L_{\text{avg}}`$（`μs`）为：
+- **① 数学表达式**：设每秒 I/O 数为 $`\text{IOPS}`$、块大小为 $`B_{\text{KiB}}`$（`KiB`）、平均队列深度为 $`\text{QD}`$。按带宽单位换算与 Little 定律 [[5]](https://doi.org/10.1287/opre.9.3.383)，二进制吞吐 $`\text{BW}_{\text{MiB/s}}`$、十进制吞吐 $`\text{BW}_{\text{MB/s}}`$ 与均值时延 $`L_{\text{avg}}`$（`μs`）如下：
 
 $$
 \text{BW}_{\text{MiB/s}} = \frac{\text{IOPS} \times B_{\text{KiB}}}{1024}, \qquad \text{BW}_{\text{MB/s}} = \frac{\text{IOPS} \times B_{\text{KiB}} \times 1024}{10^6}, \qquad L_{\text{avg}} = \frac{\text{QD}}{\text{IOPS}} \times 10^6
 $$
 
-- **② 物理口径**：`250000`（`250k IOPS`）× `4 KiB` 等于二进制 `976.6 MiB/s`，折厂商十进制规格书恰为 `1024.0 MB/s`；低延迟 NVMe（如 SLC/SCM 盘型单队列裸读约 `15 μs`；常规企业级 TLC NVMe 约 `60–100 μs`，见 `SYS-04`）推至 `QD = 32`、`250k IOPS` 吃满多闪存通道时，按 Little 定律单请求均值时延升至 `128.0 us`。
+- **② 物理口径**：`250000`（`250k IOPS`）× `4 KiB` 等于二进制 `976.6 MiB/s`，折厂商十进制规格书恰为 `1024.0 MB/s`。低延迟 NVMe 单队列裸读在 SLC/SCM 盘型约 `15 μs`，常规企业级 TLC NVMe 约 `60–100 μs`（见 `SYS-04`）；推至 `QD = 32`、`250k IOPS` 吃满多闪存通道时，按 Little 定律单请求均值时延升至 `128.0 us`。
 - **③ 适用与失效边界**：`iostat %util = 100%` 在多硬件队列 NVMe [[11]](https://nvmexpress.org/specifications/) 上失真（仅代表至少 `1` 个队列非空，可能只用了 `< 10%` 硬件并发能力）；大小块混合负载须分拆读写块体积核算。
 - **④ 复算与输出**（见 [SYS-04](./04-vfs-block-nvme.md)、[SYS-17](./17-cloud-native-storage.md)）：
 
@@ -235,13 +232,13 @@ throughput 976.6 MiB/s (1024.0 MB/s), mean latency 128.0 us
 
 ### 4.2 NVMe 写放大（WAF）、等效 DWPD 与磨损寿命（`waf`）
 
-- **① 数学表达式**：设主机日逻辑写入 $`W_{\text{host}}`$（`TB/day`）、综合写放大 $`\text{WAF} \ge 1.0`$、盘标称容量 $`C_{\text{drive}}`$（`TB`）、`5` 年质保额定每日全盘写 $`\text{DWPD}_{\text{rated}}`$，则闪存颗粒日写入 $`W_{\text{nand}}`$、等效覆写率 $`\text{DWPD}_{\text{eff}}`$ 与理论寿命 $`Y_{\text{life}}`$（年）为 [[12]](https://doi.org/10.1145/1534530.1534544)：
+- **① 数学表达式**：设主机日逻辑写入 $`W_{\text{host}}`$（`TB/day`）、综合写放大 $`\text{WAF} \ge 1.0`$、盘标称容量 $`C_{\text{drive}}`$（`TB`）、`5` 年质保额定每日全盘写 $`\text{DWPD}_{\text{rated}}`$。闪存颗粒日写入 $`W_{\text{nand}}`$、等效覆写率 $`\text{DWPD}_{\text{eff}}`$ 与理论寿命 $`Y_{\text{life}}`$（年）如下 [[12]](https://doi.org/10.1145/1534530.1534544)：
 
 $$
 W_{\text{nand}} = W_{\text{host}} \times \text{WAF}, \qquad \text{DWPD}_{\text{eff}} = \frac{W_{\text{nand}}}{C_{\text{drive}}}, \qquad Y_{\text{life}} = \frac{\text{DWPD}_{\text{rated}}}{\text{DWPD}_{\text{eff}}} \times 5.0
 $$
 
-- **② 物理口径**：如下图所示，主机日写 `12 TB`（`12 TB/day`）经 FTL 垃圾回收 `× 2.5` 放大后，NAND 颗粒实写 `30.00 TB`（`30.00 TB/day`）；除以 `3.84`（`3.84 TB`）盘容得等效 `7.81x`（`7.81 DWPD`）；对比 `1.0 DWPD` 质保 `5` 年（`5 ÷ 7.81`），仅 `0.64 年`（`0.64 years`，不足 `8` 个月）即磨穿闪存耐久上限。
+- **② 物理口径**：如下图所示，主机日写 `12 TB`（`12 TB/day`）经 FTL 垃圾回收 `× 2.5` 放大后，NAND 颗粒实写 `30.00 TB`（`30.00 TB/day`）。除以 `3.84`（`3.84 TB`）盘容得等效 `7.81x`（`7.81 DWPD`）；对比 `1.0 DWPD` 质保 `5` 年（`5 ÷ 7.81`），仅 `0.64 年`（`0.64 years`，不足 `8` 个月）即磨穿闪存耐久上限。
 
 ![2.5 倍写放大把标称 5 年的企业级 SSD 磨损压短到 0.64 年](assets/22-system-arithmetic/fig-04.svg)
 
@@ -293,17 +290,17 @@ aggregate 56.0 GB/s, array annual failure 9.21%
 
 ### 5.1 PCIe Gen 3/4/5/6 物理编码效率与有效带宽（`pcie`）
 
-- **① 数学表达式**：设单通道原始传输率为 $`R_{\text{GT/s}}`$（`GT/s`）、物理层编码效率为 $`\eta_{\text{enc}}`$、协商通道宽度为 $`L_{\text{lanes}} \in \{1, 2, 4, 8, 16, 32\}`$，则物理层单向与双向有效载荷带宽（十进制 `GB/s`，$`10^9\text{ B/s}`$）为 [[15]](https://pcisig.com/specifications)：
+- **① 数学表达式**：设单通道原始传输率为 $`R_{\text{GT/s}}`$（`GT/s`）、物理层编码效率为 $`\eta_{\text{enc}}`$、协商通道宽度为 $`L_{\text{lanes}} \in \{1, 2, 4, 8, 16, 32\}`$。物理层单向与双向有效载荷带宽（十进制 `GB/s`，$`10^9\text{ B/s}`$）如下 [[15]](https://pcisig.com/specifications)：
 
 $$
 \text{BW}_{\text{uni}} = \frac{R_{\text{GT/s}} \times \eta_{\text{enc}} \times L_{\text{lanes}}}{8.0}, \qquad \text{BW}_{\text{bi}} = 2 \times \text{BW}_{\text{uni}}
 $$
 
-- **② 物理口径**：PCIe 3.0（`8.0 GT/s`）、PCIe 4.0（`16.0 GT/s`）、PCIe 5.0（`32.0 GT/s`）均采用 `128b/130b` 编码（效率 `98.46%`），故 `x16` 单向有效载荷依次为 `15.754 GB/s`、`31.508 GB/s`、`63.015 GB/s`（双向 `31.508 GB/s`、`63.015 GB/s`、`126.031 GB/s`）；PCIe 6.0（`64.0 GT/s` PAM4）改用含 FEC 纠错的定长 `242B/256B` FLIT 帧（效率 `94.53%`），`x16` 物理层单向理论载荷为 `121.000 GB/s`（双向 `242.000 GB/s`）。
+- **② 物理口径**：PCIe 3.0（`8.0 GT/s`）、PCIe 4.0（`16.0 GT/s`）、PCIe 5.0（`32.0 GT/s`）均采用 `128b/130b` 编码（效率 `98.46%`）。三代 `x16` 单向有效载荷依次为 `15.754 GB/s`、`31.508 GB/s`、`63.015 GB/s`，双向依次为 `31.508 GB/s`、`63.015 GB/s`、`126.031 GB/s`。PCIe 6.0（`64.0 GT/s` PAM4）改用含 FEC 纠错的定长 `242B/256B` FLIT 帧（效率 `94.53%`），`x16` 物理层单向理论载荷为 `121.000 GB/s`（双向 `242.000 GB/s`）。
 
 ![PCIe Gen5 x16 扣编码损耗后物理层单向理论上限 63.015 GB/s](assets/22-system-arithmetic/fig-05.svg)
 
-- **③ 适用与失效边界**：`pcie` 给出物理链路层天花板。三处失效边界：（1）事务层 TLP 与数据链路层（DLL）封装二次折损：PCIe 3.0–5.0 每次 `64` 位寻址 DMA 写至少附带 `24 B` 固定封装（`16 B` TLP 头、`6 B` DLL 序列号/LCRC 与 `2 B` 物理层定界符，开 ECRC 再加 `4 B`），在 `MPS = 256 B` 下 PCIe 5.0 x16 的有效 DMA 吞吐常见折损约 `10%–14%` 至 `54–56 GB/s`（开 `512 B` MPS 常见约 `57–58 GB/s`）；（2）跨 Socket 挂载桥接瓶颈：线程与 PCIe 设备分处不同 NUMA 节点时受限于片间 UPI 带宽；（3）IOMMU `strict` 模式：高频解映射触发同步 IOTLB 冲刷可砍半吞吐。
+- **③ 适用与失效边界**：`pcie` 给出物理链路层天花板。三处失效边界：（1）事务层 TLP 与数据链路层（DLL）封装二次折损：PCIe 3.0–5.0 每次 `64` 位寻址 DMA 写至少附带 `24 B` 封装（`16 B` TLP、`6 B` DLL、`2 B` 定界符，开 ECRC 加 `4 B`）。在 `MPS = 256 B` 下 PCIe 5.0 x16 有效 DMA 吞吐常见折损约 `10%–14%` 至 `54–56 GB/s`，开 `512 B` MPS 常见约 `57–58 GB/s`。（2）跨 Socket 挂载桥接瓶颈：线程与 PCIe 设备分处不同 NUMA 节点时受限于片间 UPI 带宽。（3）IOMMU `strict` 模式：高频解映射触发同步 IOTLB 冲刷可砍半吞吐。
 - **④ 复算与输出**（见 [SYS-06](./06-numa-pcie-iommu.md)、[SYS-08](./08-virtio-vfio-offload.md)、[SYS-18](./18-ai-node-architecture.md)）：
 
 ```bash
@@ -353,7 +350,7 @@ nested 2D page walk 35 refs (vs 5 native)
 
 ### 5.4 KVM Pre-Copy 热迁移耗时、脏页比与停机上限（`livemig`）
 
-- **① 数学表达式**：设虚机分配内存 $`M_{\text{GiB}}`$、写脏速率 $`R_{\text{dirty}}`$（`Gbps`）、迁移可用带宽 $`B_{\text{link}}`$（`Gbps`）、停机切换窗口预算 $`T_{\text{down}}`$（`ms`），则首轮全扫耗时 $`T_{\text{round1}}`$（`s`）、脏页带宽比 $`\rho_{\text{dirty}}`$ 与最终停机最多可拷数据量 $`M_{\text{stop}}`$（`MiB`）为 [[17]](https://www.usenix.org/legacy/event/nsdi05/tech/full_papers/clark/clark.pdf)：
+- **① 数学表达式**：设虚机分配内存 $`M_{\text{GiB}}`$、写脏速率 $`R_{\text{dirty}}`$（`Gbps`）、迁移可用带宽 $`B_{\text{link}}`$（`Gbps`）、停机切换窗口预算 $`T_{\text{down}}`$（`ms`）。首轮全扫耗时 $`T_{\text{round1}}`$（`s`）、脏页带宽比 $`\rho_{\text{dirty}}`$ 与最终停机最多可拷数据量 $`M_{\text{stop}}`$（`MiB`）如下 [[17]](https://www.usenix.org/legacy/event/nsdi05/tech/full_papers/clark/clark.pdf)：
 
 $$
 T_{\text{round1}} = \frac{M_{\text{GiB}} \times 1024^3 \times 8}{B_{\text{link}} \times 10^9}, \qquad \rho_{\text{dirty}} = \frac{R_{\text{dirty}}}{B_{\text{link}}}, \qquad M_{\text{stop}} = \frac{(B_{\text{link}} \times 10^9 / 8) \times (T_{\text{down}} / 1000)}{1024^2}
@@ -380,7 +377,7 @@ $$
 M_{\text{ws}} = M_{\text{used}} - M_{\text{inactive\_file}}, \qquad M_{\text{avail}} = M_{\text{total}} - M_{\text{ws}}, \qquad M_{\text{margin}} = M_{\text{avail}} - M_{\text{hard}}
 $$
 
-- **② 物理口径**：Kubelet 拒绝把活跃热页缓存 `active_file` 算作可回收内存 [[18]](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)。如下图所示，`128 GiB`（`128`）节点已用 `118 GiB`（`118`）、未分配空闲 `10.0 GiB`（`128 - 118`）、`inactive_file` `14.0 GiB` 时，`WorkingSet` 为 `104.0 GiB`，`available` 为 `24.0 GiB`，距硬驱逐线 `4.0 GiB` 尚有 `+20.0 GiB` 余量；但若全表扫描把冷缓存提拔为 `active_file`，无需新增匿名页即可瞬间吞掉 `14.0 GiB` 边际。
+- **② 物理口径**：Kubelet 拒绝把活跃热页缓存 `active_file` 算作可回收内存 [[18]](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)。如下图所示，`128 GiB`（`128`）节点已用 `118 GiB`（`118`）、未分配空闲 `10.0 GiB`（`128 - 118`）、`inactive_file` `14.0 GiB`。此时 `WorkingSet` 为 `104.0 GiB`，`available` 为 `24.0 GiB`，距硬驱逐线 `4.0 GiB` 尚有 `+20.0 GiB` 余量。但若全表扫描把冷缓存提拔为 `active_file`，无需新增匿名页即可迅速吞掉这 `14.0 GiB` 边际。
 
 ![104.0 GiB 工作集决定驱逐线，32.00 GiB 锁页焊死底盘](assets/22-system-arithmetic/fig-06.svg)
 
@@ -400,7 +397,7 @@ $$
 M_{\text{pinned}} = \frac{W \times B_{\text{MiB}} \times G}{1024}
 $$
 
-- **② 物理口径**：PyTorch `DataLoader` 开启 `pin_memory=True` 后将主机张量放入锁页内存以加速 H2D 传输 [[19]](https://pytorch.org/docs/stable/data.html#memory-pinning)；底层由 CUDA 驱动固定物理页帧供 PCIe DMA 直读（不等价于 `mlock()`、也不会像 `mlock()` 那样移入内核 `Unevictable` LRU 链表，但同样不可被 `kswapd` 换出回收）。`8` 卡机每卡开 `8` 个进程、每进程持 `512 MiB` 锁页池，即锁定 `32.00 GiB` 不可回收底盘（见上图底层红色层）。
+- **② 物理口径**：PyTorch `DataLoader` 开启 `pin_memory=True` 后将主机张量放入锁页内存以加速 H2D 传输 [[19]](https://pytorch.org/docs/stable/data.html#memory-pinning)。底层由 CUDA 驱动固定物理页帧供 PCIe DMA 直读；它不等价于 `mlock()`、不会移入 `Unevictable` LRU 链表，但同样不可被 `kswapd` 换出回收。`8` 卡机每卡开 `8` 个进程、每进程持 `512 MiB` 锁页池，即锁定 `32.00 GiB` 不可回收底盘（见上图底层红色层）。
 - **③ 适用与失效边界**：PyTorch 缓存分配器按历史最大 Batch 峰值驻留锁页块；容量规划还须额外加上 RDMA 网卡 `ibv_reg_mr` 与 NCCL 锁定的 `8–24 GiB` 物理内存。
 - **④ 复算与输出**（见 [SYS-18](./18-ai-node-architecture.md)）：
 
@@ -417,7 +414,7 @@ host locked (pinned) RAM 32.00 GiB
 
 ### 7.1 混合精度 AdamW 全量状态体积与同步落盘耗时（`ckpt`）
 
-- **① 数学表达式**：设参数量为 $`\Phi_{\text{B}}`$（十亿，$`10^9`$）、每参数状态字节数 $`b_{\text{param}}`$（`B/param`）、存储聚合写带宽 $`B_{\text{storage}}`$（十进制 `GB/s`），则状态十进制体积 $`S_{\text{GB}}`$、二进制体积 $`S_{\text{GiB}}`$ 与同步写停顿 $`T_{\text{write}}`$（`s`）为 [[20]](https://doi.org/10.1109/SC41405.2020.00024)：
+- **① 数学表达式**：设参数量为 $`\Phi_{\text{B}}`$（十亿，$`10^9`$）、每参数状态字节数 $`b_{\text{param}}`$（`B/param`）、存储聚合写带宽 $`B_{\text{storage}}`$（十进制 `GB/s`）。状态十进制体积 $`S_{\text{GB}}`$、二进制体积 $`S_{\text{GiB}}`$ 与同步写停顿 $`T_{\text{write}}`$（`s`）如下 [[20]](https://doi.org/10.1109/SC41405.2020.00024)：
 
 $$
 S_{\text{GB}} = \Phi_{\text{B}} \times b_{\text{param}}, \qquad S_{\text{GiB}} = \frac{\Phi_{\text{B}} \times 10^9 \times b_{\text{param}}}{1024^3}, \qquad T_{\text{write}} = \frac{S_{\text{GB}}}{B_{\text{storage}}}
@@ -434,17 +431,17 @@ state 1120.0 GB (1043.1 GiB), write stall 44.80 s
 
 ### 7.2 千机串联 MTBF 坍缩与 Young-Daly 最优存盘周期（`mtbf`）
 
-- **① 数学表达式**：设同步训练独占节点数 $`N \ge 1`$、单机平均无故障时间 $`\text{MTBF}_{\text{node}}`$（`h`）、单次存盘暴露净开销 $`C`$（`min`），则串联集群 MTBF（`h`）与 Young（1974）一阶最优存盘间隔 $`\tau_{\text{opt}}`$（`min`；Daly 2006 一阶修正式在其基础上减 $`C`$，当 $`C \ll \text{MTBF}_{\text{cluster}} \times 60`$ 时两者接近）为 [[26]](https://doi.org/10.1145/361147.361115) [[21]](https://doi.org/10.1016/j.future.2004.11.016)：
+- **① 数学表达式**：设同步训练独占节点数 $`N \ge 1`$、单机平均无故障时间 $`\text{MTBF}_{\text{node}}`$（`h`）、单次存盘暴露净开销 $`C`$（`min`）。串联集群 MTBF（`h`）与 Young（1974）一阶最优存盘间隔 $`\tau_{\text{opt}}`$（`min`）如下 [[26]](https://doi.org/10.1145/361147.361115) [[21]](https://doi.org/10.1016/j.future.2004.11.016)。Daly（2006）一阶修正式在其基础上减 $`C`$，当 $`C \ll \text{MTBF}_{\text{cluster}} \times 60`$ 时两者接近：
 
 $$
 \text{MTBF}_{\text{cluster}} = \frac{\text{MTBF}_{\text{node}}}{N}, \qquad \tau_{\text{opt}} = \sqrt{2 \times C \times \left(\text{MTBF}_{\text{cluster}} \times 60\right)}
 $$
 
-- **② 物理口径**：如下图所示，哪怕单机达到 `5` 年（`43800` 小时）才坏一次的高可靠性，串联 `1024` 台节点后集群 MTBF 也会除以 `1024` 坍缩至 `42.77` 小时（`42.77 h`）；将 `70B` 状态（`16 B/param` 计 `1120.0 GB`，`25 GB/s` 直写 `44.80 s`）连同屏障对齐与慢盘长尾的同步端到端暴露开销计为 `C=2 min`（`2` 分钟）时，每隔 `101.3 min` 存盘一次可令「存盘开销 + 故障回滚重算」总损耗最小化（约 `3.95%`；若进一步切为两级异步快照将 `C` 压至数秒，最优间隔与损耗还会大幅下降，见 `SYS-19`）。
+- **② 物理口径**：如下图所示，哪怕单机达到 `5` 年（`43800` 小时）才坏一次的高可靠性，串联 `1024` 台节点后集群 MTBF 也会除以 `1024` 降至 `42.77` 小时（`42.77 h`）。将 `70B` 状态（`1120.0 GB`，`25 GB/s` 写 `44.80 s`）连同屏障对齐与慢盘长尾的端到端暴露开销计为 `C=2 min`（`2` 分钟）时，每隔 `101.3 min` 存盘一次可令总损耗最小化（约 `3.95%`）。若进一步切为两级异步快照将 `C` 压至数秒，最优间隔与总损耗会降至更低（见 `SYS-19`）。
 
 ![千机集群 MTBF 缩至 42.77 小时，每 101.3 分钟存盘耗损最小](assets/22-system-arithmetic/fig-07.svg)
 
-- **③ 适用与失效边界**：要求无记忆泊松故障且 $`C \ll \text{MTBF}_{\text{cluster}} \times 60`$。当超万卡慢存储导致 $`C`$ 逼近集群 MTBF（记 $`M = \text{MTBF}_{\text{cluster}} \times 60`$）时，一阶式误差显著放大，须改用 Daly（2006）基于指数故障模型推导的高阶微扰修正式 $`\tau_{\text{Daly}} = \sqrt{2 C M}\left[1 + \frac{1}{3}\left(\frac{C}{2M}\right)^{1/2} + \frac{1}{9}\left(\frac{C}{2M}\right)\right] - C`$（$`C < 2M`$，等价于 Lambert $`W_0`$ 精确解）[[21]](https://doi.org/10.1016/j.future.2004.11.016)；工程上仍应配套预热备机池将重调度恢复时长 $`R`$ 压进分钟级以降低故障停机占比。
+- **③ 适用与失效边界**：要求无记忆泊松故障且 $`C \ll \text{MTBF}_{\text{cluster}} \times 60`$。当超万卡慢存储导致 $`C`$ 逼近集群 MTBF（记 $`M = 60\,\text{MTBF}_{\text{cluster}}`$）时，一阶式误差会迅速放大。此时须改用 Daly（2006）高阶微扰修正式（$`C < 2M`$，等价于 Lambert $`W_0`$ 解）[[21]](https://doi.org/10.1016/j.future.2004.11.016)：$`\tau_{\text{Daly}} = \sqrt{2 C M}[1 + \frac{1}{3}(\frac{C}{2M})^{1/2} + \frac{1}{9}(\frac{C}{2M})] - C`$。工程上仍应配套预热备机池将重调度恢复时长 $`R`$ 压进分钟级，以降低故障停机占比。
 - **④ 复算与输出**（见 [SYS-19](./19-ai-storage-checkpoint.md)、[SYS-20](./20-gpu-cluster-sre.md)）：
 
 ```bash
@@ -509,10 +506,10 @@ cluster MTBF 42.77 h, Young-Daly optimal ckpt every 101.3 min
 
 ## 延伸阅读
 
-- 📎 [SYS-00｜索引｜SRE-System：地图、篇目与阅读路径](./README.md)：按五阶段检索各专题底层机制。
-- 📎 [SYS-21｜索引｜系统排障 Runbook 总表与系统级故障案例库](./21-system-runbook-index.md)：黄金十分钟分流与故障案例库。
-- 📎 [`SRE-Network`](https://zyaochen.github.io/sre-network/)：跨机网络带宽时延积（BDP）、TCP 吞吐上限与 RoCEv2 水线算术。
-- 📎 [`从 0 开始 GPU 优化`](https://zyaochen.github.io/zero-to-gpu/)：GPU 算术强度、Roofline 拐点与 Tensor Core MFU 核算。
+- [SYS-00｜索引｜SRE-System：地图、篇目与阅读路径](./README.md)：按五阶段检索各专题底层机制。
+- [SYS-21｜索引｜系统排障 Runbook 总表与系统级故障案例库](./21-system-runbook-index.md)：黄金十分钟分流与故障案例库。
+- [`SRE-Network`](https://zyaochen.github.io/sre-network/)：跨机网络带宽时延积（BDP）、TCP 吞吐上限与 RoCEv2 水线算术。
+- [`从 0 开始 GPU 优化`](https://zyaochen.github.io/zero-to-gpu/)：GPU 算术强度、Roofline 拐点与 Tensor Core MFU 核算。
 
 ## 参考文献
 

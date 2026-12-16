@@ -1,20 +1,17 @@
 # SYS-14｜集群与混部｜Kubernetes 调度与拓扑对齐：打分流水线、CPU/Topology Manager 与调度吞吐
 
-> **一句话**：把 `5,000` 节点 Kubernetes 集群当成扁平分配器、把双路 `64` 核 `8` 卡机器当成同质算力桶，必撞四堵系统高墙——全命名空间无界 `PodAntiAffinity` 扫描可将大规模集群调度吞吐从百级 `pods/s` 压低至个位数 `pods/s`、静态 `requests` 脱离实际负载造成「冷机 `<20%` 空转与热机 `>75%` 打爆」并存、盲目派发 Guaranteed Pod 撞上 Kubelet `single-numa-node` 诱发千级 `TopologyAffinityError` 失败副本风暴压垮 etcd，以及批处理逐 Pod 贪婪占卡令双作业各卡在 `4/8` 陷入 `0%` 产出死锁；贯通 QueueingHint 采样流水线、Trimaran/Descheduler 重平衡、NRT + `single-numa-node` 绑核与 `PodGroup` 原子预留，方能兼顾百级调度吞吐与单机 `80 ns` 本地确定性。
->
-> 🎯 **这篇文档解决什么问题**：线上大规模集群常撞见四类反常识现场——「集群剩 `30%` 空闲核，扩容 `2,000` 副本卡 `Pending` 逾 `20` 分钟，吞吐跌破个位数」、「开 `MostAllocated` 装箱后局部宿主机 CPU 冲上 `90%`，切回 `LeastAllocated` 又因碎片锁死整机无法缩容」、「推理节点开启 `single-numa-node` 后几分钟刷出上万个 `TopologyAffinityError` 废弃 Pod」、「两个 `8` 卡训练任务在仅余 `8` 张空闲 GPU 的池子里各抢 `4` 张卡僵持整夜」。本篇从 `kube-scheduler` 源码流水线下钻至宿主机 `/var/lib/kubelet/cpu_manager_state` 位掩码，给出定量算术与闭环治理方案。
->
-> 使用方式：第 1 章剖析三级队列、K8s `1.28` QueueingHint、串行/异步双周期、`percentageOfNodesToScore` 采样及 `PodAntiAffinity` 与 `TopologySpreadConstraints` 复杂度差异；第 2 章拆解静态 `requests` 失真与 Trimaran + Descheduler + `PDB` 再平衡；第 3 章贯通 Kubelet `CPU / Memory / Topology Manager` 与 NFD/NRT 拓扑回传；第 4 章解析分布式死锁与 Volcano / Kueue / Coscheduling 成组调度；第 5 章复盘三起典型故障。急救直翻第 6 章执行 12 项 Runbook。公开机制核对于 2026 年 12 月（Kubernetes `v1.28`–`v1.31`）。
+> 把 `5,000` 节点 Kubernetes 集群视为扁平资源池或忽视双路 `64` 核 `8` 卡节点的 NUMA 拓扑，常导致无界 `PodAntiAffinity` 拖垮调度吞吐、冷热机失衡、单机 `single-numa-node` 拒收风暴压垮 etcd，以及多机训练逐 Pod 占卡死锁。
+> 本篇从 `kube-scheduler` 源码流水线下钻至宿主机 `/var/lib/kubelet/cpu_manager_state` 位掩码，拆解采样流水线、动态重平衡、NRT 拓扑对齐与成组调度机制。公开机制核对于 2026 年 12 月（Kubernetes `v1.28`–`v1.31`）。
 
-## 导读 · 先给结论
+## 核心结论
 
-- **串行调度周期防超卖竞态，异步绑定周期掩盖网络写入，`5,000` 节点规模靠 `10%` 采样守住百级吞吐**。承袭 Google Borg 与 Omega 架构 [[1]](https://doi.org/10.1145/2741948.2741964) [[2]](https://doi.org/10.1145/2465351.2465386)，`kube-scheduler` 在 Scheduling Cycle 单协程内串行执行 `PreFilter → Filter → PostFilter → PreScore → Score → Reserve`（单 Pod 内默认 `16` 协程并发筛节点），经 `AssumePod` 乐观扣减缓存后立即切换下一枚 Pod，将 `Permit → PreBind → Bind` 剥离至后台并发 Binding Cycle [[3]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/624-scheduling-framework)。`5,000` 节点下 `percentageOfNodesToScore` 自适应采样 `10%`（攒够 `500` 台可行节点即截断打分）[[5]](https://kubernetes.io/docs/concepts/scheduling-eviction/scheduler-perf-tuning/)，默认调度器通常可维持约 `100–150 pods/s` 吞吐 [[4]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/4247-queueinghint)。
-- **无界 `PodAntiAffinity` 的跨命名空间匹配会将大规模集群调度吞吐从百级 `pods/s` 压低至个位数 `pods/s`**。当待调度 Pod 携带 `PodAntiAffinity` 或集群中大量存量 Pod 带硬反亲和规则时，`InterPodAffinity` 必须在 `PreFilter` 阶段双向匹配存量 Pod 与拓扑域，未限命名空间（如 `namespaceSelector: {}`）会显著放大扫描开销。改用桶计数线性的 `TopologySpreadConstraints` [[6]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/895-pod-topology-spread) 才能消除对称扫描瓶颈。
-- **静态 `requests` 失真须靠 Trimaran 真实指标打分叠合 Descheduler + `PDB` 闭环纠偏**。`LeastAllocated` 将声明水位摊在 `30%–45%` 阻碍缩容，`MostAllocated` 压上 `>80%` 易冲高物理负载至 `90%` [[8]](https://kubernetes.io/docs/concepts/scheduling-eviction/resource-bin-packing/)。用 Trimaran（`TargetLoadPacking` 控真实 CPU 于 `65%`，`LoadVariationRiskBalancing` 惩罚均值 $`\mu`$ 与标准差 $`\sigma`$）[[9]](https://github.com/kubernetes-sigs/scheduler-plugins/tree/master/pkg/trimaran) 配合 Descheduler 每 `5 min` 驱逐 `>75%` 热机副本填向 `<20%` 冷机并严守 `PDB` [[10]](https://github.com/kubernetes-sigs/descheduler) [[11]](https://kubernetes.io/docs/tasks/run-application/configure-pdb/)，可令真实水位收敛于 `40%–65%`。
-- **双路 NUMA / `8` 卡节点缺单机协同必遭 `140 ns` 跨跳或 `TopologyAffinityError` 风暴**。跨 Socket 访存延迟从 `80 ns` 升至 `140 ns` 且丢本地 `L3` DDIO（见 [SYS-06](./06-numa-pcie-iommu.md)）。Kubelet 靠 `CPU Manager`（`static` + `full-pcpus-only`） [[12]](https://kubernetes.io/docs/tasks/administer-cluster/cpu-management-policies/)、`Memory Manager` [[13]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/1769-memory-manager) 与 `Topology Manager`（`single-numa-node`） [[14]](https://kubernetes.io/docs/tasks/administer-cluster/topology-manager/) 锁死同域；并须部署 NFD + NRT CRD 上推单域余量至 `Filter` 预筛，大幅减少盲目派发与准入重试 [[15]](https://github.com/kubernetes-sigs/scheduler-plugins/tree/master/pkg/noderesourcetopology) [[16]](https://kubernetes-sigs.github.io/node-feature-discovery/)。
+- **串行调度周期防超卖竞态，异步绑定周期掩盖网络写入，`5,000` 节点规模靠 `10%` 采样守住百级吞吐**。承袭 Google Borg 与 Omega 架构 [[1]](https://doi.org/10.1145/2741948.2741964) [[2]](https://doi.org/10.1145/2465351.2465386)，`kube-scheduler` 在 Scheduling Cycle 单协程内串行执行 `PreFilter → Filter → PostFilter → PreScore → Score → Reserve`（单 Pod 内默认 `16` 协程并发筛节点）。经 `AssumePod` 乐观扣减缓存后主协程立即切换下一枚 Pod，将 `Permit → PreBind → Bind` 剥离至后台并发 Binding Cycle [[3]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/624-scheduling-framework)。`5,000` 节点下 `percentageOfNodesToScore` 自适应采样 `10%`（攒够 `500` 台可行节点即截断打分）[[5]](https://kubernetes.io/docs/concepts/scheduling-eviction/scheduler-perf-tuning/)，默认调度器通常可维持约 `100–150 pods/s` 吞吐 [[4]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/4247-queueinghint)。
+- **无界 `PodAntiAffinity` 的跨命名空间匹配会将大规模集群调度吞吐从百级 `pods/s` 压低至个位数 `pods/s`**。当待调度 Pod 携带 `PodAntiAffinity` 或集群中大量存量 Pod 带硬反亲和规则时，`InterPodAffinity` 必须在 `PreFilter` 阶段双向匹配存量 Pod 与拓扑域，未限命名空间（如 `namespaceSelector: {}`）会成倍放大扫描开销。改用桶计数线性的 `TopologySpreadConstraints` [[6]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/895-pod-topology-spread) 才能消除对称扫描瓶颈。
+- **静态 `requests` 失真须靠 Trimaran 真实指标打分叠加 Descheduler + `PDB` 持续纠偏**。`LeastAllocated` 将声明水位摊在 `30%–45%` 阻碍缩容，`MostAllocated` 压上 `>80%` 易冲高物理负载至 `90%` [[8]](https://kubernetes.io/docs/concepts/scheduling-eviction/resource-bin-packing/)。Trimaran 的 `TargetLoadPacking` 将真实 CPU 控在 `65%`，`LoadVariationRiskBalancing` 同时惩罚均值 $`\mu`$ 与标准差 $`\sigma`$ [[9]](https://github.com/kubernetes-sigs/scheduler-plugins/tree/master/pkg/trimaran)。再配合 Descheduler 每 `5 min` 驱逐 `>75%` 热机副本填向 `<20%` 冷机并严守 `PDB` [[10]](https://github.com/kubernetes-sigs/descheduler) [[11]](https://kubernetes.io/docs/tasks/run-application/configure-pdb/)，可令真实水位收敛于 `40%–65%`。
+- **双路 NUMA / `8` 卡节点缺单机协同必遭 `140 ns` 跨跳或 `TopologyAffinityError` 风暴**。跨 Socket 访存延迟从 `80 ns` 升至 `140 ns` 且丢本地 `L3` DDIO（见 [SYS-06](./06-numa-pcie-iommu.md)）。Kubelet 靠 `CPU Manager`（`static` + `full-pcpus-only`） [[12]](https://kubernetes.io/docs/tasks/administer-cluster/cpu-management-policies/)、`Memory Manager` [[13]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/1769-memory-manager) 与 `Topology Manager`（`single-numa-node`） [[14]](https://kubernetes.io/docs/tasks/administer-cluster/topology-manager/) 锁死同域；并须部署 NFD + NRT CRD 上推单域余量至 `Filter` 预筛，减少盲目派发与准入重试 [[15]](https://github.com/kubernetes-sigs/scheduler-plugins/tree/master/pkg/noderesourcetopology) [[16]](https://kubernetes-sigs.github.io/node-feature-discovery/)。
 - **紧耦合训练与批处理必须用 `PodGroup` `minMember` 实施 All-or-Nothing 原子预留**。分布式训练要求全部 GPU 同时就绪（Gang Scheduling）[[20]](https://www.usenix.org/conference/atc19/presentation/jeon)，若按逐 Pod 贪婪分配，双 `8` 卡作业并发争抢 `8` 张空闲卡时可能各占 `4` 卡（`4/8`）互等、产出归 `0%`。借助 Coscheduling（`Permit` 最长等 `15 min`，超时 `Unreserve` 退回 `4` 卡）[[17]](https://github.com/kubernetes-sigs/scheduler-plugins/tree/master/pkg/coscheduling)、Volcano 或 Kueue 队列借还抢占 [[18]](https://volcano.sh/en/docs/architecture/) [[19]](https://kueue.sigs.k8s.io/docs/concepts/)，凑齐 `8/8` 后方才放行绑定。
 
-本篇将四个核心维度锚定在控制面与单机交界：执行与调度覆盖三队列唤醒、采样截断、`full-pcpus-only` 防超线程争抢与成组放行；地址与容量对齐静态 `requests` 与真实水位、`Memory Manager` 锁页及 NRT 余量；持久化与吞吐管控异步 `Bind` 写 etcd 速率与卷预绑定延迟；隔离与护栏落实 `PDB` 底线、`single-numa-node` 准入与 `ClusterQueue` 抢占边界。内存容量统一采用二进制 `KiB / MiB / GiB / TiB`。
+本篇将四个核心维度锚定在控制面与单机交界：执行与调度覆盖三队列唤醒、采样截断、`full-pcpus-only` 防超线程争抢与成组放行；地址与容量对齐静态 `requests` 与真实水位、`Memory Manager` 锁页及 NRT 余量；持久化与吞吐管控异步 `Bind` 写 etcd 速率与卷预绑定延迟；隔离与防护落实 `PDB` 底线、`single-numa-node` 准入与 `ClusterQueue` 抢占边界。内存容量统一采用二进制 `KiB / MiB / GiB / TiB`。
 
 ![从批处理准入到单机绑核，四层过滤决定调度吞吐与微拓扑](assets/14-k8s-scheduler-numa/fig-01.svg)
 
@@ -34,13 +31,13 @@
 
 ### 1.1 三级调度队列与 K8s 1.28+ `QueueingHint` 精准唤醒
 
-沿袭 Borg 与 Omega「本地状态缓存 + 冲突退避」范式 [[1]](https://doi.org/10.1145/2741948.2741964) [[2]](https://doi.org/10.1145/2465351.2465386)，`kube-scheduler` 通过 Informer 在内存维护 `Scheduler Cache`，并用 `PriorityQueue`（`pkg/scheduler/internal/queue/scheduling_queue.go`）的三级结构流转待调度 Pod：
+沿袭 Borg 与 Omega「本地状态缓存 + 冲突退避」设计 [[1]](https://doi.org/10.1145/2741948.2741964) [[2]](https://doi.org/10.1145/2465351.2465386)，`kube-scheduler` 通过 Informer 在内存维护 `Scheduler Cache`，并用 `PriorityQueue`（源码位于 `scheduling_queue.go`）的三级结构流转待调度 Pod：
 
 1. **`activeQ`（活跃最大堆）**：按 `Priority` 与创建时间戳排序，主调度协程唯一从 `activeQ.Pop()` 取 Pod。
 2. **`backoffQ`（指数退避最小堆）**：连续失败被唤醒的 Pod 先按退避窗口冷却（默认初始 `1 s`、翻倍封顶 `10 s`），防止坏 Pod 霸占主循环，到期后刷入 `activeQ`。
-3. **`unschedulablePods`（不可调度滞留池）**：当轮 `Filter` 全军覆没且 `PostFilter` 抢占无果的 Pod 驻留于此，后台兜底协程每 `30 s` 运行一次（`flushUnschedulablePodsLeftover`），将滞留超过默认 `5 min`（`podMaxInUnschedulablePodsDuration`）的超时孤儿刷出以防漏事件饿死。
+3. **`unschedulablePods`（不可调度滞留池）**：当轮 `Filter` 全部失败且 `PostFilter` 抢占无果的 Pod 驻留于此。后台兜底协程每 `30 s` 运行一次（`flushUnschedulablePodsLeftover`），将滞留超过默认 `5 min`（`podMaxInUnschedulablePodsDuration`）的超时 Pod 刷出，防止漏事件饿死。
 
-K8s `1.28` 之前，粗粒度 `ClusterEvent` 极易触发无效唤醒风暴：池中滞留 `3,000` 个缺 GPU 的 Pod 时，任意节点释放 `500m` CPU 都会将它们成批踢回 `activeQ` 白跑一轮 `Filter`。K8s `1.28` 引入特性门控 `SchedulerQueueingHints`（KEP-4247，`v1.32` 进入 Beta 默认开启、`v1.34` 稳定） [[4]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/4247-queueinghint)，为当初投反对票的插件（记录于 `pInfo.UnschedulablePlugins`）注册回调 `QueueingHintFn(logger, pod, oldObj, newObj)`：事件到达时插件原地比对新旧对象（如 `NodeResourcesFit` 发现仅释放 CPU 而非所需的 `nvidia.com/gpu`），当场返回 `QueueSkip` 按兵不动，唯有真能令该 Pod 翻盘的事件才返回 `Queue`，显著减少混部大集群的无效重调度。
+K8s `1.28` 之前，粗粒度 `ClusterEvent` 极易触发无效唤醒风暴：池中滞留 `3,000` 个缺 GPU 的 Pod 时，任意节点释放 `500m` CPU 都会将它们成批踢回 `activeQ` 白跑一轮 `Filter`。K8s `1.28` 引入特性门控 `SchedulerQueueingHints`（KEP-4247，`v1.32` 进入 Beta 默认开启、`v1.34` 稳定） [[4]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/4247-queueinghint)。它为投反对票的插件（记录于 `pInfo.UnschedulablePlugins`）注册回调 `QueueingHintFn(logger, pod, oldObj, newObj)`。事件到达时插件原地比对新旧对象，例如 `NodeResourcesFit` 发现仅释放 CPU 而非所需的 `nvidia.com/gpu`，便直接返回 `QueueSkip` 保持静默；唯有真能令该 Pod 翻盘的事件才返回 `Queue`，避免混部大集群的无效重调度。
 
 ### 1.2 串行 Scheduling Cycle 与异步并发 Binding Cycle
 
@@ -48,20 +45,20 @@ KEP-624 Scheduling Framework 将单次调度拆为并发语义相反的两个周
 
 ![串行调度周期防分配竞态，异步绑定周期靠并发拉升吞吐](assets/14-k8s-scheduler-numa/fig-02.svg)
 
-- **Scheduling Cycle（单协程串行，防超卖竞态）**：若两枚各需 `4 GiB` 的 Pod 并发读同一快照，会把仅剩 `4 GiB` 的节点双重分配。主协程每次只取 `1` 枚 Pod 在只读 `Snapshot` 上串行推进：`PreFilter`（校验全局前置条件并写 `CycleState`）→ `Filter`（单 Pod 内默认开 `16` 个协程并发筛可行节点）→ `PostFilter`（仅在 `0` 台可行节点时触发抢占提名 `nominatedNodeName`）→ `PreScore` → `Score`（`16` 协程打分并归一化至 `[0, 100]`，按权重求和 $`S_{\text{total}}(n) = \sum_k w_k S_k(n)`$）→ `Reserve` & `AssumePod`。`AssumePod` 在内存缓存中乐观扣减目标节点资源后立即结束本轮，主协程毫秒级回取下一枚 Pod。
-- **Binding Cycle（多协程异步并发，掩盖外部 I/O）**：独立后台 goroutine 接管耗时的外部交互：`Permit`（返回 `Approve`、`Reject` 或挂起 `Wait`，最长等 `15 min`）→ `PreBind`（如 CSI 卷控制面预挂载）→ `Bind`（写 APIServer `pods/binding` 落盘 etcd）。任一步失败即回调 `Unreserve` 与 `ForgetPod` 退还乐观预扣容量，将 Pod 退回滞留池。
+- **Scheduling Cycle（单协程串行，防超卖竞态）**：若两枚各需 `4 GiB` 的 Pod 并发读同一快照，会把仅剩 `4 GiB` 的节点双重分配。主协程每次只取 `1` 枚 Pod 在只读 `Snapshot` 上串行推进：先经 `PreFilter`（校验全局前置条件并写 `CycleState`）、`Filter`（单 Pod 内默认开 `16` 个协程并发筛可行节点）和 `PostFilter`（仅在 `0` 台可行节点时触发抢占提名 `nominatedNodeName`）。随后进入 `PreScore` 与 `Score`，由 `16` 协程打分并归一化至 `[0, 100]`，按权重求和 $`S_{\text{total}}(n) = \sum_k w_k S_k(n)`$，最后由 `Reserve` 与 `AssumePod` 在内存缓存中乐观扣减目标节点资源后立即结束本轮，主协程毫秒级回取下一枚 Pod。
+- **Binding Cycle（多协程异步并发，掩盖外部 I/O）**：独立后台 goroutine 接管耗时的外部交互。它依次执行 `Permit`（返回 `Approve`、`Reject` 或挂起 `Wait`，最长等 `15 min`）、`PreBind`（如 CSI 卷控制面预挂载）与 `Bind`（写 APIServer `pods/binding` 落盘 etcd）。任一步失败即回调 `Unreserve` 与 `ForgetPod` 退还乐观预扣容量，将 Pod 退回滞留池。
 
 ### 1.3 `5,000` 节点采样截断算术：`percentageOfNodesToScore`
 
-Borg 论文（Relaxed randomization）与 Kubernetes 调度调优实践均表明：在大规模节点池中攒够局部可行集即截断打分，可在保持接近全量扫描放置质量的同时大幅缩短单次调度耗时 [[1]](https://doi.org/10.1145/2741948.2741964) [[5]](https://kubernetes.io/docs/concepts/scheduling-eviction/scheduler-perf-tuning/)。`kube-scheduler` 通过 `percentageOfNodesToScore` 控制跨可用区轮询游标攒够比例即截断 `Filter`，未显式配置时按自适应线性衰减公式计算（保底至少找 `100` 台，比例下限 $`P_{\min} = 5\%`$）：
+Borg 论文（Relaxed randomization）与 Kubernetes 调度调优实践均表明：在大规模节点池中攒够局部可行集即截断打分，可在保持接近全量扫描放置质量的同时成倍缩短单次调度耗时 [[1]](https://doi.org/10.1145/2741948.2741964) [[5]](https://kubernetes.io/docs/concepts/scheduling-eviction/scheduler-perf-tuning/)。`kube-scheduler` 通过 `percentageOfNodesToScore` 控制跨可用区轮询游标攒够比例即截断 `Filter`，未显式配置时按自适应线性衰减公式计算（保底至少找 `100` 台，比例下限 $`P_{\min} = 5\%`$）：
 
 $$P_{\text{score}}(N) = \max\!\left(P_{\min},\; 50 - \left\lfloor \frac{N}{125} \right\rfloor \right)\%$$
 
 代入复算：$`N = 500`$ 时采样 `46%`（`230` 台）；$`N = 2,500`$ 时采样 `30%`（`750` 台）；当 $`N = 5,000`$ 时，$`50 - 40 = 10\%`$，找满 `500` 台可行节点即送入 `Score`（手动配 `5` 则缩至 `250` 台）。注意反面陷阱：当某 Pod 全集群 `0` 台可行时，调度器为凑满 `500` 台配额，不得不把 `5,000` 台节点全量扫穿才宣告失败。
 
-### 1.4 无界 `PodAntiAffinity` 吞吐雪崩与 `TopologySpreadConstraints` 破局
+### 1.4 无界 `PodAntiAffinity` 吞吐退化与 `TopologySpreadConstraints` 替代方案
 
-大规模集群中常见性能隐患是未限制命名空间或被广泛配置的硬反亲和 `PodAntiAffinity` [[6]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/895-pod-topology-spread)。根源在于 `InterPodAffinity` 的双向对称性（Symmetry）：调度器一方面须对自身携带亲和/反亲和的新 Pod `P_new` 扫描全集群存量 Pod（`nodeInfo.Pods`）以统计各拓扑域命中数，另一方面即便 `P_new` 无亲和词条，也须核查已带硬反亲和规则的存量 Pod 集合（`PodsWithRequiredAntiAffinity`）是否排斥 `P_new`；在 `K8s 1.18` 之前更存在严重的 $`O(N^2)`$ 退化 [[7]](https://openai.com/index/scaling-kubernetes-to-7500-nodes/)，而在 `v1.28`–`v1.31` 中若大量 Pod 携带宽域 `topologyKey` 或 `namespaceSelector: {}`，跨命名空间与全量匹配仍会显著拉高 `PreFilter` 与 `PreScore` 耗时。
+大规模集群中常见性能隐患是未限制命名空间或被广泛配置的硬反亲和 `PodAntiAffinity` [[6]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/895-pod-topology-spread)。根源在于 `InterPodAffinity` 的双向对称性（Symmetry）：调度器一方面须对自身携带亲和或反亲和的新 Pod `P_new` 扫描全集群存量 Pod（`nodeInfo.Pods`）以统计各拓扑域命中数。另一方面，即便 `P_new` 无亲和词条，也须核查已带硬反亲和规则的存量 Pod 集合（`PodsWithRequiredAntiAffinity`）是否排斥 `P_new`。在 `K8s 1.18` 之前更存在严重的 $`O(N^2)`$ 退化 [[7]](https://openai.com/index/scaling-kubernetes-to-7500-nodes/)；而在 `v1.28`–`v1.31` 中若大量 Pod 携带宽域 `topologyKey` 或 `namespaceSelector: {}`，跨命名空间与全量匹配仍会推高 `PreFilter` 与 `PreScore` 耗时。
 
 ![无界 PodAntiAffinity 令 5,000 节点调度吞吐跌至 5 pods/s](assets/14-k8s-scheduler-numa/fig-03.svg)
 
@@ -74,7 +71,7 @@ $$P_{\text{score}}(N) = \max\!\left(P_{\min},\; 50 - \left\lfloor \frac{N}{125} 
 | `2,500` 台 | `180 pods/s` | `55 pods/s` | `11 pods/s` | 遍历数万 `PodInfo` 饱和主线程 |
 | `5,000` 台 | `155 pods/s` | `28 pods/s` | `5 pods/s` | 跌至 `5 pods/s`，扩 `3,000` 副本卡 `10 min` |
 
-破局方案是全面改用 `TopologySpreadConstraints`（KEP-895）[[6]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/895-pod-topology-spread)：只统计同业务自身 `labelSelector` 在各拓扑桶的整数计数 $`C_i`$，无反向扫描负担，`Filter` 仅做 $`O(1)`$ 减法 $`(C_{\text{zone}} + 1) - C_{\min} \le \text{maxSkew}`$（复杂度 $`O(N_{\text{nodes}} + N_{\text{topologies}})`$），配合 `matchLabelKeys: [pod-template-hash]`（K8s `1.25` Alpha、`1.27` Beta 默认开启）隔离滚动升级新旧副本偏斜：
+标准替代方案是改用 `TopologySpreadConstraints`（KEP-895）[[6]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/895-pod-topology-spread)：只统计同业务自身 `labelSelector` 在各拓扑桶的整数计数 $`C_i`$，无反向扫描负担。`Filter` 阶段仅做 $`O(1)`$ 减法 $`(C_{\text{zone}} + 1) - C_{\min} \le \text{maxSkew}`$，复杂度为 $`O(N_{\text{nodes}} + N_{\text{topologies}})`$；配合 `matchLabelKeys: [pod-template-hash]`（K8s `1.25` Alpha、`1.27` Beta 默认开启）即可隔离滚动升级新旧副本偏斜：
 
 ```yaml
 spec:
@@ -105,18 +102,18 @@ spec:
 
 SIG-Scheduling Trimaran 通过旁路 `load-watcher` 周期拉取 Prometheus 节点真实利用率均值 $`\mu_n`$ 与标准差 $`\sigma_n`$ 供打分插件无阻塞读取 [[9]](https://github.com/kubernetes-sigs/scheduler-plugins/tree/master/pkg/trimaran)：
 
-1. **`TargetLoadPacking`**：可配置真实物理 CPU 目标线 `targetUtilization`（源码默认 `40%`，文档建议设为期望上限减 `10%`，此处以配置 `65%` 为例）——预测放入新 Pod 后真实水位 $`U_n \le 65\%`$ 时分数随利用率递增（填实虚报 `requests` 的冷机以腾空尾机缩容）；一旦 $`U_n > 65\%`$ 得分断崖下降，哪怕静态声明仅占 `30%` 也果断绕行。
+1. **`TargetLoadPacking`**：可配置真实物理 CPU 目标线 `targetUtilization`（源码默认 `40%`，文档建议设为期望上限减 `10%`，此处以配置 `65%` 为例）。当预测放入新 Pod 后真实水位 $`U_n \le 65\%`$ 时，分数随利用率递增，以填实虚报 `requests` 的冷机并腾空尾机缩容；一旦 $`U_n > 65\%`$ 得分陡降，哪怕静态声明仅占 `30%` 也果断绕行。
 2. **`LoadVariationRiskBalancing`**：同时惩罚均值与脉冲抖动标准差（默认系数 $`k = 1`$）：
    $$R_n = \frac{\mu_n + k \cdot \sigma_n}{C_n}, \quad S_{\text{risk}}(n) = \text{clip}\!\left(\left(1 - \frac{R_n}{2}\right) \times 100,\; 0,\; 100\right)$$
    同样均值 $`\mu = 50\%`$ 的两台机器，稳态机（$`\sigma = 2\%`$）得 `74` 分，锯齿脉冲机（$`\sigma = 30\%`$）降至 `60` 分，自动保护延迟敏感副本。
 
 ### 2.3 Descheduler + `PodDisruptionBudget`（PDB）在线再平衡控制环
 
-针对绑定后流量漂移造成的存量偏斜，后台控制器 Descheduler [[10]](https://github.com/kubernetes-sigs/descheduler) 构成五步闭环：
+针对绑定后流量漂移造成的存量偏斜，后台控制器 Descheduler [[10]](https://github.com/kubernetes-sigs/descheduler) 构成五步控制循环：
 
 ![Descheduler 按真实水位驱逐偏斜副本，PDB 守住最小可用底线](assets/14-k8s-scheduler-numa/fig-05.svg)
 
-开启 `metricsUtilization` 后，`LowNodeUtilization` 按配置周期（如 `5 min`）拉取真实水位核验：仅当集群同时存在 `<20%` 冷机与 `>75%` 热机时，先按 Pod 优先级由低到高排序、同优先级内再按 `BestEffort → Burstable → Guaranteed` 顺序在热机筛选可重建副本（跳过 DaemonSet 与本地卷；注意在启用真实指标模式下每轮每台热机最多驱逐 `1` 个 Pod，`maxNoOfPodsToEvictPerNode: 3` 仅作为跨全部策略的单机总上限），通过 `pods/eviction` 子资源接口发起驱逐 [[11]](https://kubernetes.io/docs/tasks/run-application/configure-pdb/)。APIServer 在 etcd 事务内强校验目标业务 `PDB`（`minAvailable`），额度不足即拒回 `429`；获准驱逐后新建副本经 Trimaran 重放置落入温机，令全池真实水位收敛于 `40%–65%`。
+开启 `metricsUtilization` 后，`LowNodeUtilization` 按配置周期（如 `5 min`）拉取真实水位核验。仅当集群同时存在 `<20%` 冷机与 `>75%` 热机时，它才按 Pod 优先级由低到高排序，同优先级内再按 `BestEffort → Burstable → Guaranteed` 顺序在热机筛选可重建副本（跳过 DaemonSet 与本地卷）。在启用真实指标模式下，每轮每台热机最多驱逐 `1` 个 Pod，`maxNoOfPodsToEvictPerNode: 3` 仅作为跨全部策略的单机总上限，所有驱逐均通过 `pods/eviction` 子资源接口发起 [[11]](https://kubernetes.io/docs/tasks/run-application/configure-pdb/)。APIServer 在 etcd 事务内强校验目标业务 `PDB`（`minAvailable`），额度不足即拒回 `429`；获准驱逐后新建副本经 Trimaran 重放置落入温机，令全池真实水位收敛于 `40%–65%`。
 
 ```yaml
 apiVersion: "descheduler/v1alpha2"
@@ -145,10 +142,10 @@ profiles:
 
 ### 3.1 Kubelet `CPU Manager`：`static` 独占池与 `full-pcpus-only`
 
-开启 `cpuManagerPolicy: static` 后，Kubelet 将绑核分配持久化于 `/var/lib/kubelet/cpu_manager_state` [[12]](https://kubernetes.io/docs/tasks/administer-cluster/cpu-management-policies/)：唯有 `Guaranteed` QoS 且申请整数核（`>= 1`）的容器才能从 `defaultCpuSet` 共享池切走专属核写入 `cpuset.cpus`（同步从所有共享容器掩码中剔除）。生产环境须配齐关键选件：
+开启 `cpuManagerPolicy: static` 后，Kubelet 将绑核分配持久化于 `/var/lib/kubelet/cpu_manager_state` [[12]](https://kubernetes.io/docs/tasks/administer-cluster/cpu-management-policies/)。唯有 `Guaranteed` QoS 且申请整数核（`>= 1`）的容器才能从 `defaultCpuSet` 共享池切走专属核写入 `cpuset.cpus`，同时将其从所有共享容器掩码中剔除。生产环境须配齐两项关键选件：
 
 - **`full-pcpus-only=true`（`v1.22` Alpha、`v1.23` Beta 默认可见、`v1.33` GA）**：防止申请奇数核（如 `3` 核）时切出落单超线程，致其同物理核兄弟留在共享池被批处理争抢 ALU 与 `L1/L2` 导致 IPC 明显下降；开启后强制按整物理核偶数倍分配，违者报 `SMTAlignmentError`。
-- **`distribute-cpus-across-numa=true`（`v1.28`–`v1.31` 仍处 Alpha、须启用 `CPUManagerPolicyAlphaOptions`，`v1.33` 起进入 Beta 默认可见）**：跨 NUMA 大规格容器在各受选域对称均摊核数。
+- **`distribute-cpus-across-numa=true`**：`v1.28`–`v1.31` 处于 Alpha，须启用 `CPUManagerPolicyAlphaOptions`，`v1.33` 起进入 Beta 默认可见，用于跨 NUMA 大规格容器在各受选域对称均摊核数。
 
 ```bash
 $ sudo jq . /var/lib/kubelet/cpu_manager_state
@@ -161,15 +158,15 @@ $ sudo jq . /var/lib/kubelet/cpu_manager_state
 
 ### 3.2 `Memory Manager` 与 `Topology Manager` 位掩码协商机制
 
-`Memory Manager`（`Static`，KEP-1769） [[13]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/1769-memory-manager) 在 `/var/lib/kubelet/memory_manager_state` 追踪各节点常规页与大页余量并锁死 `cpuset.mems`（保证 `100%` 本地 `80 ns` 访存）。`Topology Manager`（KEP-693） [[14]](https://kubernetes.io/docs/tasks/administer-cluster/topology-manager/) 在 Kubelet `Admit` 阶段向 `CPU / Memory / Device Manager` 收集二进制 `TopologyHint` 位掩码（双路下 `01` 为 `Node 0`、`10` 为 `Node 1`、`11` 为跨 `2` 路）并执行按位与裁决：
+`Memory Manager`（`Static`，KEP-1769） [[13]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/1769-memory-manager) 在 `/var/lib/kubelet/memory_manager_state` 追踪各节点常规页与大页余量并锁死 `cpuset.mems`（保证 `100%` 本地 `80 ns` 访存）。`Topology Manager`（KEP-693） [[14]](https://kubernetes.io/docs/tasks/administer-cluster/topology-manager/) 在 Kubelet `Admit` 阶段向 `CPU / Memory / Device Manager` 收集二进制 `TopologyHint` 位掩码（如双路下 `01` 为 `Node 0`、`10` 为 `Node 1`、`11` 跨两路）并执行按位与裁决：
 
 ![仅 single-numa-node 强制 CPU、内存与设备同处单一 NUMA 域](assets/14-k8s-scheduler-numa/fig-07.svg)
 
 在双路（单路 `32` 核 / `4` 卡）机器上对比四档策略（`v1.31` 口径，多容器协同推荐 `scope: pod`）：`none` 不感知拓扑；`best-effort` 单域无交集（如 `{01} & {10} = 00`）时退化跨跳放行；`restricted` 拒绝「单资源本可放进 `1` 个域却被迫跨 `2` 域」的错配，但放行本身超单域容量的巨型 Pod；唯独 `single-numa-node` 严锁置位数为 `1` 的单域解，不满足即拒收抛出 `TopologyAffinityError`。
 
-### 3.3 NFD + `NodeResourceTopology`（NRT）CRD：消除盲调度重试闭环
+### 3.3 NFD + `NodeResourceTopology`（NRT）CRD：消除盲调度重试循环
 
-单机开 `single-numa-node` 而调度器只看整机汇总 `allocatable` 时，若 `Node 0` 剩 `4` 核 + `1` 卡、`Node 1` 剩 `20` 核 + `0` 卡（汇总 `24` 核 + `1` 卡），调度器会把「`8` 核 + `1` 卡」Pod 反复派往该机，秒级触发 `Failed (TopologyAffinityError)`，ReplicaSet 无退避秒补新 Pod 形成死循环。部署 NFD `nfd-topology-updater` 采集 Kubelet `PodResources` gRPC 实时写入 `NodeResourceTopology`（NRT）CRD（`scheduler-plugins` KEP-119），并在调度器启用 `NodeResourceTopologyMatch` 插件于 `Filter` 阶段预演单域掩码、`Reserve` 阶段启用悲观过度预留缓存（在目标节点各 NUMA 域保守扣减直至 NRT 对象刷新），即可显著减少盲目派发与准入重试 [[15]](https://github.com/kubernetes-sigs/scheduler-plugins/tree/master/pkg/noderesourcetopology) [[16]](https://kubernetes-sigs.github.io/node-feature-discovery/)：
+单机开 `single-numa-node` 而调度器只看整机汇总 `allocatable` 时，若 `Node 0` 剩 `4` 核 + `1` 卡、`Node 1` 剩 `20` 核 + `0` 卡（汇总 `24` 核 + `1` 卡），调度器会把「`8` 核 + `1` 卡」Pod 反复派往该机。Kubelet 毫秒级拒收触发 `Failed (TopologyAffinityError)`，ReplicaSet 无退避秒补新 Pod，随即形成死循环。部署 NFD `nfd-topology-updater` 采集 Kubelet `PodResources` gRPC 实时写入 `NodeResourceTopology`（NRT）CRD（`scheduler-plugins` KEP-119），并在调度器启用 `NodeResourceTopologyMatch` 插件。该插件在 `Filter` 阶段预演单域掩码，在 `Reserve` 阶段启用悲观过度预留缓存（在目标节点各 NUMA 域保守扣减直至 NRT 对象刷新），即可压低盲目派发与准入重试 [[15]](https://github.com/kubernetes-sigs/scheduler-plugins/tree/master/pkg/noderesourcetopology) [[16]](https://kubernetes-sigs.github.io/node-feature-discovery/)：
 
 ```yaml
 apiVersion: topology.node.k8s.io/v1alpha2
@@ -193,7 +190,7 @@ zones:
 
 ## 第 4 章 · 批处理与成组调度（Gang Scheduling）：Volcano / Kueue / Coscheduling
 
-分布式训练（PyTorch DDP / FSDP）、MPI 与紧耦合 Spark 作业遵循 All-or-Nothing 同步栅栏：一个 `world_size = 8`（`8` 个 Worker Pod 各占 `1` 张 GPU）的任务在 `init_process_group("nccl")` 处死等全员建链，少 `1` 个副本其余 `7` 张卡便空转轮询，有效产出恒为 `0%` [[20]](https://www.usenix.org/conference/atc19/presentation/jeon)。
+分布式训练（PyTorch DDP / FSDP）、MPI 与紧耦合 Spark 作业遵循 All-or-Nothing 同步栅栏。一个 `world_size = 8`（`8` 个 Worker Pod 各占 `1` 张 GPU）的任务会在 `init_process_group("nccl")` 处死等全员建链，少 `1` 个副本其余 `7` 张卡便空转轮询，有效产出恒为 `0%` [[20]](https://www.usenix.org/conference/atc19/presentation/jeon)。
 
 ### 4.1 逐 Pod 贪婪绑定诱发的资源死锁（Resource Deadlock）
 
@@ -222,7 +219,7 @@ spec:
 面对千级排队作业，`Permit` 挂起仍会让大量未准入 Pod 驻留 etcd 与三级队列，生产演进出两套重型方案：
 
 - **CNCF Volcano（会话批调度 `vc-scheduler`）** [[18]](https://volcano.sh/en/docs/architecture/)：每 `1 s` 开启全局 `Session` 快照，按配置串行执行 `enqueue → allocate → backfill`（可按需启用 `preempt`、`reclaim`）；内置多维主导资源公平（DRF）与 `gang`、`numaaware` 及网络拓扑感知（`network-topology-aware`）（见 [SYS-20](./20-gpu-cluster-sre.md)）。
-- **Kubernetes Kueue（作业级挂起准入与 `Cohort` 借还）** [[19]](https://kueue.sigs.k8s.io/docs/concepts/)：在 Pod 诞生前通过 Webhook 给 Job 注入 `suspend: true`，排队期间 etcd 内 `0` 个 Pod 实体。物理资源经 `ResourceFlavor` 汇入部门 `ClusterQueue`，同联盟（`cohort`）空闲配额支持跨部门自动借用（Borrowing），出借方高优作业抵达时由 `reclaimWithinCohort: Any` 整组抢占秒级收回保底配额（`nominalQuota`），再翻转 `suspend: false` 交由底层 `kube-scheduler` + NRT 落位。
+- **Kubernetes Kueue（作业级挂起准入与 `Cohort` 借还）** [[19]](https://kueue.sigs.k8s.io/docs/concepts/)：在 Pod 诞生前通过 Webhook 给 Job 注入 `suspend: true`，排队期间 etcd 内 `0` 个 Pod 实体。物理资源经 `ResourceFlavor` 汇入部门 `ClusterQueue`，同联盟（`cohort`）空闲配额支持跨部门自动借用（Borrowing）。出借方高优作业抵达时，由 `reclaimWithinCohort: Any` 整组抢占收回保底配额（`nominalQuota`），再翻转 `suspend: false` 交由底层 `kube-scheduler` + NRT 落位。
 
 | 对比维度 | Coscheduling 插件 | Volcano (`vc-scheduler`) | Kubernetes Kueue |
 |---|---|---|---|
@@ -242,7 +239,7 @@ spec:
 
 ### 5.2 【示意】案例二：单开 Kubelet `single-numa-node` 漏装 NRT，刷出 `23,000+` 失败 Pod 压垮 etcd
 
-- **故障现场**：某低延迟推理集群在 `120` 台双路 `64` 核 + SR-IOV + GPU 节点开启 `--topology-manager-policy=single-numa-node`（OpenShift NUMA 感知调度文档与 `scheduler-plugins` KEP-119 重点警示模式 [[15]](https://github.com/kubernetes-sigs/scheduler-plugins/tree/master/pkg/noderesourcetopology) [[22]](https://github.com/openshift/openshift-docs/blob/main/scalability_and_performance/cnf-numa-aware-scheduling.adoc)）。HPA 扩容 `12` 个「`16` 核 + `1` 卡」`Guaranteed` 副本后 `15 min`，etcd 触发 `mvcc: database space exceeded`（突破 `8 GiB` 配额）锁死全集群写入。
+- **故障现场**：某低延迟推理集群在 `120` 台双路 `64` 核 + SR-IOV + GPU 节点开启 `--topology-manager-policy=single-numa-node`，这也是 OpenShift NUMA 感知调度文档与 `scheduler-plugins` KEP-119 重点警示的模式 [[15]](https://github.com/kubernetes-sigs/scheduler-plugins/tree/master/pkg/noderesourcetopology) [[22]](https://github.com/openshift/openshift-docs/blob/main/scalability_and_performance/cnf-numa-aware-scheduling.adoc)。HPA 扩容 `12` 个「`16` 核 + `1` 卡」`Guaranteed` 副本后 `15 min`，etcd 触发 `mvcc: database space exceeded`（突破 `8 GiB` 配额）锁死全集群写入。
 - **根因链条**：etcd 内堆积 `23,000+` 个 `Failed (TopologyAffinityError)` 废弃 Pod。目标机 `Node 0` 剩 `6` 核 + `1` 卡、`Node 1` 剩 `22` 核 + `0` 卡（汇总 `28` 核 + `1` 卡）；因未部署 NRT 插件，调度器以 `25–30 pods/s` 盲派该机，Kubelet 毫秒级拒收置 `Failed`，ReplicaSet 无退避秒补新 Pod，写速远超默认 `12,500` 阈值的 `PodGC` 回收能力。
 - **止损与根治**：缩零故障 Deployment、清退 `Failed` 残骸并执行 `etcdctl compaction/defrag`；全量补齐 NFD + NRT + `NodeResourceTopologyMatch`，收紧 `--terminated-pod-gc-threshold=1500`。
 
@@ -260,18 +257,18 @@ spec:
 
 ![先查 Pending 子队列归属，再分流集群缺口与单机拓扑拒收](assets/14-k8s-scheduler-numa/fig-09.svg)
 
-- [ ] **1. 分流 Pending 子队列归属**：`kubectl get --raw /metrics --server=https://<leader>:10259 | grep '^scheduler_pending_pods{'` —— `queue="active" > 100` 持续不降为调度主循环慢（转 2–4）；`active ≈ 0` 而 `unschedulable` 堆积为集群资源或拓扑淘汰（转 5–7、11–12）。
-- [ ] **2. 核查有效调度吞吐与错误率**：查 PromQL `sum by (result) (rate(scheduler_schedule_attempts_total[1m]))` —— 积压期 `scheduled` 跌至 `<20 pods/s` 查采样率与慢插件；`error > 0` 查异步 `Bind` 写 APIServer 限流或卷超时。
-- [ ] **3. 定位扩展点慢插件 p99 耗时**：查 `scheduler_framework_extension_point_duration_seconds` —— 单轮 `Filter + Score` p99 `> 100 ms`（正常 `< 20 ms`）时下钻 `scheduler_plugin_execution_duration_seconds` 锁定 `InterPodAffinity` 或 `VolumeBinding`（存储侧见 [SYS-17](./17-cloud-native-storage.md)）。
-- [ ] **4. 清查全集群无界 `PodAntiAffinity`**：执行 `kubectl get pods -A -o json | jq -r '.items[] | select(.spec.affinity.podAntiAffinity != null) | .metadata.namespace + "/" + .metadata.name'` 筛查非 `kubernetes.io/hostname` 或含 `namespaceSelector` 的条目 —— 千节点集群目标检出数为 `0`，命中即热更替换为 `TopologySpreadConstraints`。
-- [ ] **5. 拆解单 Pod `FailedScheduling` 事件明细**：`kubectl describe pod <name> -n <ns>` 核对 `0/5000 nodes are available` 各淘汰因子计数 —— 修补漏配的 `tolerations`；若 `< 1.28` 版本滞留池超 `2,000` 引发唤醒毛刺，升级开启 `QueueingHint` 并设 `percentageOfNodesToScore: 5–10`。
-- [ ] **6. 核验静态 `requests` 与物理真实水位剪刀差**：对比 `kubectl top nodes` 与 `kubectl describe node` 的 `Allocated resources` —— 声明 `> 80%` 而真实均值 `< 25%` 时启用 Trimaran `TargetLoadPacking`（目标线 `65%`）；局部热机 `>75%` 与冷机 `<20%` 并存时启用 Descheduler（`5 min` 周期）。
-- [ ] **7. 排查 `PDB` 归零锁死驱逐与排水**：`kubectl get pdb -A | awk 'NR==1 || $5 == 0'` —— 凡 `ALLOWED DISRUPTIONS == 0` 持续 `> 15 min` 的错误配置（如 `minAvailable: 100%`），立即改为 `maxUnavailable: 1` 解锁重平衡。
-- [ ] **8. 拦截并清退 `TopologyAffinityError` 失败风暴**：`kubectl get pods -A --field-selector=status.phase=Failed | grep -E 'TopologyAffinity|SMTAlignment'` —— `5 min` 新增 `> 50` 个即立刻 `kubectl cordon` 报错节点阻断派发，批量删除残骸保护 etcd 配额。
-- [ ] **9. 核查宿主机 `CPU Manager` 掩码与物理核碎片**：执行 `sudo jq . /var/lib/kubelet/cpu_manager_state` 对照 `lscpu -e=CPU,CORE,SOCKET,NODE` —— 确认 `Guaranteed` 容器获独占核；若 `full-pcpus-only` 报碎片错，排空节点删状态文件重整并强约束偶数核。
-- [ ] **10. 核查 `Memory Manager` 状态与跨 NUMA 页比例**：查 `sudo jq . /var/lib/kubelet/memory_manager_state` 与容器 cgroup `memory.numa_stat` —— `single-numa-node` 容器本地节点页占比须 `> 98%`；若远端页 `> 10%` 吃 `140 ns` 延迟，补开 `--memory-manager-policy=Static`。
-- [ ] **11. 校验 NRT CRD 同步新鲜度与策略对齐**：`kubectl get noderesourcetopologies <node> -o yaml` —— 确认更新时间 `< 30 s` 且 `topologyPolicies` 与 Kubelet 配置一致；缺失立即补装 `nfd-topology-updater` 与 `NodeResourceTopologyMatch`。
-- [ ] **12. 解除批处理 `WaitOnPermit` 挂起与 Kueue 死锁**：`kubectl get podgroups,workloads -A` —— 半成品互等（如各卡 `4/8`）时配齐 `scheduleTimeoutSeconds: 60` 触发 `Unreserve` 退卡；Kueue `Admitted=False` 时核查 `ClusterQueue` `nominalQuota` 与 `Cohort` 抢占回收策略。
+- [ ] **1. 分流 Pending 子队列归属**：执行 `kubectl get --raw /metrics --server=https://<leader>:10259 | grep '^scheduler_pending_pods{'`。判据：`queue="active" > 100` 持续不降为调度主循环慢（转 2–4）；`active ≈ 0` 而 `unschedulable` 堆积为集群资源或拓扑淘汰（转 5–7、11–12）。
+- [ ] **2. 核查有效调度吞吐与错误率**：查 PromQL `sum by (result) (rate(scheduler_schedule_attempts_total[1m]))`。判据：积压期 `scheduled` 跌至 `<20 pods/s` 查采样率与慢插件；`error > 0` 查异步 `Bind` 写 APIServer 限流或卷超时。
+- [ ] **3. 定位扩展点慢插件 p99 耗时**：查 `scheduler_framework_extension_point_duration_seconds`。判据：单轮 `Filter + Score` p99 `> 100 ms`（正常 `< 20 ms`）时，下钻 `scheduler_plugin_execution_duration_seconds` 锁定 `InterPodAffinity` 或 `VolumeBinding`（存储侧见 [SYS-17](./17-cloud-native-storage.md)）。
+- [ ] **4. 清查无界 `PodAntiAffinity`**：跑 `kubectl get pods -A -o json | jq -r '.items[] | select(.spec.affinity.podAntiAffinity != null) | .metadata.namespace + "/" + .metadata.name'`。筛查非 `kubernetes.io/hostname` 或含 `namespaceSelector` 的条目；千节点集群目标检出数为 `0`，命中即替换为 `TopologySpreadConstraints`。
+- [ ] **5. 拆解单 Pod `FailedScheduling` 事件明细**：执行 `kubectl describe pod <name> -n <ns>` 核对 `0/5000 nodes are available` 各淘汰因子计数。修补漏配的 `tolerations`；若 `< 1.28` 版本滞留池超 `2,000` 引发唤醒毛刺，升级开启 `QueueingHint` 并设 `percentageOfNodesToScore: 5–10`。
+- [ ] **6. 核验静态 `requests` 与物理真实水位剪刀差**：对比 `kubectl top nodes` 与 `kubectl describe node` 的 `Allocated resources`。判据：声明 `> 80%` 而真实均值 `< 25%` 时启用 Trimaran `TargetLoadPacking`（目标线 `65%`）；热机 `>75%` 与冷机 `<20%` 并存时启用 Descheduler（`5 min` 周期）。
+- [ ] **7. 排查 `PDB` 归零锁死驱逐与排水**：执行 `kubectl get pdb -A | awk 'NR==1 || $5 == 0'`。判据：凡 `ALLOWED DISRUPTIONS == 0` 持续 `> 15 min` 的配置（如 `minAvailable: 100%`），改为 `maxUnavailable: 1` 解锁重平衡。
+- [ ] **8. 拦截并清退 `TopologyAffinityError` 失败风暴**：执行 `kubectl get pods -A --field-selector=status.phase=Failed | grep -E 'TopologyAffinity|SMTAlignment'`。判据：`5 min` 新增 `> 50` 个即立即 `kubectl cordon` 报错节点阻断派发，批量删除残骸保护 etcd 配额。
+- [ ] **9. 核查宿主机 `CPU Manager` 掩码与物理核碎片**：执行 `sudo jq . /var/lib/kubelet/cpu_manager_state` 对照 `lscpu -e=CPU,CORE,SOCKET,NODE`。确认 `Guaranteed` 容器获独占核；若 `full-pcpus-only` 报碎片错，排空节点删状态文件重整并强约束偶数核。
+- [ ] **10. 核查 `Memory Manager` 状态与跨 NUMA 页比例**：查 `sudo jq . /var/lib/kubelet/memory_manager_state` 与容器 cgroup `memory.numa_stat`。判据：`single-numa-node` 容器本地节点页占比须 `> 98%`；若远端页 `> 10%` 吃 `140 ns` 延迟，补开 `--memory-manager-policy=Static`。
+- [ ] **11. 校验 NRT CRD 同步新鲜度与策略对齐**：执行 `kubectl get noderesourcetopologies <node> -o yaml`。确认更新时间 `< 30 s` 且 `topologyPolicies` 与 Kubelet 配置一致；缺失立即补装 `nfd-topology-updater` 与 `NodeResourceTopologyMatch`。
+- [ ] **12. 解除批处理 `WaitOnPermit` 挂起与 Kueue 死锁**：执行 `kubectl get podgroups,workloads -A`。半成品互等（如各卡 `4/8`）时配齐 `scheduleTimeoutSeconds: 60` 触发 `Unreserve` 退卡；Kueue `Admitted=False` 时核查 `ClusterQueue` `nominalQuota` 与 `Cohort` 抢占回收策略。
 
 ---
 

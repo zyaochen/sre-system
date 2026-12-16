@@ -1,25 +1,22 @@
 # SYS-21｜索引｜系统排障 Runbook 总表与系统级故障案例库
 
-> **一句话**：本卷将全书前 `20` 篇底层机制与专篇清单收拢为三份值班案头工具：前 `60 s` 零副作用只读初筛法与高危反模式红线表、贯通五层底座（`SYS-01`–`SYS-20`）与六大疑难症状的双向检索地图，以及横跨 `2010`–`2024` 年的 `18` 起系统级故障案例库（公开事故、内核缺陷与典型模式）。
->
-> 🎯 **这篇文档解决什么问题**：凌晨收到「P99 上涨 `10x` 但 CPU `< 35%`」「Load 破 `100` 但 CPU `< 10%`」「Pod `Exit 137`」「万卡训练 `600 s` 超时」告警时，值班最易踩两颗雷：一是慌乱中误敲 `strace -fp` 或 `echo 3 > /proc/sys/vm/drop_caches` 引发二次雪崩，或盲目重启抹除内核现场；二是面对全书 `20` 份清单（`241` 项检查）不知前 `60 s` 先翻哪篇、先敲哪行命令。本卷专职打通从告警表征直达内核根因与工程护栏的最短路径。
->
-> 使用方式：第 1 章给出前 `60 s` 的 `6` 条只读探针与八大高危排障禁令；第 2 章按五层底座索引 `SYS-01`–`SYS-20` 首选探针与阈值；第 3 章拆解六大反直觉症状的反向定界链路；第 4 章按机理归档 `18` 起系统级故障案例与四象限防线；第 5 章给出 `12` 项全局值班、巡检与变更总门禁。公开数据核对于 2026 年 12 月。
+> 凌晨收到「P99 上涨 `10x` 但 CPU `< 35%`」「Load 破 `100` 但 CPU `< 10%`」「Pod `Exit 137`」或「万卡训练 `600 s` 超时」告警时，盲敲 `strace`、清页缓存或强重启往往会抹除内核现场并诱发二次雪崩。
+> 本卷将全书前 `20` 篇（`241` 项检查）收拢为值班案头索引：前 `60 s` 只读初筛法与八大高危红线、五层技术栈与六大症状双向检索地图、横跨 `2010`–`2024` 年的 `18` 起系统级故障案例库，以及 `12` 项全局巡检与变更总门禁。公开数据核对于 2026 年 12 月。
 
-## 导读 · 先给结论
+## 核心结论
 
-- **前 `60 s` 只敲 `6` 条零副作用只读命令，靠 `PSI` 与硬件日志砍掉四分之三错误假说**。结合 Brendan Gregg `60 s` 方法 [[1]](https://netflixtechblog.com/linux-performance-analysis-in-60-000-milliseconds-accc10403c55)、USE 框架 [[3]](https://www.brendangregg.com/usemethod.html) 与 Linux `/proc/pressure/{cpu,memory,io}` [[2]](https://docs.kernel.org/accounting/psi.html)（工程巡检常以 `avg10 > 10%` 粗筛显著停顿主因），在 `< 1%` 开销下分流至执行与调度、地址与容量、持久化与吞吐或隔离与护栏。
-- **大量线上二次雪崩源于带写副作用的排障动作**。裸敲 `strace -fp` 令高并发服务吞吐下降超 `90%`（延迟放大 `10x`+）；`echo 3 > /proc/sys/vm/drop_caches` 瞬间抽空热页缓存击穿后端盘；对 `D` 态进程狂敲 `kill -9` 毫无作用，信号须等底层 I/O 返回用户态前夕才会被响应。
-- **六大疑难症状均源于「均值掩盖分位数毛刺或统计口径错位」**。CPU 均值 `< 35%` 时，多线程容器可在 `20 ms` 内耗尽 `100 ms` 配额并被硬暂停 `80000 us`（`80 ms`）；Linux Load 计入不耗 CPU 的 `D` 态线程，存储断连或脏页破 `20%` 水线即令 Load `> 100` 而 CPU `< 10%`；`Exit 137` 仅代表死于信号 `9`（$`128 + 9 = 137`$），须辨析 cgroup OOM、整机 OOM 与探针超时强杀。
-- **`18` 起故障案例揭示：单机边界失守叠集群同步机制会将微小瑕疵放大为全局瘫痪**。从 `2012` 闰秒 `hrtimer` 机群 `100%` CPU 活锁、`2021` Roblox Consul / BoltDB 停服 `73 h`、`2022` Dirty Pipe 覆写只读文件页缓存，到 `2024-07` CrowdStrike 导致约 `850 万` 台 Windows 设备崩溃（微软估算）及 Llama 3 `16,384` 卡 `54` 天 `419` 次中断，治本之策是将救火转化为自动化门禁与混沌演练。
+- **前 `60 s` 只敲 `6` 条零副作用只读命令，靠 `PSI` 与硬件日志砍掉四分之三错误假说**。结合 Brendan Gregg `60 s` 方法 [[1]](https://netflixtechblog.com/linux-performance-analysis-in-60-000-milliseconds-accc10403c55)、USE 框架 [[3]](https://www.brendangregg.com/usemethod.html) 与 Linux `/proc/pressure/{cpu,memory,io}` [[2]](https://docs.kernel.org/accounting/psi.html)（工程巡检常以 `avg10 > 10%` 粗筛主要停顿源），在 `< 1%` 开销下分流至执行与调度、地址与容量、持久化与吞吐或隔离与防护。
+- **大量线上二次雪崩源于带写副作用的排障动作**。裸敲 `strace -fp` 令高并发服务吞吐下降超 `90%`（延迟放大 `10x`+）；`echo 3 > /proc/sys/vm/drop_caches` 会立即清空热页缓存使读流量穿透至后端盘；对 `D` 态进程狂敲 `kill -9` 毫无作用，信号须等底层 I/O 返回用户态前夕才会被响应。
+- **六大疑难症状均源于「均值掩盖分位数毛刺或统计口径错位」**。CPU 均值 `< 35%` 时，多线程容器可在 `20 ms` 内耗尽 `100 ms` 配额并被硬暂停 `80000 us`（`80 ms`）。Linux Load 计入不耗 CPU 的 `D` 态线程，存储断连或脏页破 `20%` 水线即令 Load `> 100` 而 CPU `< 10%`。`Exit 137` 仅代表死于信号 `9`（$`128 + 9 = 137`$），须辨析 cgroup OOM、整机 OOM 与探针超时强杀。
+- **`18` 起故障案例揭示：单机边界失守叠集群同步机制会将微小瑕疵放大为全局瘫痪**。案例横跨 `2012` 闰秒 `hrtimer` 机群 `100%` CPU 活锁、`2021` Roblox Consul / BoltDB 停服 `73 h` 与 `2022` Dirty Pipe 覆写只读文件页缓存；也覆盖 `2024-07` CrowdStrike 导致约 `850 万` 台 Windows 设备崩溃（微软估算）及 Llama 3 `16,384` 卡 `54` 天 `419` 次中断。治本之策是将救火经验固化为自动化门禁与混沌演练。
 
 | 章 | 解决的值班与工程问题 | 核心产出资产 |
 |---|---|---|
 | 第 1 章 | 前 `60 s` 敲哪 `6` 条只读探针？哪些高危命令严禁触碰？ | `0-60 s` 六步分流法、四维深挖表、八大高危排障红线表 |
 | 第 2 章 | `SYS-01`–`SYS-20` 共 `20` 篇、`241` 项检查怎样秒级定位？ | 五层排障速查总索引（入口探针 + 量化阈值 + 直达链接） |
 | 第 3 章 | 六大反直觉线上症状怎样两步锁定底层子系统？ | 六大场景反向检索树、终端命令链与内核机制拆解 |
-| 第 4 章 | `18` 起系统级故障如何发生与解决？ | `18` 起故障归档卡（`2010-2024`）、四象限防御矩阵 |
-| 第 5 章 | 怎样把故障教训固化为交接、巡检与变更准入门禁？ | 五步防御闭环、`12` 项全局系统 SRE 核查清单 |
+| 第 4 章 | `18` 起系统级故障如何发生与解决？ | `18` 起故障归档卡（`2010-2024`）、四象限防御对照表 |
+| 第 5 章 | 怎样把故障教训固化为交接、巡检与变更准入门禁？ | 五步防御流程、`12` 项全局系统 SRE 核查清单 |
 
 ---
 
@@ -49,11 +46,11 @@ $ nvidia-smi
 ```
 
 六步交叉判读要点：
-1. **`0-10 s`（`uptime + PSI`）**：对比 `1/5/15 min` 斜率判涨落；PSI 计量任务等待资源的时间占比——任一维 `some avg10 > 10%` 或 `full avg10 > 5%` 即锁定主矛盾（如 `memory full` 与 `io full` 双高直指同步 Direct Reclaim 刷盘抖动）。
-2. **`10-20 s`（`vmstat 1 3`）**：铁律丢弃第 `1` 行开机均值，只看第 `2-3` 行。`r > 核数` 为算力排队；`b > 0` 为 `D` 态堆积；`si/so > 0` 为实发换页；`cs` 破百万伴高 `sy` 指向锁争用或小调用风暴。
+1. **`0-10 s`（`uptime + PSI`）**：对比 `1/5/15 min` 斜率判涨落。PSI 计量任务等待资源的时间占比，任一维 `some avg10 > 10%` 或 `full avg10 > 5%` 即锁定主矛盾；例如 `memory full` 与 `io full` 双高直指同步 Direct Reclaim 刷盘抖动。
+2. **`10-20 s`（`vmstat 1 3`）**：务必丢弃第 `1` 行开机均值，只看第 `2-3` 行。`r > 核数` 为算力排队；`b > 0` 为 `D` 态堆积；`si/so > 0` 为实发换页；`cs` 破百万伴高 `sy` 指向锁争用或小调用风暴。
 3. **`20-30 s`（`mpstat -P ALL 1 2`）**：防单核 `100%` 被多核均值稀释。单核 `%soft` 冲顶查网卡中断亲和；云主机 `%st > 5%` 实锤宿主超卖争抢。
 4. **`30-40 s`（`iostat -xz 1 2`）**：并行 NVMe 盘 `%util` 达 `100%` 不代表带宽满，硬判据是 `r_await` / `w_await`（常态 `< 1 ms`，`> 10 ms` 异常）与队列深度 `aqu-sz`。
-5. **`40-50 s`（`dmesg -T | tail -n 50`）**：优先抓硬错误——`Out of memory`、`Remounting filesystem read-only`、`nvme ... timeout`、`mce: [Hardware Error]` 与 `NVRM: Xid` [[25]](https://docs.nvidia.com/deploy/xid-errors/index.html)。
+5. **`40-50 s`（`dmesg -T | tail -n 50`）**：优先抓硬错误，含 `Out of memory`、`Remounting filesystem read-only`、`nvme ... timeout`、`mce: [Hardware Error]` 与 `NVRM: Xid` [[25]](https://docs.nvidia.com/deploy/xid-errors/index.html)。
 6. **`50-60 s`（`nvidia-smi`）**：卡超 `5 s` 疑为 `Xid 79` 掉卡锁死驱动；正常返回则核对温度（`> 83 °C` 降频）、ECC 及「`GPU-Util 100%` 但功耗跌至 `110 W`」的集合通信自旋假活。
 
 ### 1.2 第 `2`–`5 min`：收敛至全书四个核心维度
@@ -63,7 +60,7 @@ $ nvidia-smi
 | 执行与调度 | `cpu avg10 > 10%`；`r > 核数`；`%soft`/`%st` 高；`nr_throttled` 涨 | `pidstat -u -w 1 3`；读 `cpu.stat`；`perf top`；`offcputime-bpfcc 5` | `SYS-01/02/05/11` |
 | 地址与容量 | `memory full > 5%`；`si/so > 0`；`pgscand/s > 0`；`oom-kill` | `free -m`；读 `/proc/meminfo`；`numastat -p <pid>` | `SYS-03/06/15/18` |
 | 持久化与吞吐 | `io full > 10%`；`await > 10 ms`；`b` 列高；报 `ENOSPC`/`EROFS` | `cat /proc/<pid>/stack`；`df -h && df -i`；`biolatency-bpfcc 5`；`lsof +L1` | `SYS-04/12/17/19` |
-| 隔离与护栏 | 混部干扰；卡 `Terminating`；`PLEG` `NotReady`；`Xid` / `MCE` | `pqos -s`；`journalctl -u kubelet -n 100`；`dcgmi diag -r 1`；`ras-mc-ctl` | `SYS-09/10/13/16/20` |
+| 隔离与防护 | 混部干扰；卡 `Terminating`；`PLEG` `NotReady`；`Xid` / `MCE` | `pqos -s`；`journalctl -u kubelet -n 100`；`dcgmi diag -r 1`；`ras-mc-ctl` | `SYS-09/10/13/16/20` |
 
 ### 1.3 生产排障绝对禁止误敲的八大高危反模式红线
 
@@ -72,23 +69,23 @@ $ nvidia-smi
 | 红线 | 严禁误敲的高危动作 | 内核破坏机理与真实后果 | 零副作用值班替代方案 |
 |---|---|---|---|
 | 1 | 对高并发进程裸敲 `strace -fp <pid>` | `ptrace` 每次进出系统调用双停目标线程，令网关/数据库吞吐跌超 `90%`，异常断开还会残留 `T` 假死态（[SYS-05](./05-syscall-lock-ebpf.md)） | `perf trace -s -p <pid> -- sleep 5` 或 eBPF `syscount-bpfcc -p <pid> 5`（开销 `< 1%`） |
-| 2 | 随手敲 `echo 3 > /proc/sys/vm/drop_caches` | 同步持锁清空整机干净页缓存与 `dentry`/`inode` [[11]](https://docs.kernel.org/admin-guide/sysctl/vm.html)，全量读流量瞬间穿透打爆后端盘 | 按单文件调 `posix_fadvise(POSIX_FADV_DONTNEED)`，或用 cgroup `memory.high` 温和限额回收 |
+| 2 | 随手敲 `echo 3 > /proc/sys/vm/drop_caches` | 同步持锁清空整机干净页缓存与 `dentry`/`inode` [[11]](https://docs.kernel.org/admin-guide/sysctl/vm.html)，全量读流量立即穿透后端盘 | 按单文件调 `posix_fadvise(POSIX_FADV_DONTNEED)`，或用 cgroup `memory.high` 温和限额回收 |
 | 3 | 在线盲设 `vm.overcommit_memory=2` | 切入严格虚拟地址定额（无 Swap 默认仅 `50%` RAM）[[11]](https://docs.kernel.org/admin-guide/sysctl/vm.html)，Redis `BGSAVE` / JVM `fork()` 因 CoW 虚拟地址超限即刻报 `ENOMEM` 错误 | 保持 `0`（或 Redis 设 `1`），靠 cgroups v2 `memory.high` / `memory.max` 与 QoS 管物理页 |
 | 4 | 对 `D` 态进程狂敲 `kill -9` 或盲重启 `containerd` | `TASK_UNINTERRUPTIBLE` 在底层 I/O 返回前绝不响应 `SIGKILL`；底层存储卡死时盲重启 `containerd` 无法解除 `D` 态，反而令 CRI 恢复与重连受阻、无法根治 Kubelet PLEG 超时 | 读 `/proc/<pid>/stack` 定位阻塞点；软挂断连用 `umount -l`，硬件掉盘先 `cordon` 再带外硬重启 |
 | 5 | 脏页高水位强拔盘，或对挂载盘裸跑 `dd` | `nr_dirty` 高企时拔盘必损事务与日志；误敲 `dd of=/dev/nvme0n1` 直接覆写超级块 | 盯 `/proc/meminfo` 等 `nr_dirty`（`Dirty + Writeback`）回落近零再卸载；延迟剖析走只读 `biolatency` |
 | 6 | 百万小文件目录裸敲 `ls` 或 `rm -rf *` | `*` 展开撑爆用户态内存，默认 `ls` 全量 `stat` + 排序长持目录 `inode` 锁卡死业务打开文件 | 用 `ls -f \| head -n 20` 采样，分批限速执行 `find /dir -maxdepth 1 -type f -delete` |
 | 7 | 未断电确认即敲 `kubectl delete pod --force --grace-period=0` | 仅删 `etcd` 记录，旧节点残留进程未停，有状态 Pod 异地重建将引发双写脑裂或 `Multi-Attach`（[SYS-17](./17-cloud-native-storage.md)） | 先留存现场，确认旧宿主机已完成带外断电（STONITH）或进程真退后再清理对象 |
-| 8 | 对在线大堆服务敲 `jmap -histo:live` 或 `gcore` | `-live` 强触全局 Full GC，`gcore` 借 `ptrace` 冻结进程数十秒写盘，直接打穿存活探针 | 先从负载均衡摘流；在线剖析统一换用 `< 2%` 开销的 `async-profiler` |
+| 8 | 对在线大堆服务敲 `jmap -histo:live` 或 `gcore` | `-live` 强触全局 Full GC，`gcore` 借 `ptrace` 冻结进程数十秒写盘，直接触发存活探针超时 | 先从负载均衡摘流；在线剖析统一换用 `< 2%` 开销的 `async-profiler` |
 
 ---
 
 ## 第 2 章 · 全书 20 篇正文排障速查总索引（按五层展开：`SYS-01`–`SYS-20`）
 
-全书 `20` 篇正文（`SYS-01`–`SYS-19` 各 `12` 项、`SYS-20` 含 `13` 项，共 `241` 项检查）自底向上覆盖五层底座，统一映射至四个核心维度：
+全书 `20` 篇正文覆盖 `241` 项检查（`SYS-01`–`SYS-19` 各 `12` 项、`SYS-20` 含 `13` 项），自底向上贯通五层系统栈，统一映射至四个核心维度：
 
 ![全书 20 篇正文按五层底座收敛到四个系统核心维度](assets/21-system-runbook-index/fig-03.svg)
 
-### 2.1 Linux 内核底座（`SYS-01`–`SYS-05`）
+### 2.1 Linux 内核层（`SYS-01`–`SYS-05`）
 
 | 篇目与直达链接 | 主维度 | 典型线上症状 | 首选只读入口命令 | 核心量化判据与阈值 |
 |---|---|---|---|---|
@@ -105,16 +102,16 @@ $ nvidia-smi
 | [SYS-06 · 多路 NUMA、PCIe 与 IOMMU](./06-numa-pcie-iommu.md) | 地址与容量 | 剩半数内存却狂 Swap；网卡/GPU 吞吐掉半；IOMMU 锁争用 | `numactl --hardware && numastat -m`；`lspci -vvv \| grep LnkSta` | 跨 NUMA 延迟高 `1.5x`–`2.1x`；`LnkSta` 低于 `LnkCap` 实锤 PCIe 降速；直通大带宽开 `iommu.passthrough=1` |
 | [SYS-07 · KVM/QEMU 与内存虚拟化](./07-kvm-qemu-memory.md) | 执行 / 地址 | 虚机低负载高尾延；缺页慢；热迁移不收敛 | 虚机 `mpstat 1 3` 看 `%st`；宿主机 `perf kvm stat live` | `%st > 5%` 为宿主超卖争抢；`4` 级客户页表叠 `4` 级 EPT 最坏走 `24 次` 访存；高写脏率开 Auto-Converge |
 | [SYS-08 · Virtio、VFIO 与 DPU 卸载](./08-virtio-vfio-offload.md) | 持久化 / 隔离 | 高 PPS/IOPS 下 `vhost` 吃满单核；VFIO DMA 报错 | `ps -eLo pid,pcpu,comm \| grep vhost`；`ethtool -S eth0` | `vhost` 达单核瓶颈切 `vhost-user` 轮询或 SR-IOV/DPU 卸载；VFIO 全量锁页禁内存超卖 |
-| [SYS-09 · 启动链路、kpatch 与 kdump](./09-boot-kpatch-kdump.md) | 隔离与护栏 | 重启卡挂载；高危 CVE 需热修；崩溃无 `vmcore` | `systemd-analyze blame`；`kpatch list`；`kdumpctl status` | `/etc/fstab` 数据盘必加 `nofail`；`hardlockup` 靠 `10 s` PMU NMI；预留 `crashkernel=512M` 配合 `-d 31` |
+| [SYS-09 · 启动链路、kpatch 与 kdump](./09-boot-kpatch-kdump.md) | 隔离与防护 | 重启卡挂载；高危 CVE 需热修；崩溃无 `vmcore` | `systemd-analyze blame`；`kpatch list`；`kdumpctl status` | `/etc/fstab` 数据盘必加 `nofail`；`hardlockup` 靠 `10 s` PMU NMI；预留 `crashkernel=512M` 配合 `-d 31` |
 
 ### 2.3 容器运行时与安全沙箱（`SYS-10`–`SYS-13`）
 
 | 篇目与直达链接 | 主维度 | 典型线上症状 | 首选只读入口命令 | 核心量化判据与阈值 |
 |---|---|---|---|---|
-| [SYS-10 · Namespace 视图隔离](./10-linux-namespaces.md) | 隔离与护栏 | 容器误开宿主机核数线程；僵尸耗尽 PID；报 `Exit 135` | `lsns`；容器内 `ps aux` 查 `PID 1`；`wc -l /proc/1/mountinfo` | `PID 1` 漏收割致 `Z` 堆积；漏设 `rslave` 引发挂载传播风暴；默认 `64 MiB` `/dev/shm` 满触发 `SIGBUS`（`135`） |
+| [SYS-10 · Namespace 视图隔离](./10-linux-namespaces.md) | 隔离与防护 | 容器误开宿主机核数线程；僵尸耗尽 PID；报 `Exit 135` | `lsns`；容器内 `ps aux` 查 `PID 1`；`wc -l /proc/1/mountinfo` | `PID 1` 漏收割致 `Z` 堆积；漏设 `rslave` 引发挂载传播风暴；默认 `64 MiB` `/dev/shm` 满触发 `SIGBUS`（`135`） |
 | [SYS-11 · cgroups v2 与资源配额](./11-cgroups-v2-psi.md) | 执行 / 地址 | 容器 CPU 仅 `20%` 却卡顿；`memory.high` 回收拖慢 RT | 容器 cgroup 下 `cat cpu.stat memory.events memory.pressure` | `nr_throttled / nr_periods > 5%` 实锤 CFS 节流；`memory.events` `high` 激增说明卡同步回收减速带 |
 | [SYS-12 · OverlayFS、containerd 与 PLEG](./12-overlayfs-oci-cri.md) | 持久化 / 隔离 | 首次改大文件卡数秒；节点报 `PLEG is not healthy` | `df -h /var/lib/containerd`；`journalctl -u kubelet \| grep -i pleg` | 大文件首次写触发整文件 `copy_up`；层数 `> 40` 放大 `stat` 开销；PLEG `relist > 3 min`（Kubelet `relistThreshold=3m0s`）置节点 `NotReady`（架构见 [[14]](https://github.com/kubernetes/design-proposals-archive/blob/main/node/pod-lifecycle-event-generator.md)） |
-| [SYS-13 · 强隔离与安全沙箱](./13-sandbox-microvm.md) | 隔离与护栏 | 升级 `glibc 2.34+` 报 `EPERM`；多租户防共享内核逃逸 | `strace -e clone3`；`ausearch -m SECCOMP`；`kata-runtime check` | 旧 `seccomp` 对未知 `clone3` 错返 `EPERM`（应返 `ENOSYS`）；不受信负载切 `< 5 MiB` Firecracker [[15]](https://www.usenix.org/conference/nsdi20/presentation/agache) 或 Kata DAX |
+| [SYS-13 · 强隔离与安全沙箱](./13-sandbox-microvm.md) | 隔离与防护 | 升级 `glibc 2.34+` 报 `EPERM`；多租户防共享内核逃逸 | `strace -e clone3`；`ausearch -m SECCOMP`；`kata-runtime check` | 旧 `seccomp` 对未知 `clone3` 错返 `EPERM`（应返 `ENOSYS`）；不受信负载切 `< 5 MiB` Firecracker [[15]](https://www.usenix.org/conference/nsdi20/presentation/agache) 或 Kata DAX |
 
 ### 2.4 Kubernetes 集群与混部治理（`SYS-14`–`SYS-17`）
 
@@ -122,7 +119,7 @@ $ nvidia-smi
 |---|---|---|---|---|
 | [SYS-14 · K8s 调度与 NUMA 拓扑对齐](./14-k8s-scheduler-numa.md) | 执行 / 地址 | Pod 卡 `Topology Affinity Error`；大集群调度积压 | `kubectl describe pod <p>`；查 `schedule_attempts_total` | `single-numa-node` 要求同 NUMA 节点同时满足 CPU 与外设；`5,000` 节点默认打分采样 `10%` [[22]](https://kubernetes.io/docs/concepts/scheduling-eviction/scheduler-perf-tuning/)（官方默认调度器参考基线约 `100–150 pods/s`，`SYS-14` 示意曲线约 `155 pods/s`） |
 | [SYS-15 · Kubelet QoS、驱逐与 OOM](./15-kubelet-qos-eviction.md) | 地址 / 隔离 | Pod `Evicted` 或 `Exit 137`；多进程容器单杀黑洞 | `kubectl get pod <p> -o yaml` 查 `lastState`；读 `memory.stat` | 驱逐看 $`\text{WorkingSet} = \text{usage} - \text{inactive\_file}`$ [[24]](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)；K8s `1.28+`（cgroup v2）默认 `oom.group=1` 原子清理 [[23]](https://github.com/kubernetes/kubernetes/pull/117793) |
-| [SYS-16 · 在离线混部与微架构隔离](./16-colocation-isolation.md) | 隔离 / 执行 | `cpuset` 绑核后离线一跑在线 P99 仍翻 `2`–`4` 倍 | `pqos -m "all:0-31"`（监测 L3 Cache 与内存带宽） | 离线打穿 `75%` 内存带宽拐点会显著拉高在线 `CPI`（如 `SYS-16` 算例从 `0.80` 升至 `2.50`）；用 RDT MBA 压离线至 `10%`–`20%` |
+| [SYS-16 · 在离线混部与微架构隔离](./16-colocation-isolation.md) | 隔离 / 执行 | `cpuset` 绑核后离线一跑在线 P99 仍翻 `2`–`4` 倍 | `pqos -m "all:0-31"`（监测 L3 Cache 与内存带宽） | 离线越过 `75%` 内存带宽拐点会成倍推高在线 `CPI`（如 `SYS-16` 算例从 `0.80` 升至 `2.50`）；用 RDT MBA 压离线至 `10%`–`20%` |
 | [SYS-17 · 云原生存储栈与 CSI](./17-cloud-native-storage.md) | 持久化与吞吐 | 卡 `Multi-Attach` 或 `fsGroup` 慢；FUSE 升级断流 | `kubectl get volumeattachment`；`kubectl describe pod <p>` | 配 `fsGroupChangePolicy: OnRootMismatch` 免全盘 `chown`；FUSE 守护进程走 `/dev/fuse` fd 移交热升级 |
 
 ### 2.5 万卡 AI 节点与异构集群 SRE（`SYS-18`–`SYS-20`）
@@ -131,7 +128,7 @@ $ nvidia-smi
 |---|---|---|---|---|
 | [SYS-18 · AI 节点系统解剖](./18-ai-node-architecture.md) | 地址 / 执行 | 跨卡通信掉速；多 Worker 锁页与 Fork CoW 叠加致宿主 OOM | `nvidia-smi topo -m`；`grep -E 'MemAvailable\|Shmem:\|Mlocked\|Unevictable' /proc/meminfo` | 网卡与 GPU 跨 Socket（`SYS`）拉低 GDR 性能；CUDA `pin_memory` 走 `pin_user_pages` 不计入 `Mlocked`，须严控多 Worker 锁页与 CoW 总量 |
 | [SYS-19 · AI 存储与 Checkpoint 工程](./19-ai-storage-checkpoint.md) | 持久化与吞吐 | GPU 锯齿掉零等数据；保存 Checkpoint 卡死数分钟 | `/usr/local/cuda/gds/tools/gdscheck -p`；`pidstat -d 1 5` | 禁万级 Rank 并发 `listdir` 打爆 MDS；开 GDS 直通显存；用「内存秒级快照 + 异步落盘」消停顿 |
-| [SYS-20 · 异构调度与万卡节点 SRE](./20-gpu-cluster-sre.md) | 隔离与护栏 | `NCCL Watchdog Timeout`；单卡降频拖慢全局；权重 `NaN` | `dcgmi dmon -e 100,110,150,203,319`；`dmesg -T \| grep -i xid` | `Xid 79 / 48 / 95` 自动 Cordon 驱逐重训 [[25]](https://docs.nvidia.com/deploy/xid-errors/index.html)；监控温度降频与静默计算损坏（SDC） |
+| [SYS-20 · 异构调度与万卡节点 SRE](./20-gpu-cluster-sre.md) | 隔离与防护 | `NCCL Watchdog Timeout`；单卡降频拖慢全局；权重 `NaN` | `dcgmi dmon -e 100,110,150,203,319`；`dmesg -T \| grep -i xid` | `Xid 79 / 48 / 95` 自动 Cordon 驱逐重训 [[25]](https://docs.nvidia.com/deploy/xid-errors/index.html)；监控温度降频与静默计算损坏（SDC） |
 
 ---
 
@@ -178,7 +175,7 @@ $ for p in $(ps -eLo state,tid | awk '$1=="D"{print $2}'); do
 2. **宿主机全局或父 Slice OOM 连坐**：`dmesg` 报全局 `Out of memory`（无子容器 cgroup 前缀），容器自身用量未达 `limits` 却因 `oom_score_adj` 高被挑中处决。须补齐 `--system-reserved` 与 `--kube-reserved`（见 `SYS-03/15`）。
 3. **Kubelet `WorkingSet` 压力驱逐**：Pod 状态为 `Failed / Evicted`，无内核 OOM 日志。Kubelet 按 $`\text{WorkingSet} = \text{current} - \text{inactive\_file}`$ 判水线 [[24]](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)，狂写日志推高 `active_file` 照样触发驱逐。
 4. **存活探针超时强杀**：`exitCode: 137` 但 `reason: Error`。GC 或节流卡死 `livenessProbe` → Kubelet 发 `SIGTERM` → `PID 1` 吞信号或卡死满 `30 s` → Kubelet 补发 `SIGKILL` 造出 `137`。盲加内存无效，需配 `startupProbe` 并修 `PID 1`（见 `SYS-10`）。
-5. **多进程子 Worker 被单杀假活**：K8s `< 1.28`（cgroup v2 默认 `memory.oom.group=0`）或 cgroup v1 节点（内核无 `memory.oom.group` 接口）下，子进程 OOM 暴毙而 `PID 1` 存活（`RESTARTS=0`）黑洞流量；升至 `1.28`+ 并用 cgroup v2，kubelet 默认设 `memory.oom.group=1` 整组同杀重建。
+5. **多进程子 Worker 被单杀假活**：在 K8s `< 1.28`（cgroup v2 默认 `memory.oom.group=0`）或 cgroup v1 节点（内核无 `memory.oom.group` 接口）下，子进程 OOM 退出而 `PID 1` 存活（`RESTARTS=0`）会形成流量黑洞。升至 `1.28`+ 并用 cgroup v2 后，kubelet 默认设 `memory.oom.group=1` 整组同杀重建。
 
 ### 3.4 症状 ④：磁盘 `No space left on device` 或 `Read-only file system`
 
@@ -198,7 +195,7 @@ $ for p in $(ps -eLo state,tid | awk '$1=="D"{print $2}'); do
 ### 3.6 症状 ⑥：AI 训练 `NCCL Watchdog Timeout`（`600 s`）系统侧定界
 
 万卡同步屏障下，单机异常即令全体健康卡空转 `600 s` 超时崩溃。排除跨机交换网（见 [`SRE-Network` NET-20](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)）后，在首个失联或慢 Rank 节点查五项：
-1. **硬件掉卡与双比特 ECC**：`dmesg` 报 `Xid 79 / 48 / 95`，由自动化闭环立即 Cordon 隔离并拉起热备节点续训（见 `SYS-20`）。
+1. **硬件掉卡与双比特 ECC**：`dmesg` 报 `Xid 79 / 48 / 95`，由自动化自愈流程立即 Cordon 隔离并拉起热备节点续训（见 `SYS-20`）。
 2. **高温/功耗墙降频慢卡**：`nvidia-smi -q -d PERFORMANCE` 见 `HW Thermal Slowdown: Active`，单卡半速拖垮全集群 Step 耗时。
 3. **PCIe 链路降速或 `SYS` 跨跳**：`lspci` `LnkSta` 掉速（如 Gen5 `x16` 掉 `x8`），或 GPU 与网卡跨 Socket（`SYS`）废掉 GPUDirect RDMA（见 `SYS-06/18`）。
 4. **`pin_memory` 锁页与 Fork CoW 宿主机 OOM**：过多 `DataLoader` Worker 堆积不可回收的 CUDA 锁页缓冲（经 `pin_user_pages` 钉页，不计入 `Mlocked`）并叠加 Python `fork` 写时复制，触发宿主 OOM 点杀子进程致主循环死等取数（见 `SYS-18`）。
@@ -208,62 +205,62 @@ $ for p in $(ps -eLo state,tid | awk '$1=="D"{print $2}'); do
 
 ## 第 4 章 · 18 起系统级与基础设施故障案例库（`2010`–`2024`）
 
-将十余年 `18` 起系统级故障案例按断代（`2010-2016`、`2018-2019`、`2020-2021`、`2021-2022`、`2023-2024` 至 `2024-07`）归档，清晰呈现故障重心从单机时钟/内存向共享内核边界、控制面级联与万卡硬件群的演进：
+将十余年 `18` 起系统级故障案例按时期归档（横跨 `2010-2016`、`2018-2022` 至 `2023-2024-07`），清晰呈现故障重心从单机时钟/内存向共享内核边界、控制面级联与万卡硬件群的演进：
 
 ![十四年 18 起系统级大故障从单机内核演进至万卡硬件雪崩](assets/21-system-runbook-index/fig-07.svg)
 
 ### 4.1 组一：内核时钟、调度器与硬件侧信道缺陷（案例 ①–④）
 
-1. **① 【公开事故】`2012-06-30` Linux 闰秒 `hrtimer` 缺陷致多台服务器负载骤升** [[4]](https://lwn.net/Articles/504744/)：UTC 午夜插入 `1 s` 闰秒回拨墙钟后，内核漏调 `clock_was_set()` 使 `hrtimer` 偏移超前 `1 s`，短定时器反复立即到期触发空转、机器负载骤升（LWN 正文未提 `futex` 或具体应用名）。防线：Chrony 启用 `leapsecmode slew` 平滑修正（Linux 默认 `maxslewrate` 下约 `12 s` 完成；若需 `24 h` 级闰秒摊销须配合服务侧 smear 或调小 `maxslewrate`/`smoothtime`），超时统一绑 `CLOCK_MONOTONIC`（[SYS-02](./02-process-scheduler.md)、[SYS-05](./05-syscall-lock-ebpf.md)）。
-2. **② 【公开事件·审计报告】`2010-09` Jeremy Cole 剖析 MySQL 双路 NUMA Swap Insanity（换页疯病）** [[5]](https://blog.jcole.us/2010/09/28/mysql-swap-insanity-and-the-numa-architecture/)：原文以双路四核 `64 GB` 内存主机运行 `48 GB` InnoDB 缓冲池为例，单节点装不下却默认优先分配在 `Node 0`（实测 `Node 0` 占 `30.45 GB`、`Node 1` 占 `20.75 GB`、`swapcache` 达 `13.81 GB`），在 `Node 1` 仍有空闲内存时仍触发严重换页。防线：在 `mysqld_safe` 前置 `numactl --interleave=all` 交错分配（原文注明 `zone_reclaim_mode` 对该场景似乎无效；常规 NUMA 基线仍宜保持 `vm.zone_reclaim_mode=0`，见 [SYS-03](./03-virtual-memory-oom.md)、[SYS-06](./06-numa-pcie-iommu.md)）。
+1. **① 【公开事故】`2012-06-30` Linux 闰秒 `hrtimer` 缺陷致多台服务器负载骤升** [[4]](https://lwn.net/Articles/504744/)：UTC 午夜插入 `1 s` 闰秒回拨墙钟后，内核漏调 `clock_was_set()` 使 `hrtimer` 偏移超前 `1 s`，短定时器反复立即到期触发空转、机器负载骤升（LWN 正文未提 `futex` 或具体应用名）。防线：Chrony 启用 `leapsecmode slew` 平滑修正，Linux 默认 `maxslewrate` 下约 `12 s` 完成，若需 `24 h` 级闰秒摊销可配合服务侧 smear 或调小 `maxslewrate`/`smoothtime`；超时统一绑 `CLOCK_MONOTONIC`（[SYS-02](./02-process-scheduler.md)、[SYS-05](./05-syscall-lock-ebpf.md)）。
+2. **② 【公开事件·审计报告】`2010-09` Jeremy Cole 剖析 MySQL 双路 NUMA Swap Insanity（换页疯病）** [[5]](https://blog.jcole.us/2010/09/28/mysql-swap-insanity-and-the-numa-architecture/)：原文以双路四核 `64 GB` 内存主机运行 `48 GB` InnoDB 缓冲池为例，单节点装不下却默认优先分配在 `Node 0`。实测 `Node 0` 占 `30.45 GB`、`Node 1` 占 `20.75 GB`、`swapcache` 达 `13.81 GB`，在 `Node 1` 仍有空闲内存时仍触发严重换页。防线：在 `mysqld_safe` 前置 `numactl --interleave=all` 交错分配；原文注明 `zone_reclaim_mode` 对该场景似无明显效果，常规 NUMA 基线仍宜保持 `vm.zone_reclaim_mode=0`（见 [SYS-03](./03-virtual-memory-oom.md)、[SYS-06](./06-numa-pcie-iommu.md)）。
 3. **③ 【公开事件·审计报告】`2016` Lozi 等（EuroSys）披露 Linux CFS 多核负载均衡「核空转」缺陷** [[6]](https://doi.org/10.1145/2901318.2901326)：`64` 核 `8` NUMA 机上因四个负载均衡缺陷，部分物理核可空闲长达数秒而邻核积压线程，论文实测 `make` 编译延迟升高 `13%`、TPC-H 吞吐下降 `14%`–`23%`。防线：升级现代内核（或 `6.6+` EEVDF），核心服务用 `cpuset` 拓扑绑核（[SYS-02](./02-process-scheduler.md)、[SYS-14](./14-k8s-scheduler-numa.md)）。
-4. **④ 【公开事件·审计报告】`2018-01` Meltdown 补丁 KPTI 上线引入高系统调用页表切换开销** [[7]](https://lwn.net/Articles/741878/)：KPTI 分离用户/内核页表，每次系统调用进出双切 `CR3`，早期评估即带来约 `5%` 运行时税负（带 PCID 时每次写 `CR3` 约百个周期、典型量级示意增 `100–300 ns`，无 PCID 时早期环回网络最坏测试回退约 `30%`，见 [SYS-05](./05-syscall-lock-ebpf.md)），高频小 I/O 服务受冲击显著。防线：强校验 `pcid` 标志，选用硬件免疫机型（`RDCL_NO`），I/O 迁 `io_uring` 批处理（[SYS-04](./04-vfs-block-nvme.md)、[SYS-05](./05-syscall-lock-ebpf.md)）。
+4. **④ 【公开事件·审计报告】`2018-01` Meltdown 补丁 KPTI 上线引入高系统调用页表切换开销** [[7]](https://lwn.net/Articles/741878/)：KPTI 分离用户与内核页表，每次系统调用进出双切 `CR3`，早期评估即带来约 `5%` 运行时税负。带 PCID 时每次写 `CR3` 约百个周期（典型示意增 `100–300 ns`），无 PCID 时早期环回网络最坏测试回退约 `30%`，高频小 I/O 服务受冲击较重（见 [SYS-05](./05-syscall-lock-ebpf.md)）。防线：强校验 `pcid` 标志，选用硬件免疫机型（`RDCL_NO`），I/O 迁 `io_uring` 批处理（[SYS-04](./04-vfs-block-nvme.md)、[SYS-05](./05-syscall-lock-ebpf.md)）。
 
 ### 4.2 组二：容器逃逸、CFS 节流与页缓存/内核表抖动（案例 ⑤–⑧）
 
-5. **⑤ 【厂商公告】`2019-02` `CVE-2019-5736` `runc` `/proc/self/exe` 容器逃逸漏洞** [[8]](https://www.openwall.com/lists/oss-security/2019/02/11/2)：恶意镜像或 `exec` 借 `#!/proc/self/exe` 持有宿主机 `runc` 二进制的 `/proc/self/fd/<n>` 句柄，待 `runc` 退出解除 `ETXTBSY` 后覆写该二进制，夺取宿主机真 `root`。防线：`runc` 改用 `memfd_create` 内存自克隆，宿主机 `/usr` 只读挂载并启用 User Namespace（[SYS-10](./10-linux-namespaces.md)、[SYS-13](./13-sandbox-microvm.md)）。
-6. **⑥ 【公开事件·审计报告】`2018`–`2019` Dave Chiluk 修复的 CFS Quota 跨核低利用率高节流缺陷** [[9]](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=de53fd7aedb100f03e5d2231cfce0e4993282425)：高线程数容器开启 `limits.cpu` 后远未用满名义配额即频繁触发周期节流（如 `SYS-11` 示意均值低至约 `15%` 仍大幅拉高 P99），系此前修复时钟偏移（`512ac999d275`）后恢复了各核本地未用完切片在周期边界过期作废机制，导致全局配额池被提前掏空。防线：升至 Linux `5.4+`（及 `5.14+` `cpu.max.burst`），在线服务慎用硬 CPU `limits`、保 `requests`（[SYS-11](./11-cgroups-v2-psi.md)）。
-7. **⑦ 【公开事件·审计报告】`2020` Linux 负向 `dentry` 膨胀与 Cloudflare `conntrack` 连接跟踪表满丢包** [[10]](https://lwn.net/Articles/814535/) [[26]](https://blog.cloudflare.com/conntrack-tales-one-thousand-and-one-flows/)：高频探测不存在路径会持续堆积 Negative `dentry` 蚕食 Slab 内存并推高回收与锁竞争代价；而高并发短连接撑满 `nf_conntrack_max` 会导致连接跟踪表溢出丢包。防线：监控 `slabtop` / `slabinfo` 收敛无效路径探测，无状态网关对入站连接配置 `-j NOTRACK` 或采用 eBPF 旁路（[SYS-03](./03-virtual-memory-oom.md)、[SYS-04](./04-vfs-block-nvme.md)、[SYS-05](./05-syscall-lock-ebpf.md)）。
+5. **⑤ 【厂商公告】`2019-02` `CVE-2019-5736` `runc` `/proc/self/exe` 容器逃逸漏洞** [[8]](https://www.openwall.com/lists/oss-security/2019/02/11/2)：恶意镜像或 `exec` 借 `#!/proc/self/exe` 持有宿主机 `runc` 二进制的 `/proc/self/fd/<n>` 句柄。待 `runc` 退出解除 `ETXTBSY` 后，攻击者即可覆写该二进制夺取宿主机真 `root`。防线：`runc` 改用 `memfd_create` 内存自克隆，宿主机 `/usr` 只读挂载并启用 User Namespace（[SYS-10](./10-linux-namespaces.md)、[SYS-13](./13-sandbox-microvm.md)）。
+6. **⑥ 【公开事件·审计报告】`2018`–`2019` Dave Chiluk 修复的 CFS Quota 跨核低利用率高节流缺陷** [[9]](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=de53fd7aedb100f03e5d2231cfce0e4993282425)：高线程数容器开启 `limits.cpu` 后远未用满名义配额即频繁触发周期节流（如 `SYS-11` 示意均值低至约 `15%` 仍推高 P99）。根因是此前修复时钟偏移（`512ac999d275`）后恢复了各核本地未用完切片在周期边界过期作废机制，导致全局配额池被提前掏空。防线：升至 Linux `5.4+`（及 `5.14+` `cpu.max.burst`），在线服务慎用硬 CPU `limits`、保 `requests`（[SYS-11](./11-cgroups-v2-psi.md)）。
+7. **⑦ 【公开事件·审计报告】`2020` Linux 负向 `dentry` 膨胀与 Cloudflare `conntrack` 连接跟踪表满丢包** [[10]](https://lwn.net/Articles/814535/) [[26]](https://blog.cloudflare.com/conntrack-tales-one-thousand-and-one-flows/)：高频探测不存在路径会持续堆积 Negative `dentry`，蚕食 Slab 内存并推高回收与锁竞争代价。高并发短连接撑满 `nf_conntrack_max` 则会导致连接跟踪表溢出丢包。防线：监控 `slabtop` / `slabinfo` 收敛无效路径探测，无状态网关对入站连接配置 `-j NOTRACK` 或采用 eBPF 旁路（[SYS-03](./03-virtual-memory-oom.md)、[SYS-04](./04-vfs-block-nvme.md)、[SYS-05](./05-syscall-lock-ebpf.md)）。
 8. **⑧ 【示意】大内存节点默认 `dirty_ratio` 攒数十 GiB 脏页致全局写冻结** [[11]](https://docs.kernel.org/admin-guide/sysctl/vm.html)：`512 GiB` 主机沿用 `10% / 20%` 比例水线，批导入堆出超 `80 GiB` 脏页撞穿同步墙并遇云盘限速，同机事务线程在 `balance_dirty_pages()` 集体卡 `D` 态 `20`–`40 s` 触发误切主。防线：`>= 64 GiB` 节点固化 `dirty_background_bytes=268435456`、`dirty_bytes=1073741824`（[SYS-04](./04-vfs-block-nvme.md)）。
 
 ### 4.3 组三：共享页缓存覆写、共识存储雪崩与剖析盲区（案例 ⑨–⑬）
 
-9. **⑨ 【公开事故】`2022-03` Dirty Pipe（`CVE-2022-0847`）越权覆写只读文件页缓存** [[12]](https://dirtypipe.cm4all.com/)：源于 CM4all 生产日志服务器 `3` 个月内 `37` 份压缩日志尾部被无写权限服务覆写；Linux `5.8`–`5.16.10` 漏清管道 `PIPE_BUF_FLAG_CAN_MERGE` 标志，非特权进程可借 `splice()+write()` 覆写任意可读的只读文件页缓存（原 PoC 示例为 `/root/.ssh/authorized_keys`，容器共享页缓存架构下同样构成越界风险）。防线：升级修复内核（`5.16.11` / `5.15.25` / `5.10.102+`）或 `kpatch` 热修（[SYS-09](./09-boot-kpatch-kdump.md)），不可信多租户切 Kata / Firecracker 独立内核沙箱（[SYS-13](./13-sandbox-microvm.md)）。
-10. **⑩ 【公开事故】`2021-10-28` Roblox Consul 流式同步争用与 BoltDB freelist 退化致全站瘫痪 `73 h`** [[13]](https://about.roblox.com/newsroom/2022/01/roblox-return-to-service-10-28-10-31-2021)：Consul 在异常高的读写负载下启用新的流式（streaming）同步特性，引发严重争用；同时底层 BoltDB 的 freelist 长期膨胀，每次写入都要处理巨大的空闲页列表，Raft 写延迟升高，Consul 集群失稳，依赖它的服务全部停摆，耗时 `73 h` 分级冷启恢复。防线：共识存储的写延迟单列告警，新特性在关键依赖上灰度启用并保留回退开关，配重连退避熔断（[SYS-03](./03-virtual-memory-oom.md)、[SYS-04](./04-vfs-block-nvme.md)）。
+9. **⑨ 【公开事故】`2022-03` Dirty Pipe（`CVE-2022-0847`）越权覆写只读文件页缓存** [[12]](https://dirtypipe.cm4all.com/)：源于 CM4all 生产日志服务器 `3` 个月内 `37` 份压缩日志尾部被无写权限服务覆写。Linux `5.8`–`5.16.10` 漏清管道 `PIPE_BUF_FLAG_CAN_MERGE` 标志，非特权进程可借 `splice()+write()` 覆写任意可读的只读文件页缓存；原 PoC 示例为 `/root/.ssh/authorized_keys`，容器共享页缓存架构下同样构成越界风险。防线：升级修复内核（`5.16.11` / `5.15.25` / `5.10.102+`）或 `kpatch` 热修（[SYS-09](./09-boot-kpatch-kdump.md)），不可信多租户切 Kata / Firecracker 独立内核沙箱（[SYS-13](./13-sandbox-microvm.md)）。
+10. **⑩ 【公开事故】`2021-10-28` Roblox Consul 流式同步争用与 BoltDB freelist 退化致全站瘫痪 `73 h`** [[13]](https://about.roblox.com/newsroom/2022/01/roblox-return-to-service-10-28-10-31-2021)：Consul 在异常高的读写负载下启用新的流式（streaming）同步特性，引发严重争用。同时底层 BoltDB 的 freelist 长期膨胀，每次写入都要处理巨大的空闲页列表，Raft 写延迟升高导致 Consul 集群失稳，依赖它的服务全部停摆，耗时 `73 h` 分级冷启恢复。防线：共识存储的写延迟单列告警，新特性在关键依赖上灰度启用并保留回退开关，配重连退避熔断（[SYS-03](./03-virtual-memory-oom.md)、[SYS-04](./04-vfs-block-nvme.md)）。
 11. **⑪ 【示意】K8s 节点远端盘死锁诱发 `PLEG is not healthy` 级联驱逐**（PLEG 架构见 [[14]](https://github.com/kubernetes/design-proposals-archive/blob/main/node/pod-lifecycle-event-generator.md)）：远端存储故障令每节点 `1` 个挂载 Pod 进 `D` 态卡死 `containerd` 超 `3 min`，Kubelet PLEG 批量翻 `NotReady` 引发雪崩重建。防线：统一 `systemd` 驱动、隔离慢挂载并锁紧 `--unhealthy-zone-threshold=0.55` 熔断（[SYS-12](./12-overlayfs-oci-cri.md)、[SYS-17](./17-cloud-native-storage.md)）。
-12. **⑫ 【公开事件·审计报告】`2020`–`2024` Firecracker 微虚机快照克隆的按需缺页与熵隔离演进** [[15]](https://www.usenix.org/conference/nsdi20/presentation/agache)（快照与 `vmgenid` 机制见 [Firecracker 官方快照文档](https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/snapshot-support.md) 与 [Entropy for Clones](https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/random-for-clones.md)）：`< 5 MB` 内存底噪的微虚机从磁盘快照快速恢复时，按需懒加载会引发首请求密集缺页 I/O，且多克隆体共享同一快照时若不重播内核随机数池易产生相同随机数流。防线：预热/按需预取热工作集页，在 Linux `5.18+`（ACPI）/`6.10+`（DeviceTree）下借 `vmgenid` 在恢复时通知内核重播 CSPRNG 熵池（[SYS-07](./07-kvm-qemu-memory.md)、[SYS-13](./13-sandbox-microvm.md)）。
+12. **⑫ 【公开事件·审计报告】`2020`–`2024` Firecracker 微虚机快照克隆的按需缺页与熵隔离演进** [[15]](https://www.usenix.org/conference/nsdi20/presentation/agache)：机制见 [Firecracker 官方快照文档](https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/snapshot-support.md) 与 [Entropy for Clones](https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/random-for-clones.md)。`< 5 MB` 内存底噪的微虚机从磁盘快照快速恢复时，按需懒加载会引发首请求密集缺页 I/O，且多克隆体共享同一快照若不重播内核随机数池易产生相同随机数流。防线：预热/按需预取热工作集页，在 Linux `5.18+`（ACPI）/`6.10+`（DeviceTree）下借 `vmgenid` 在恢复时通知内核重播 CSPRNG 熵池（[SYS-07](./07-kvm-qemu-memory.md)、[SYS-13](./13-sandbox-microvm.md)）。
 13. **⑬ 【公开事件·审计报告】`2023`–`2024` Fedora 38 与 Ubuntu 24.04 默认重开帧指针终结剖析盲区** [[16]](https://fedoraproject.org/wiki/Changes/fno-omit-frame-pointer) [[17]](https://www.brendangregg.com/blog/2024-03-17/the-return-of-the-frame-pointers.html)：长期默认省略 `RBP` 帧指针导致生产 NMI/eBPF 采样抓出满屏 `[unknown]` 断栈。防线：`Fedora 38` 与 `Ubuntu 24.04` 全量默认启用 `-fno-omit-frame-pointer`（JVM 加 `-XX:+PreserveFramePointer`），以生产服务典型约 `1%`–`2%` 成本（微基准或超深调用栈可达 `10%`）换回全栈火焰图透明定界（[SYS-05](./05-syscall-lock-ebpf.md)）。
 
 ### 4.4 组四：内核驱动死锁、静默硬件损坏与万卡编排瓶颈（案例 ⑭–⑱）
 
-14. **⑭ 【公开事故】`2024-07-19` CrowdStrike `291` 号通道文件越界读致全球约 `850 万` 台 Windows 设备崩溃** [[18]](https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf)：未做分批灰度的 `291` 号动态内容更新首次在第 `21` 个输入字段引入非通配匹配条件，而传感器驱动（`csagent.sys`）仅向内容解释器传入 `20` 个输入值，触发非空无效指针越界读蓝屏；按官方根因报告，该内核驱动在系统启动早期、用户态进程之前即加载运行，已拉取坏配置的主机重启后仍会反复崩溃（约 `850 万` 台受影响设备为微软 `2024-07-20` 估算，未见于 CrowdStrike RCA）。防线：用经 Verifier 静态校验的 eBPF 替代内核模块，严守金丝雀灰度与启动自动回退（[SYS-05](./05-syscall-lock-ebpf.md)、[SYS-09](./09-boot-kpatch-kdump.md)）。
+14. **⑭ 【公开事故】`2024-07-19` CrowdStrike `291` 号通道文件越界读致全球约 `850 万` 台 Windows 设备崩溃** [[18]](https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf)：未分批灰度的 `291` 号动态内容更新在第 `21` 个字段引入非通配条件；传感器驱动（`csagent.sys`）仅传入 `20` 个输入值，触发非空无效指针越界读蓝屏。按官方根因报告，该内核驱动在系统启动早期、用户态进程之前即加载运行，已拉取坏配置的主机重启后仍会反复崩溃；受影响约 `850 万` 台为微软 `2024-07-20` 估算，未见于 CrowdStrike RCA。防线：用经 Verifier 静态校验的 eBPF 替代内核模块，严守金丝雀灰度与启动自动回退（[SYS-05](./05-syscall-lock-ebpf.md)、[SYS-09](./09-boot-kpatch-kdump.md)）。
 15. **⑮ 【公开事故】`2021` Google 与 Meta 披露超大规模机群「水银核心」静默数据损坏（SDC）** [[19]](https://doi.org/10.1145/3458336.3465297) [[20]](https://arxiv.org/abs/2102.11245)：Google 报告每数千台机器约有几颗问题核、Meta 在数十万台机器中检出数百颗在特定频率/温度/电压组合下算错指令却零 MCE 告警的缺陷 CPU，静默破坏数据正确性。防线：存储/RPC 强化端到端校验和，常态化跑离线/在役硬件诊断巡检摘除缺陷核心（[SYS-01](./01-cpu-cache-hw.md)、[SYS-20](./20-gpu-cluster-sre.md)）。
-16. **⑯ 【公开事故】`2024` Meta Llama 3 在 `16,384` 卡 H100 集群上 `54` 天遭遇 `419` 次意外中断** [[21]](https://arxiv.org/abs/2407.21783)：`16,384` 卡同步规模将集群实测 MTBF 压至 `3.09 h`（`54` 天 `419` 次意外中断；表 5 中 6 项 GPU 类故障共 `268` 次实占 `64.0%`，其中通用 GPU `148` 次 + HBM3 `72` 次占 `52.5%`，原文因将 `148/419` 误印为 `30.1%` 而汇总写出 `58.7%`）。防线：DCGM/Xid 秒级自愈隔离、NCCL 飞行记录仪定界与分钟级异步内存快照将有效训练时长稳在 `90%+`（[SYS-18](./18-ai-node-architecture.md)–[SYS-20](./20-gpu-cluster-sre.md)）。
-17. **⑰ 【示意】大规模 K8s 无界 `PodAntiAffinity` 拖垮调度器吞吐**（机制与替代方案见 [KEP-895](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/895-pod-topology-spread)）：大规模集群若广泛配置跨命名空间无界硬反亲和（如 `namespaceSelector: {}`），双向对称匹配会显著放大调度扫描开销，示意场景中扩容吞吐可从百级跌至个位数（如 `5 pods/s`）。防线：禁止跨命名空间无界硬反亲和，跨拓扑域打散改用线性开销的 `TopologySpreadConstraints`（[SYS-14](./14-k8s-scheduler-numa.md)）。
+16. **⑯ 【公开事故】`2024` Meta Llama 3 在 `16,384` 卡 H100 集群上 `54` 天遭遇 `419` 次意外中断** [[21]](https://arxiv.org/abs/2407.21783)：`16,384` 卡同步规模将集群实测 MTBF 压至 `3.09 h`（`54` 天 `419` 次意外中断）。表 5 中 6 项 GPU 类故障共 `268` 次、实占 `64.0%`，其中通用 GPU `148` 次与 HBM3 `72` 次合计占 `52.5%`；原文因将 `148/419` 误印为 `30.1%` 而汇总写出 `58.7%`。防线：DCGM/Xid 秒级自愈隔离、NCCL 飞行记录仪定界与分钟级异步内存快照将有效训练时长稳在 `90%+`（[SYS-18](./18-ai-node-architecture.md)–[SYS-20](./20-gpu-cluster-sre.md)）。
+17. **⑰ 【示意】大规模 K8s 无界 `PodAntiAffinity` 拖垮调度器吞吐**（机制与替代方案见 [KEP-895](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/895-pod-topology-spread)）：大规模集群若广泛配置跨命名空间无界硬反亲和（如 `namespaceSelector: {}`），双向对称匹配会成倍放大调度扫描开销，示意场景中扩容吞吐可从百级跌至个位数（如 `5 pods/s`）。防线：禁止跨命名空间无界硬反亲和，跨拓扑域打散改用线性开销的 `TopologySpreadConstraints`（[SYS-14](./14-k8s-scheduler-numa.md)）。
 18. **⑱ 【示意】多进程容器 `memory.oom.group=0` 单杀子进程残留黑洞 Pod** [[23]](https://github.com/kubernetes/kubernetes/pull/117793)：`oom.group=0` 下子 Worker 越界被单杀，存活 `PID 1` 照过健康检查（`RESTARTS=0`）却因共享锁死锁黑洞 `100%` 落入流量。防线：升 K8s `1.28`+（cgroup v2）默认开启 `oom.group=1` 整组原子同杀重建（[SYS-11](./11-cgroups-v2-psi.md)、[SYS-15](./15-kubelet-qos-eviction.md)）。
 
-### 4.5 四象限防御归纳：按爆炸半径与自愈难度部署硬护栏
+### 4.5 四象限防御归纳：按爆炸半径与自愈难度部署硬防护
 
 将 `18` 起故障案例投射至「爆炸半径 × 自愈难度」四象限（左上 `4 起`、右上 `5 起`、左下 `5 起`、右下 `4 起`）：
 
 ![按爆炸半径与自愈难度四象限归档 18 起系统级故障案例](assets/21-system-runbook-index/fig-08.svg)
 
-- **右上（全局死锁与静默污染，`5 起`：⑩ ⑭ ⑮ ⑯ ⑰）**：早于网络加载的启动件必配本地回退计数（⑭）；千卡与百万核底座必配端到端校验和与异步快照防单点拖死全局（⑮ ⑯）。
+- **右上（全局死锁与静默污染，`5 起`：⑩ ⑭ ⑮ ⑯ ⑰）**：早于网络加载的启动件必配本地回退计数（⑭）；千卡与百万核平台必配端到端校验和与异步快照防单点拖死全局（⑮ ⑯）。
 - **右下（机群同构脉冲冲击，`4 起`：① ④ ⑦ ⑫）**：用闰秒平滑消除全局同秒跳变（①），用金丝雀分批灰度拦截内核补丁性能退化（④）。
-- **左上（单机隐蔽黑洞，`4 起`：② ③ ⑬ ⑱）**：落盘默认帧指针（⑬）、`oom.group=1`（⑱）与 NUMA 交错映射（②），消灭「探针绿灯但内部残废」。
+- **左上（单机隐蔽黑洞，`4 起`：② ③ ⑬ ⑱）**：落盘默认帧指针（⑬）、`oom.group=1`（⑱）与 NUMA 交错映射（②），消除「探针绿灯但内部失效」。
 - **左下（单机配额与逃逸边界，`5 起`：⑤ ⑥ ⑧ ⑨ ⑪）**：用微虚机阻断页缓存逃逸（⑤ ⑨），用字节脏页水线（⑧）与 PLEG 驱逐熔断（⑪）锁死单机爆炸半径。
 
 ---
 
 ## 第 5 章 · Runbook：系统级值班交接、容量巡检与变更上线总门禁清单
 
-线上 `P0/P1` 故障复盘必须按五步闭环转化为自动化门禁与混沌回归题，将前 `60` 秒保现场规范与 `18` 起事故防线固化进机器脚本：
+线上 `P0/P1` 故障复盘必须按五步流程转化为自动化门禁与混沌回归题，将前 `60` 秒保现场规范与 `18` 起事故防线固化进机器脚本：
 
 ![把线上故障转化为准入门禁与季度演练的五步防御闭环](assets/21-system-runbook-index/fig-09.svg)
 
 以下 `12` 条全局系统 SRE 总门禁清单用于新节点交付准入、内核/运行时变更核验及季度巡检：
 
-- [ ] **1. 只读探针包与全栈帧指针就绪核验**：抽检 `which perf bpftrace iostat mpstat pidstat lsof` 及 `perf record -F 99 -a -g -- sleep 1`。判据：工具 `100%` 预装，非 `[unknown]` 有效栈帧 `> 95%`（Fedora 38 / Ubuntu 24.04 开 FP，JVM 加 `-XX:+PreserveFramePointer`）。处置：缺失项补入 OS Golden Image 构建门禁（见 `SYS-05`）。
+- [ ] **1. 只读探针包与全栈帧指针就绪核验**：抽检 `which perf bpftrace iostat mpstat pidstat lsof` 及 `perf record -F 99 -a -g -- sleep 1`。判据：工具 `100%` 预装，非 `[unknown]` 有效栈帧 `> 95%`；Fedora 38 / Ubuntu 24.04 开 FP，JVM 加 `-XX:+PreserveFramePointer`。处置：缺失项补入 OS Golden Image 构建门禁（见 `SYS-05`）。
 - [ ] **2. 时钟源 `tsc` 与闰秒平滑核验**：查 `current_clocksource` 与 `chronyc tracking`。判据：`100%` 为 `tsc`（严禁退化至 `hpet`），Chrony 启用 `leapsecmode slew`。处置：退化节点立即排空修 BIOS TSC 同步或启动参数（见 `SYS-05`）。
 - [ ] **3. 大内存脏页字节水线与 NUMA 基线审计**：对 `>= 64 GiB` 主机查 `sysctl vm.dirty_background_bytes vm.dirty_bytes vm.zone_reclaim_mode vm.overcommit_memory`。判据：后台 `256`–`512 MiB`、同步 `<= 2 GiB`、`zone_reclaim_mode == 0` 且未误设 `overcommit_memory == 2`。处置：百分比水线节点统一收敛为字节硬水线（见 `SYS-03/04/06`）。
 - [ ] **4. 启动 `nofail`、自动回退与 `kdump` 实测**：核查 `/etc/fstab`、`kdumpctl status` 与 `crashkernel`。判据：非根盘 `100%` 带 `nofail`；`kdump` `operational` 且转储盘余量 `> 3x`；配齐 `softlockup_panic=1`、`hardlockup_panic=1`、`kernel.panic=10`。处置：未达标补 `crashkernel=512M` 并演练（见 `SYS-09`）。
@@ -278,10 +275,10 @@ $ for p in $(ps -eLo state,tid | awk '$1=="D"{print $2}'); do
 
 ## 延伸阅读
 
-- 📎 [SYS-00｜索引｜SRE-System：地图、篇目与阅读路径](./README.md)：回到全书五层架构总图与按岗位定制的学习路线。
-- 📎 [SYS-22｜索引｜系统工程算术速查：七组公式、适用条件与复算脚本](./22-system-arithmetic.md)：对排障定界后的容量瓶颈（Amdahl/USL 锁扩展上限、脏页同步停顿时长、EPT 页表开销、Checkpoint 最优间隔）用 `tools/arith.py` 做精确复算。
-- 📎 兄弟卷 [`SRE-Network` NET-21｜网络排障 Runbook 总表与公开网络事故案例库](https://zyaochen.github.io/sre-network/21-runbook-outage-index/)：当单机系统定界指向跨机网卡丢包、BGP 撤回、K8s `conntrack` 竞态或 RoCEv2 PFC 风暴时无缝衔接。
-- 📎 兄弟卷 [`SRE-RunBook`](https://zyaochen.github.io/sre-runbook/)：查阅 On-call 升级机制、无指责 Postmortem 组织流程与季度混沌演练度量方法论。
+- [SYS-00｜索引｜SRE-System：地图、篇目与阅读路径](./README.md)：回到全书五层架构总图与按岗位定制的学习路线。
+- [SYS-22｜索引｜系统工程算术速查：七组公式、适用条件与复算脚本](./22-system-arithmetic.md)：对排障定界后的容量瓶颈用 `tools/arith.py` 做精确复算，覆盖锁扩展上限、脏页排空、EPT 开销与 Checkpoint 最优间隔。
+- 兄弟卷 [`SRE-Network` NET-21｜网络排障 Runbook 总表与公开网络事故案例库](https://zyaochen.github.io/sre-network/21-runbook-outage-index/)：当单机系统定界指向跨机网卡丢包、BGP 撤回、K8s `conntrack` 竞态或 RoCEv2 PFC 风暴时无缝衔接。
+- 兄弟卷 [`SRE-RunBook`](https://zyaochen.github.io/sre-runbook/)：查阅 On-call 升级机制、无指责 Postmortem 组织流程与季度混沌演练度量方法论。
 
 ## 参考文献
 
