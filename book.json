@@ -2,6 +2,8 @@
   "title": "SRE-System",
   "github_user": "zyaochen",
   "repo": "sre-system",
+  "author": "陈子瑶",
+  "description": "SRE 的系统工程体系：从单机 Linux 内核（CPU 调度、虚拟内存、VFS/NVMe、eBPF）、硬件拓扑与 KVM 虚拟化、容器运行时与安全沙箱、Kubernetes 混部调度与存储，讲到 AI 基础设施的 GPU 节点、GDS 存储、Checkpoint 与万卡硬件自愈。22 篇，附排障清单与复算脚本。",
   "prefix": "SYS",
   "stages": [
     "内核",
