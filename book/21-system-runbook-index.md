@@ -1,7 +1,7 @@
 # SYS-21｜索引｜系统排障 Runbook 总表与系统级故障案例库
 
 > 凌晨收到「P99 上涨 `10x` 但 CPU `< 35%`」「Load 破 `100` 但 CPU `< 10%`」「Pod `Exit 137`」或「万卡训练 `600 s` 超时」告警时，盲敲 `strace`、清页缓存或强重启往往会抹除内核现场并诱发二次雪崩。
-> 本卷将全书前 `20` 篇（`241` 项检查）收拢为值班案头索引：前 `60 s` 只读初筛法与八大高危红线、五层技术栈与六大症状双向检索地图、横跨 `2010`–`2024` 年的 `18` 起系统级故障案例库，以及 `12` 项全局巡检与变更总门禁。公开数据核对于 2026 年 12 月。
+> 本卷将全书前 `20` 篇（`241` 项检查）收拢为值班案头索引：前 `60 s` 只读初筛法与八大高危红线、五层技术栈与六大症状双向检索地图、横跨 `2010`–`2024` 年的 `18` 起系统级故障案例库及正文 `SYS-01`–`SYS-20` 全部 `25` 起一手公开案例总索引，以及 `12` 项全局巡检与变更总门禁。公开数据核对于 2026 年 12 月。
 
 ## 核心结论
 
@@ -15,7 +15,7 @@
 | 第 1 章 | 前 `60 s` 敲哪 `6` 条只读探针？哪些高危命令严禁触碰？ | `0-60 s` 六步分流法、四维深挖表、八大高危排障红线表 |
 | 第 2 章 | `SYS-01`–`SYS-20` 共 `20` 篇、`241` 项检查怎样秒级定位？ | 五层排障速查总索引（入口探针 + 量化阈值 + 直达链接） |
 | 第 3 章 | 六大反直觉线上症状怎样两步锁定底层子系统？ | 六大场景反向检索树、终端命令链与内核机制拆解 |
-| 第 4 章 | `18` 起系统级故障如何发生与解决？ | `18` 起故障归档卡（`2010-2024`）、四象限防御对照表 |
+| 第 4 章 | `18` 起系统级故障与正文 `25` 起一手公开案例如何速查？ | `18` 起故障归档卡（`2010-2024`）、四象限防御对照表、正文 `25` 起一手公开案例总索引 |
 | 第 5 章 | 怎样把故障教训固化为交接、巡检与变更准入门禁？ | 五步防御流程、`12` 项全局系统 SRE 核查清单 |
 
 ---
@@ -211,7 +211,7 @@ $ for p in $(ps -eLo state,tid | awk '$1=="D"{print $2}'); do
 
 ### 4.1 组一：内核时钟、调度器与硬件侧信道缺陷（案例 ①–④）
 
-1. **① 【公开事故】`2012-06-30` Linux 闰秒 `hrtimer` 缺陷致多台服务器负载骤升** [[4]](https://lwn.net/Articles/504744/)：UTC 午夜插入 `1 s` 闰秒回拨墙钟后，内核漏调 `clock_was_set()` 使 `hrtimer` 偏移超前 `1 s`，短定时器反复立即到期触发空转、机器负载骤升（LWN 正文未提 `futex` 或具体应用名）。防线：Chrony 启用 `leapsecmode slew` 平滑修正，Linux 默认 `maxslewrate` 下约 `12 s` 完成，若需 `24 h` 级闰秒摊销可配合服务侧 smear 或调小 `maxslewrate`/`smoothtime`；超时统一绑 `CLOCK_MONOTONIC`（[SYS-02](./02-process-scheduler.md)、[SYS-05](./05-syscall-lock-ebpf.md)）。
+1. **① 【公开事件·审计报告】`2012-06-30` Linux 闰秒 `hrtimer` 缺陷致多台服务器负载骤升** [[4]](https://lwn.net/Articles/504744/)：UTC 午夜插入 `1 s` 闰秒回拨墙钟后，内核漏调 `clock_was_set()` 使 `hrtimer` 偏移超前 `1 s`，短定时器反复立即到期触发空转、机器负载骤升（LWN 正文未提 `futex` 或具体应用名）。防线：Chrony 启用 `leapsecmode slew` 平滑修正，Linux 默认 `maxslewrate` 下约 `12 s` 完成，若需 `24 h` 级闰秒摊销可配合服务侧 smear 或调小 `maxslewrate`/`smoothtime`；超时统一绑 `CLOCK_MONOTONIC`（[SYS-02](./02-process-scheduler.md)、[SYS-05](./05-syscall-lock-ebpf.md)）。
 2. **② 【公开事件·审计报告】`2010-09` Jeremy Cole 剖析 MySQL 双路 NUMA Swap Insanity（换页疯病）** [[5]](https://blog.jcole.us/2010/09/28/mysql-swap-insanity-and-the-numa-architecture/)：原文以双路四核 `64 GB` 内存主机运行 `48 GB` InnoDB 缓冲池为例，单节点装不下却默认优先分配在 `Node 0`。实测 `Node 0` 占 `30.45 GB`、`Node 1` 占 `20.75 GB`、`swapcache` 达 `13.81 GB`，在 `Node 1` 仍有空闲内存时仍触发严重换页。防线：在 `mysqld_safe` 前置 `numactl --interleave=all` 交错分配；原文注明 `zone_reclaim_mode` 对该场景似无明显效果，常规 NUMA 基线仍宜保持 `vm.zone_reclaim_mode=0`（见 [SYS-03](./03-virtual-memory-oom.md)、[SYS-06](./06-numa-pcie-iommu.md)）。
 3. **③ 【公开事件·审计报告】`2016` Lozi 等（EuroSys）披露 Linux CFS 多核负载均衡「核空转」缺陷** [[6]](https://doi.org/10.1145/2901318.2901326)：`64` 核 `8` NUMA 机上因四个负载均衡缺陷，部分物理核可空闲长达数秒而邻核积压线程，论文实测 `make` 编译延迟升高 `13%`、TPC-H 吞吐下降 `14%`–`23%`。防线：升级现代内核（或 `6.6+` EEVDF），核心服务用 `cpuset` 拓扑绑核（[SYS-02](./02-process-scheduler.md)、[SYS-14](./14-k8s-scheduler-numa.md)）。
 4. **④ 【公开事件·审计报告】`2018-01` Meltdown 补丁 KPTI 上线引入高系统调用页表切换开销** [[7]](https://lwn.net/Articles/741878/)：KPTI 分离用户与内核页表，每次系统调用进出双切 `CR3`，早期评估即带来约 `5%` 运行时税负。带 PCID 时每次写 `CR3` 约百个周期（典型示意增 `100–300 ns`），无 PCID 时早期环回网络最坏测试回退约 `30%`，高频小 I/O 服务受冲击较重（见 [SYS-05](./05-syscall-lock-ebpf.md)）。防线：强校验 `pcid` 标志，选用硬件免疫机型（`RDCL_NO`），I/O 迁 `io_uring` 批处理（[SYS-04](./04-vfs-block-nvme.md)、[SYS-05](./05-syscall-lock-ebpf.md)）。
@@ -249,6 +249,38 @@ $ for p in $(ps -eLo state,tid | awk '$1=="D"{print $2}'); do
 - **右下（机群同构脉冲冲击，`4 起`：① ④ ⑦ ⑫）**：用闰秒平滑消除全局同秒跳变（①），用金丝雀分批灰度拦截内核补丁性能退化（④）。
 - **左上（单机隐蔽黑洞，`4 起`：② ③ ⑬ ⑱）**：落盘默认帧指针（⑬）、`oom.group=1`（⑱）与 NUMA 交错映射（②），消除「探针绿灯但内部失效」。
 - **左下（单机配额与逃逸边界，`5 起`：⑤ ⑥ ⑧ ⑨ ⑪）**：用微虚机阻断页缓存逃逸（⑤ ⑨），用字节脏页水线（⑧）与 PLEG 驱逐熔断（⑪）锁死单机爆炸半径。
+
+### 4.6 正文各篇（SYS-01–SYS-20）25 起一手公开案例总索引
+
+正文 `20` 篇第 5 章共收录 `25` 起经一手原文核实的公开案例（`9` 起 `【公开事故】`、`11` 起 `【公开事件·审计报告】`、`5` 起 `【厂商公告】`，其余 `35` 个为保留配图与算例对账的 `【示意】` 演练），覆盖全书每一篇正文。其中 `9` 起亦在上方 ①–⑱ 时间线中做跨层归纳，其余 `16` 起补充了存储、时钟、虚拟化、容器运行时、混部与 AI 存储等一线实录（完整一手链接见各篇第 5 章参考文献）：
+
+| 篇目 | 小节 | 标签 | 年份 | 组织与事件摘要（一手关键指标） |
+|---|---|---|---|---|
+| [SYS-01](./01-cpu-cache-hw.md) | 5.1 | 【公开事件·审计报告】 | 2009 | Google 2.5 年 DRAM 现场研究：25,000–70,000 FIT/Mbit，年均 >8% DIMM 出错，硬错误占主导 |
+| [SYS-01](./01-cpu-cache-hw.md) | 5.3 | 【公开事故】 | 2021 | Google / Meta「水银核心」静默数据损坏（SDC），无 MCE 告警下静默算错指令（见 ⑮） |
+| [SYS-02](./02-process-scheduler.md) | 5.1 | 【公开事件·审计报告】 | 2016 | EuroSys 2016 Linux CFS 四大负载均衡缺陷：64 核空转长达数秒，编译慢 13%（见 ③） |
+| [SYS-02](./02-process-scheduler.md) | 5.2 | 【公开事件·审计报告】 | 2012 | Linux 2012-06-30 闰秒 `hrtimer` 漏调 `clock_was_set()` 致高负载活锁（见 ①） |
+| [SYS-03](./03-virtual-memory-oom.md) | 5.2 | 【公开事件·审计报告】 | 2014 | Redis `BGSAVE` + Linux THP + `jemalloc` CoW 毛刺：339 ms vs `libc malloc` 21 ms |
+| [SYS-04](./04-vfs-block-nvme.md) | 5.2 | 【公开事故】 | 2023 | Discord 2023-11-06 认证停服 50 min：故障 NVMe Local SSD 触发 40 min RAID-1 重建 |
+| [SYS-05](./05-syscall-lock-ebpf.md) | 5.2 | 【公开事件·审计报告】 | 2014 | Netflix Ubuntu EC2 `xen` 时钟源占 32.1% CPU，切 `tsc` vDSO 降至 1.6%、写延迟降 43% |
+| [SYS-06](./06-numa-pcie-iommu.md) | 5.1 | 【公开事件·审计报告】 | 2010 | Jeremy Cole MySQL 双路 NUMA Swap Insanity：Node 0 30.45 GB、swapcache 13.81 GB（见 ②） |
+| [SYS-07](./07-kvm-qemu-memory.md) | 5.1 | 【公开事件·审计报告】 | 2021 | Project Zero `CVE-2021-29657` KVM AMD SVM 嵌套虚拟化 `vmcb12` TOCTOU 逃逸 |
+| [SYS-08](./08-virtio-vfio-offload.md) | 5.3 | 【公开事件·审计报告】 | 2023 | Cloudflare Linux TAP / `virtio_net_hdr`：无卸载 320k–500k pps vs 卸载 2.7 Mpps |
+| [SYS-09](./09-boot-kpatch-kdump.md) | 5.1 | 【公开事故】 | 2024 | CrowdStrike 2024-07-19 291 号通道文件致约 850 万台 Windows 启动循环崩溃（见 ⑭） |
+| [SYS-09](./09-boot-kpatch-kdump.md) | 5.2 | 【公开事故】 | 2023 | Datadog 2023-03-08 跨云多区中断：Ubuntu `systemd` 自动升级冲掉 Cilium 路由规则 |
+| [SYS-10](./10-linux-namespaces.md) | 5.1 | 【厂商公告】 | 2019 | `CVE-2019-5736` `runc` 经 `/proc/self/exe` 覆写宿主机二进制容器逃逸（见 ⑤） |
+| [SYS-11](./11-cgroups-v2-psi.md) | 5.1 | 【公开事件·审计报告】 | 2019 | Indeed 定位 Linux 4.18+ CFS Quota 跨核过早节流（`de53fd7aedb1`）：最差延迟 >2 s 降至 30 ms（见 ⑥） |
+| [SYS-11](./11-cgroups-v2-psi.md) | 5.3 | 【公开事故】 | 2021 | Shopify KateSQL 约 5 万僵尸 `mem_cgroup` 拖垮 GKE 节点：启动延至 10–30 min |
+| [SYS-12](./12-overlayfs-oci-cri.md) | 5.2 | 【公开事件·审计报告】 | 2021 | `containerd#6077` 复用活跃 OverlayFS `upperdir`/`workdir` 致容器只读/文件缺失 |
+| [SYS-13](./13-sandbox-microvm.md) | 5.1 | 【公开事故】 | 2022 | Dirty Pipe（`CVE-2022-0847`）越权覆写只读页缓存，共享内核容器面临越界风险（见 ⑨） |
+| [SYS-13](./13-sandbox-microvm.md) | 5.2 | 【厂商公告】 | 2021 | Docker 20.10.10 默认 seccomp 对 `clone3` 返回 `EPERM` 阻断 `glibc 2.34+` 回退 |
+| [SYS-14](./14-k8s-scheduler-numa.md) | 5.1 | 【公开事故】 | 2019 | Grafana Labs 2019-07-19 Cortex 停服 26 min：默认 `PriorityClass` 抢占生产 Ingester |
+| [SYS-15](./15-kubelet-qos-eviction.md) | 5.1 | 【公开事件·审计报告】 | 2017 | Kubernetes `#43916`：`active_file` 计入 `workingSet` 扣减可用内存触发提前驱逐 |
+| [SYS-16](./16-colocation-isolation.md) | 5.2 | 【厂商公告】 | 2022 | Meta TMO（ASPLOS '22）：PSI + `Senpai` 卸载冷内存，每台服务器省 20%–32% 总内存 |
+| [SYS-17](./17-cloud-native-storage.md) | 5.1 | 【厂商公告】 | 2026 | Cloudflare（2026）Atlantis StatefulSet `fsGroupChangePolicy` 改 `OnRootMismatch`：重启 30 min 降至约 30 s |
+| [SYS-18](./18-ai-node-architecture.md) | 5.2 | 【公开事故】 | 2022 | Meta OPT-175B（992 卡 A100）两月轮换逾 100 台宿主机、≥35 次人工重启与 70+ 次自动重启 |
+| [SYS-19](./19-ai-storage-checkpoint.md) | 5.1 | 【厂商公告】 | 2026 | Meta AI 存储重构：多层元数据数百 ms 尾延改 ZippyDB O(1) 查找 + Owl 80% 命中缓存 |
+| [SYS-20](./20-gpu-cluster-sre.md) | 5.1 | 【公开事故】 | 2024 | Meta Llama 3 405B 16,384 卡 H100 54 天 419 次意外中断：硬件约 78%、6 起 SDC（见 ⑯） |
 
 ---
 

@@ -330,11 +330,11 @@ spec:
 - **根因定位**：`perf stat -C 0-15 -d -- sleep 5` 抓出在线核 `IPC` 从 `1.25` 跌至 `0.40`（`CPI` 从 `0.80` 升至 `2.50`），`LLC-load-misses` 翻 `4.6 倍`。按 Intel SDM Vol. 3B 规范执行 `pqos -m "all:[0-15],[16-31]"` [[7]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) [[9]](https://github.com/intel/intel-cmt-cat)，证实核 `16–31` 上的 `ffmpeg` 以 `98.5 GB/s` 扫过主存。单 Socket IMC 带宽冲过 `> 85%`，洗空 `64 MiB` L3 热键并将本地 DRAM 读延迟从 `82 ns` 顶到 `533 ns` 以上。
 - **止血与根治**：挂载 `/sys/fs/resctrl`，在线迁入 `ls_online`（`L3:0=7ff` 占 `11` 路，`MB:0=100`），离线锁入 `be_batch`（`L3:0=003` 低 `2` 路，`MB:0=10` 限流 `10%`）。`3 s` 内 Socket 0 总带宽回落至 `46 GB/s`（`40%`），在线 DRAM 延迟回到 `86 ns`，Redis P99 恢复 `1.25 ms`。
 
-### 5.2 【示意】离线编译触发 `20%` 脏页同步墙与内核锁争抢，连坐在线网关毛刺
+### 5.2 【厂商公告】Meta TMO（`2022`）：基于 Linux PSI 闭环的透明内存卸载在数百万服务器节省 `20%`–`32%` 内存
 
-- **故障现场**：在线 Go 网关与离线单仓 C++ 分布式编译混跑，CAT/MBA 已配齐且 `CPI` 正常；但每逢集中链接落盘，网关每十余分钟爆出 `800 ms–2.1 s` 卡顿，宿主机涌现十余个 `D` 状态线程。
-- **根因定位**：`offcputime-bpfcc -K` 与 `/proc/vmstat` 锁定两重内核连坐。一是节点 `256 GiB` 可用内存维持 `vm.dirty_ratio = 20`（`20%`，即 `51.20 GiB` 同步墙），离线链接器 `10 s` 写出 `60 GiB` 产物越过红线，网关协程普通 `write()` 写 `300 B` 本地日志在 `balance_dirty_pages()` 中被挂起陪跑（见 [SYS-04](./04-vfs-block-nvme.md)）。二是离线高频 `fork/munmap` 持续冲击 Buddy 分配器 `zone->lock` 与内存回收 `lru_lock`，同时宿主机监控探针每 `2 s` 扫在线网关的 `/proc/<pid>/smaps` 与 Go 运行时堆伸缩争抢网关自身进程的 `mmap_lock`，`lock_stat` 抓到相关锁峰值等待 `> 5 ms`。
-- **止血与根治**：在线日志改内存 Ring Buffer 异步刷盘；废弃扫 `/proc/*/smaps` 改读 cgroups v2 `memory.stat`；对离线切片收紧 `io.max` 与 `memory.high` 启用独立 `cgroup_writeback` [[20]](https://docs.kernel.org/admin-guide/cgroup-v2.html)。
+- **工程背景与痛点**：`2022` 年 `6` 月，Meta 工程师 Johannes Weiner 与 Dan Schatzberg 公开了自 `2021` 年起在数百万台数据中心服务器上投产的透明内存卸载系统 TMO（同步发表于 ACM ASPLOS 2022）[[22]](https://engineering.fb.com/2022/06/20/data-infrastructure/transparent-memory-offloading-more-memory-at-a-fraction-of-the-cost-and-power/)。在超大规模混部机群中，DRAM 预计占到服务器基础设施支出的 `33%` 与功耗的 `38%`，但机群统计显示过去 `5` 分钟内未被访问的「冷内存」平均约占总内存的 `35%`。然而传统按阈值强行换页在延迟敏感的混部负载上极易引发尾延迟失控。
+- **核心机制**：TMO 由内核与用户态两部分组成闭环 [[19]](https://docs.kernel.org/accounting/psi.html) [[22]](https://engineering.fb.com/2022/06/20/data-infrastructure/transparent-memory-offloading-more-memory-at-a-fraction-of-the-cost-and-power/)。内核侧采用 Meta 上游合入的 PSI（Pressure Stall Information）直接度量 CPU、内存与 I/O 短缺造成的实时工作停顿；用户态代理 `Senpai` 依据 PSI 反馈，在无需预先剖析应用的前提下对业务容器与基础设施 Sidecar 容器施加温和的阈下内存压力，把冷匿名页与文件缓存按与文件缓存周转率成比例的节奏卸载到压缩内存（生产平均约 `3x` 压缩比）或 NVMe SSD（同容量单位字节成本较压缩内存低约 `10x`）。
+- **生产成效**：通过以实时停顿率而非静态利用率作为负反馈边界，TMO 在保障在线延迟敏感服务不受损的前提下，在数百万台生产服务器上实现了每机 `20%`–`32%` 的总内存节省，并将核心操作系统组件全部合入 Linux 主线内核 [[20]](https://docs.kernel.org/admin-guide/cgroup-v2.html) [[22]](https://engineering.fb.com/2022/06/20/data-infrastructure/transparent-memory-offloading-more-memory-at-a-fraction-of-the-cost-and-power/)。
 
 ### 5.3 【示意】运行时插件「一 Pod 一目录」耗尽 `CLOSID` 报 `ENOSPC`，新离线 Pod 裸奔
 
@@ -420,6 +420,8 @@ spec:
 [20] Linux Kernel Organization. Control Group v2 (cgroups v2) Unified Hierarchy Documentation (2024) [https://docs.kernel.org/admin-guide/cgroup-v2.html](https://docs.kernel.org/admin-guide/cgroup-v2.html)
 
 [21] Katalyst Authors. Katalyst: QoS-based Resource Management System for Colocation Workloads on Kubernetes (Open Source Documentation, 2024) [https://gokatalyst.io/](https://gokatalyst.io/)
+
+[22] Johannes Weiner & Dan Schatzberg (Meta Engineering). Transparent memory offloading: more memory at a fraction of the cost and power (Engineering at Meta, June 20, 2022) [https://engineering.fb.com/2022/06/20/data-infrastructure/transparent-memory-offloading-more-memory-at-a-fraction-of-the-cost-and-power/](https://engineering.fb.com/2022/06/20/data-infrastructure/transparent-memory-offloading-more-memory-at-a-fraction-of-the-cost-and-power/)
 
 ---
 

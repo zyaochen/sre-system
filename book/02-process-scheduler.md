@@ -263,9 +263,9 @@ $ cat /proc/34901/task/34901/stack
 
 现象与根因：Lozi 等人在 `64` 核（`8` NUMA 节点 × `8` 核）服务器上实测发现，大量 `R` 态线程挤在少数核排队时，其余核心可空闲长达数秒，论文测得内核编译（`make`）延迟升高 `13%`、TPC-H 吞吐下降 `14%`–`23%` [[20]](https://dl.acm.org/doi/10.1145/2901318.2901326)。作者定位出 CFS 调度域中潜伏多年的 4 个主线 Bug：① Group Imbalance：autogroup 按组均分负载后，单线程高负载进程抬高所在节点的平均负载，该节点的空闲核于是放弃去过载节点拉取线程。② Scheduling Group Construction：两跳非对称 NUMA 建组错位导致半边节点不可达。③ Overload-on-Wakeup：`Node0` 满载而 `Node1` 全空时，唤醒仍固守 `Node0` 排队。④ Missing Scheduling Domains：CPU 热插拔后漏建跨 NUMA 调度域。启示：总体 CPU 不高而延迟攀升时，应用 `mpstat -P ALL 1 3` 逐核核查是否存在单核 `100%` 与空闲核并存的偏斜。
 
-### 5.2 【示意】故障二：远端 NFS 闪断引发 `mmap_lock` 连锁阻塞，Load 超 `300` 触发 `hung_task_panic` 重启
+### 5.2 【公开事件·审计报告】故障二：`2012-06-30` Linux 闰秒 `hrtimer` 偏移缺陷致全网服务器负载骤升
 
-现象与根因：某推理集群数十台 `64` 核节点 `hard` 挂载共享 NFS 词典目录，交换机割接致 NFS 闪断 `150 s`。各节点 CPU 跌至 `3%`–`5%`、Load 冲破 `300+`，未访问 NFS 的 `node_exporter`、`ps` 与 SSH 相继卡死，第 `125 s` 数十台宿主机集体 Kernel Panic 重启 [[18]](https://docs.kernel.org/admin-guide/sysrq.html) [[19]](https://docs.kernel.org/admin-guide/sysctl/kernel.html) [[21]](https://lwn.net/Articles/787629/)。根因是词典线程 `mmap` 缺页持 `mmap_lock` 卡入 `D` 态且同进程存在写锁排队，`node_exporter` 每 `15 s` 扫 `/proc/[0-9]*/cmdline` 拿读锁被连锁拖入 `D` 态；宿主机又误沿用 `kernel.hung_task_panic = 1`，满 `120 s` 即触发 Panic。防线：通用与混部节点都应设 `hung_task_panic = 0`；监控探针禁用高频扫 `cmdline`/`smaps`；只读词典改为启动拉取本地 NVMe。
+现象与根因：`2012` 年 `6` 月 `30` 日 UTC 午夜插入自 `1972` 年以来的第 `25` 个闰秒（`23:59:60 UTC`）时，互联网上大批运行 Linux 的服务器同步爆发突发性、持续性负载飙升 [[22]](https://lwn.net/Articles/504744/)。内核日志记录 `Clock: inserting leap second 23:59:60 UTC` 后，系统按 POSIX 定义将 `timespec` 墙钟回拨 `1 s`，但闰秒处理路径漏调了 `clock_was_set()`（该调用曾于 `2007` 年被移除）。由于内核高精度定时器 `hrtimer` 在各 CPU 上维护相对系统时间的内部偏移基准，漏调导致 `hrtimer` 眼中的当前时间超前真实系统时间整整 `1 s`；所有超时短于 `1 s` 的周期性定时器反复立即到期、重设后再次立即到期，陷入高频唤醒空转循环，直接推爆各机负载与调度队列。防线：升级合入闰秒路径补调 `clock_was_set()` 的内核；时钟同步服务启用 Chrony `leapsecmode slew` 平滑修正，业务超时一律绑定单调时钟 `CLOCK_MONOTONIC`。
 
 ### 5.3 【示意】故障三：网关开启 `SCHED_FIFO` 且设 `sched_rt_runtime_us=-1`，死循环 `10 s` 冻死整机管控
 
@@ -343,6 +343,8 @@ $ cat /proc/34901/task/34901/stack
 [20] Jean-Pierre Lozi, Baptiste Lepers, Justin Funston, Fabien Gaud, Vivien Quéma & Alexandra Fedorova. The Linux Scheduler: a Decade of Wasted Cores. Proceedings of the 11th European Conference on Computer Systems (EuroSys '16) (2016) [https://dl.acm.org/doi/10.1145/2901318.2901326](https://dl.acm.org/doi/10.1145/2901318.2901326)
 
 [21] Jonathan Corbet. How to get rid of mmap_sem (LWN.net, 2019) [https://lwn.net/Articles/787629/](https://lwn.net/Articles/787629/)
+
+[22] Jonathan Corbet. Leaping seconds and looping servers (LWN.net, July 2, 2012) [https://lwn.net/Articles/504744/](https://lwn.net/Articles/504744/)
 
 
 

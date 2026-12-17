@@ -252,11 +252,11 @@ round-1 44.0 s, dirty/link ratio 112.0%, stop-copy cap 894.1 MiB
 
 ## 第 5 章 · 典型故障复盘
 
-### 5.1 【示意】案例一：宿主机超卖诱发 LHP 自旋锁活锁，32 核数据库虚机吞吐跌掉 85%
+### 5.1 【公开事件·审计报告】案例一：Google Project Zero（`2021`）披露 `CVE-2021-29657`：KVM AMD 嵌套虚拟化宿主机逃逸
 
-- **故障现场**：某私有云集群为提升资源利用率，将承载 `32` vCPU、`128 GiB` 关系型数据库从库的宿主机 CPU 超卖比从 `1:1` 调至 `2.5:1`。晚高峰读写流量上涨后，客户机内 `top` 显示 `%sys` 从平时的 `8%` 涨至 `75%`，查询吞吐下降 `85%`，大量 SQL 卡死在百毫秒以上。
-- **定位链路**：起初 DBA 怀疑 SQL 执行计划退化，但在客户机内抓 `perf top` 发现超过 `68%` 的时钟周期停在 `native_queued_spin_lock_slowpath`。转查客户机 `mpstat` 发现 `%steal` 升至 `11%`，再查 `dmesg` 发现缺少 `PV spinlocks enabled` 日志。追查内核配置发现基础架构组裁剪精简客户机内核时误将 `CONFIG_PARAVIRT_SPINLOCKS` 设为 `n`。切到宿主机执行 `perf kvm stat live`，单台虚机的 `PAUSE_INSTRUCTION` 陷入高达 `920,000/s`：持内核自旋锁的 vCPU 线程被宿主机邻居挤下物理核，其余 `31` 个 vCPU 线程占住物理核空转 `PAUSE`，反过来饿死待调度的持锁线程，形成典型的锁持有者抢占（LHP）活锁 [[7]](https://web.archive.org/web/20120714103352/http://xen.org/files/xensummitboston08/LHP.pdf) [[8]](https://docs.kernel.org/virt/kvm/x86/hypercalls.html)。
-- **根治与修复**：紧急将该虚机迁移至独占宿主机并配置 `virsh vcpupin` `1:1` 物理核绑定，吞吐秒级恢复；长期推动全量客户机镜像恢复开启 `CONFIG_PARAVIRT` 与 `pvqspinlock`，并约定 `vCPU >= 16` 的有状态数据库与低延迟中间件不进入 CPU 超卖池。
+- **事件背景**：`2021` 年 `6` 月 `29` 日，Google Project Zero 研究员 Felix Wilhelm 公开首个不依赖 QEMU 等用户态组件漏洞、直接穿透 Linux KVM 内核模块实现完整客户机到宿主机逃逸的案例分析（`CVE-2021-29657`），影响开启嵌套虚拟化的 Linux 内核 `v5.10-rc1` 至 `v5.12-rc6`（已于 `2021` 年 `3` 月底主线修复）[[21]](https://projectzero.google/2021/06/an-epyc-escape-case-study-of-kvm.html)。
+- **根因链路**：KVM 的 AMD 嵌套虚拟化代码位于 `arch/x86/kvm/svm/nested.c`。当嵌套客户机执行 `VMRUN` 陷入宿主机内核时，`nested_svm_vmrun()` 通过 `kvm_vcpu_map()` 映射客户机内存中的 `vmcb12` 控制块并先调用 `nested_vmcb_checks()` 校验字段，随后再基于 `vmcb12` 构造真正交给硬件执行的 `vmcb02`。由于校验与后续读取之间仍直接指向可被同虚机其他 vCPU 并发改写的客户机内存，攻击者可借多 vCPU 竞态（双重读取 / TOCTOU）在通过检查后篡改 `vmcb12` 字段，绕过宿主机模型特定寄存器（MSR）访问控制并读写宿主机内核内存。
+- **工程启示**：即使将用户态 VMM 替换为极简 Rust 进程并配齐 `seccomp` 沙箱，只要宿主机向不可信多租户敞开嵌套虚拟化（`kvm_amd.nested=1` / `kvm_intel.nested=1`），KVM 内核自身仍是高价值攻击面。多租户宿主机除确有业务需求的隔离池外应默认关闭嵌套虚拟化，并把 KVM 内核模块漏洞纳入高优热补丁与快速热迁移排空响应范围。
 
 ### 5.2 【示意】案例二：宿主机维护热迁移 128 GiB Redis 虚机，脏页不收敛触发 4.2 秒断连
 
@@ -339,6 +339,8 @@ round-1 44.0 s, dirty/link ratio 112.0%, stop-copy cap 894.1 MiB
 [19] Linux man-pages Project. perf-kvm(1) — Tool to trace/measure KVM guest OS [https://man7.org/linux/man-pages/man1/perf-kvm.1.html](https://man7.org/linux/man-pages/man1/perf-kvm.1.html)
 
 [20] Amazon Web Services. Key concepts for burstable performance instances [https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-credits-baseline-concepts.html](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-credits-baseline-concepts.html)
+
+[21] Felix Wilhelm (Google Project Zero). An EPYC escape: Case-study of a KVM breakout (Project Zero Blog, June 29, 2021) [https://projectzero.google/2021/06/an-epyc-escape-case-study-of-kvm.html](https://projectzero.google/2021/06/an-epyc-escape-case-study-of-kvm.html)
 
 ---
 

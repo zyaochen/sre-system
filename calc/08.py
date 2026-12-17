@@ -9,8 +9,8 @@ Models included (pure Python standard library):
                                       and SR-IOV VF (p99 2.1 us).
   2. virtqueue_and_polling_model() -- Split (16+2+8 B) vs Packed (16 B, 4 descs / 64 B line),
                                       vhost-user M/M/1 queueing at 80% busy (3.5 us -> 17.5 us),
-                                      and Case 3 virtio-net 256-slot ring drain (213 us @ 1.2 Mpps)
-                                      vs 8 x 1024 = 8192 slots.
+                                      and Case 3 Cloudflare 2023 TAP / virtio_net_hdr offload
+                                      (320k-500k pps vs 2.7 Mpps, 5.4x-8.4x gain, 56k batches/s).
   3. vfio_and_dpu_offload_model()  -- SR-IOV/VFIO 128 GiB VM live migration at 8 Gbps DMA
                                       dirty rate (44.0 s, 32.0%, 894.1 MiB), 128-core host
                                       virtualization tax (12 pCPUs = 9.4% / 24 vCPUs), DPU
@@ -62,7 +62,7 @@ def five_tier_io_path_model():
 
 
 def virtqueue_and_polling_model():
-    """Virtqueue layout, polling-core M/M/1 queueing, and virtio-net microburst buffer."""
+    """Virtqueue layout, polling-core M/M/1 queueing, and Cloudflare TAP offload."""
     split_meta_bytes = 16 + 2 + 8  # Descriptor + Avail + Used
     packed_desc_bytes = 16
     packed_descs_per_64b_line = 64 // packed_desc_bytes
@@ -73,14 +73,15 @@ def virtqueue_and_polling_model():
     sojourn_us = service_us / (1.0 - rho)
     wait_us = sojourn_us - service_us
 
-    # Case 3: virtio-net default 256-slot ring vs 8 queues x 1024 slots at 1.2 Mpps
-    burst_pps = 1_200_000.0
-    default_slots = 256
-    default_drain_us = (default_slots / burst_pps) * 1e6
-    upgraded_queues = 8
-    upgraded_ring = 1024
-    upgraded_slots = upgraded_queues * upgraded_ring
-    upgraded_drain_us = (upgraded_slots / burst_pps) * 1e6
+    # Case 3: Cloudflare 2023 TAP / virtio_net_hdr offload (MTU 1500 single-core echo)
+    no_offload_min_pps = 320_000
+    no_offload_max_pps = 500_000
+    offload_pps = 2_700_000
+    offload_batch_reads_s = 56_000
+    default_txqueuelen = 1000
+    gain_min_x = offload_pps / no_offload_max_pps
+    gain_max_x = offload_pps / no_offload_min_pps
+    pkts_per_batch_read = offload_pps / offload_batch_reads_s
 
     return {
         "split_meta_bytes": split_meta_bytes,
@@ -92,13 +93,15 @@ def virtqueue_and_polling_model():
             "queue_wait_us": round(wait_us, 1),
             "sojourn_us": round(sojourn_us, 1),
         },
-        "microburst_case3": {
-            "burst_mpps": 1.2,
-            "default_slots": default_slots,
-            "default_drain_us": round(default_drain_us, 1),
-            "upgraded_slots": upgraded_slots,
-            "upgraded_drain_us": round(upgraded_drain_us, 1),
-            "slot_expansion_x": upgraded_slots // default_slots,
+        "cloudflare_tap_case3": {
+            "no_offload_min_pps": no_offload_min_pps,
+            "no_offload_max_pps": no_offload_max_pps,
+            "offload_pps": offload_pps,
+            "gain_min_x": round(gain_min_x, 1),
+            "gain_max_x": round(gain_max_x, 1),
+            "offload_batch_reads_s": offload_batch_reads_s,
+            "pkts_per_batch_read": round(pkts_per_batch_read, 1),
+            "default_txqueuelen": default_txqueuelen,
         },
     }
 
@@ -170,9 +173,12 @@ def selftest():
     assert m2["split_meta_bytes"] == 26 and m2["packed_descs_per_64b_line"] == 4
     assert m2["polling_mm1_80pct"]["queue_wait_us"] == 14.0
     assert m2["polling_mm1_80pct"]["sojourn_us"] == 17.5
-    mb = m2["microburst_case3"]
-    assert abs(mb["default_drain_us"] - 213.3) < 0.2
-    assert mb["upgraded_slots"] == 8192 and mb["slot_expansion_x"] == 32
+    cf = m2["cloudflare_tap_case3"]
+    assert cf["no_offload_min_pps"] == 320_000 and cf["no_offload_max_pps"] == 500_000
+    assert cf["offload_pps"] == 2_700_000
+    assert cf["gain_min_x"] == 5.4 and cf["gain_max_x"] == 8.4
+    assert cf["offload_batch_reads_s"] == 56_000 and cf["pkts_per_batch_read"] == 48.2
+    assert cf["default_txqueuelen"] == 1000
 
     m3 = data["model3_vfio_and_dpu_offload"]
     assert m3["vfio_livemig"]["round1_s"] == 44.0
@@ -199,17 +205,18 @@ def print_text_report(data):
     )
 
     m2 = data["model2_virtqueue_and_polling"]
-    print("\n=== MODEL 2: VIRTQUEUE LAYOUT, POLLING M/M/1 & MICROBURST ===")
+    print("\n=== MODEL 2: VIRTQUEUE LAYOUT, POLLING M/M/1 & CLOUDFLARE TAP OFFLOAD ===")
     print(
         f"Split={m2['split_meta_bytes']} B (3 tables) vs Packed={m2['packed_desc_bytes']} B "
         f"({m2['packed_descs_per_64b_line']} descs / 64 B line)"
     )
     pm = m2["polling_mm1_80pct"]
     print(f"Polling core @80% (S={pm['service_us']} us): wait={pm['queue_wait_us']:.1f} us, sojourn={pm['sojourn_us']:.1f} us")
-    mb = m2["microburst_case3"]
+    cf = m2["cloudflare_tap_case3"]
     print(
-        f"Case 3 @1.2 Mpps: 256 slots drain in {mb['default_drain_us']:.1f} us vs "
-        f"{mb['upgraded_slots']} slots ({mb['slot_expansion_x']}x) -> {mb['upgraded_drain_us']:.1f} us"
+        f"Case 3 Cloudflare TAP (MTU 1500): {cf['no_offload_min_pps']:,}-{cf['no_offload_max_pps']:,} pps "
+        f"-> {cf['offload_pps']:,} pps ({cf['gain_min_x']:.1f}x-{cf['gain_max_x']:.1f}x), "
+        f"{cf['offload_batch_reads_s']:,} batches/s ({cf['pkts_per_batch_read']:.1f} pkts/batch)"
     )
 
     m3 = data["model3_vfio_and_dpu_offload"]

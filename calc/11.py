@@ -4,11 +4,14 @@
 Models included (pure Python standard library):
   1. cfs_bandwidth_throttle_model() -- limits.cpu=2 (200 ms / 100 ms) burn & stall across
                                        1..32 active threads (16 threads -> 12.50 ms burn /
-                                       87.50 ms stall; 32 threads -> 6.25 / 93.75 ms), plus
-                                       Linux 5.14+ cpu.max.burst=200ms doubling first-period burn.
+                                       87.50 ms stall; 32 threads -> 6.25 / 93.75 ms), Linux
+                                       5.14+ cpu.max.burst=200ms doubling first-period burn,
+                                       and Case 1 Indeed 2019 CFS fix (>2000 ms -> 30 ms).
   2. memory_qos_and_dying_model()   -- KEP-2570 memory.high watermarks (v1.27+ 0.9 throttle
-                                       factor page-aligned vs early v1.22 0.8*limits) and
-                                       50,000+ dying mem_cgroup memory footprint (10-20 GiB).
+                                       factor page-aligned vs early v1.22 0.8*limits), 50,000+
+                                       dying mem_cgroup footprint (10-20 GiB), and Case 3
+                                       Shopify KateSQL (~50,000 leaked mem_cgroup; init 2120 s
+                                       vs 74 s, startup 1104 s vs 17 s).
   3. io_weight_and_psi_model()      -- cgroups v2 io.weight 500:50 (10:1 -> 90.9%/9.1%),
                                        v1 unthrottled buffered write 1.8 GB/s vs 50 MiB/s cap
                                        (34.3x overshoot), and PSI some/full definitions.
@@ -45,9 +48,10 @@ def cfs_bandwidth_throttle_model():
     burst_16t_burn_ms = min(period_ms, first_period_budget_ms / 16.0)
     burst_16t_stall_ms = max(0.0, period_ms - burst_16t_burn_ms)
 
-    # Case 1: 0.30 cores avg on 2.0 core limit -> 15% mean CPU
-    case1_avg_cores = 0.30
-    case1_util_of_limit_pct = (case1_avg_cores / eff_cores) * 100.0
+    # Case 1: Indeed 2019 Linux 4.18+ CFS quota fix (>2000 ms -> 30 ms worst-case latency)
+    indeed_before_ms = 2000.0
+    indeed_after_ms = 30.0
+    indeed_speedup_x = indeed_before_ms / indeed_after_ms
 
     return {
         "quota_ms": quota_ms,
@@ -59,12 +63,16 @@ def cfs_bandwidth_throttle_model():
             "burn_ms": round(burst_16t_burn_ms, 2),
             "stall_ms": round(burst_16t_stall_ms, 2),
         },
-        "case1_avg_util_of_limit_pct": round(case1_util_of_limit_pct, 1),
+        "case1_indeed_cfs_fix": {
+            "worst_latency_before_ms": indeed_before_ms,
+            "worst_latency_after_ms": indeed_after_ms,
+            "latency_reduction_x": round(indeed_speedup_x, 1),
+        },
     }
 
 
 def memory_qos_and_dying_model():
-    """KEP-2570 memory.high watermarks and dying mem_cgroup memory consumption."""
+    """KEP-2570 memory.high watermarks and Shopify 50,000 dying mem_cgroup slowdown."""
     page_size = 4096
     req_gib = 4.0
     lim_gib = 8.0
@@ -80,8 +88,11 @@ def memory_qos_and_dying_model():
     low_gib = (dying_50k * 200.0) / (1024.0 ** 2)
     high_gib = (dying_50k * 500.0) / (1024.0 ** 2)
 
-    case3_active = 85
-    case3_dying = 68_000
+    # Case 3: Shopify KateSQL (2021) GKE ~50,000 leaked mem_cgroup
+    init_degraded_s = 2120
+    init_healthy_s = 74
+    startup_degraded_s = 1104
+    startup_healthy_s = 17
 
     return {
         "kep2570_4g_to_8g": {
@@ -95,7 +106,17 @@ def memory_qos_and_dying_model():
             "footprint_min_gib": round(low_gib, 2),
             "footprint_max_gib": round(high_gib, 2),
         },
-        "case3_dying_to_active_ratio": round(case3_dying / case3_active, 1),
+        "case3_shopify_katesql": {
+            "leaked_memcg": dying_50k,
+            "pods_on_node": 64,
+            "dentry_cache_gb": 20.0,
+            "init_degraded_s": init_degraded_s,
+            "init_healthy_s": init_healthy_s,
+            "init_slowdown_x": round(init_degraded_s / init_healthy_s, 1),
+            "startup_degraded_s": startup_degraded_s,
+            "startup_healthy_s": startup_healthy_s,
+            "startup_slowdown_x": round(startup_degraded_s / startup_healthy_s, 1),
+        },
     }
 
 
@@ -154,13 +175,18 @@ def selftest():
     assert sw[32]["burn_ms"] == 6.25 and sw[32]["stall_ms"] == 93.75
     assert m1["burst_200ms_16threads"]["burn_ms"] == 25.00
     assert m1["burst_200ms_16threads"]["stall_ms"] == 75.00
-    assert m1["case1_avg_util_of_limit_pct"] == 15.0
+    c1 = m1["case1_indeed_cfs_fix"]
+    assert c1["worst_latency_before_ms"] == 2000.0 and c1["worst_latency_after_ms"] == 30.0
+    assert c1["latency_reduction_x"] == 66.7
 
     m2 = data["model2_memory_qos_and_dying"]
     assert m2["kep2570_4g_to_8g"]["memory_high_v127_gib"] == 7.60
     assert m2["kep2570_4g_to_8g"]["memory_high_v122_gib"] == 6.40
     assert 9.5 <= m2["dying_memcg_50k"]["footprint_min_gib"] <= 10.0
-    assert m2["case3_dying_to_active_ratio"] == 800.0
+    c3 = m2["case3_shopify_katesql"]
+    assert c3["leaked_memcg"] == 50_000 and c3["pods_on_node"] == 64 and c3["dentry_cache_gb"] == 20.0
+    assert c3["init_degraded_s"] == 2120 and c3["init_healthy_s"] == 74 and c3["init_slowdown_x"] == 28.6
+    assert c3["startup_degraded_s"] == 1104 and c3["startup_healthy_s"] == 17 and c3["startup_slowdown_x"] == 64.9
 
     m3 = data["model3_io_weight_and_psi"]
     assert m3["io_weight_ratio"] == 10.0
@@ -179,14 +205,24 @@ def print_text_report(data):
             f"burn={r['burn_ms']:6.2f} ms, stall={r['stall_ms']:5.2f} ms"
         )
     b = m1["burst_200ms_16threads"]
-    print(f"With cpu.max.burst=200ms (16T): budget={b['first_period_budget_ms']:.0f} ms -> burn={b['burn_ms']:.2f} ms, stall={b['stall_ms']:.2f} ms")
+    c1 = m1["case1_indeed_cfs_fix"]
+    print(
+        f"With cpu.max.burst=200ms (16T): budget={b['first_period_budget_ms']:.0f} ms -> "
+        f"burn={b['burn_ms']:.2f} ms, stall={b['stall_ms']:.2f} ms | "
+        f"Case 1 Indeed: >{c1['worst_latency_before_ms']:.0f} ms -> {c1['worst_latency_after_ms']:.0f} ms ({c1['latency_reduction_x']:.1f}x)"
+    )
 
     m2 = data["model2_memory_qos_and_dying"]
     print("\n=== MODEL 2: KEP-2570 MEMORY.HIGH & DYING MEM_CGROUP ===")
     k = m2["kep2570_4g_to_8g"]
     print(f"4Gi/8Gi pod: v1.27+ memory.high={k['memory_high_v127_gib']:.2f} GiB (v1.22={k['memory_high_v122_gib']:.2f} GiB)")
     d = m2["dying_memcg_50k"]
-    print(f"50,000 dying memcg: {d['footprint_min_gib']:.2f}-{d['footprint_max_gib']:.2f} GiB | Case 3 dying/active={m2['case3_dying_to_active_ratio']:.0f}x")
+    c3 = m2["case3_shopify_katesql"]
+    print(
+        f"50,000 dying memcg: {d['footprint_min_gib']:.2f}-{d['footprint_max_gib']:.2f} GiB | "
+        f"Case 3 Shopify KateSQL: init {c3['init_degraded_s']}s vs {c3['init_healthy_s']}s ({c3['init_slowdown_x']:.1f}x), "
+        f"startup {c3['startup_degraded_s']}s vs {c3['startup_healthy_s']}s ({c3['startup_slowdown_x']:.1f}x)"
+    )
 
     m3 = data["model3_io_weight_and_psi"]
     print("\n=== MODEL 3: IO.WEIGHT, V1 OVERSHOOT & PSI ===")

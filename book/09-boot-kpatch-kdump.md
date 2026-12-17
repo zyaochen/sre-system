@@ -239,11 +239,11 @@ Present Countdown:      51.4 sec
 
 启动链教训：尽管 CrowdStrike 初步事故报告披露其在 `05:27 UTC`（`78 min` 后）撤回了问题内容更新，但已拉取坏配置的受影响主机重启时仍会反复崩溃。按官方根因报告说明，传感器内核驱动在系统启动早期、用户态进程拉起之前即加载运行 [[22]](https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf)，坏配置落盘后难以仅靠在线通道即时自愈，部分受影响终端须借助离线或人工恢复手段清除坏文件。映射到 Linux 平台须落实三条措施：（1）安全与观测探针优先采用经 BPF Verifier 静态证明无越界读的 `eBPF` 替代 `.ko` 模块（见 [SYS-05](./05-syscall-lock-ebpf.md)）；（2）被 `Ring 0` 解析的动态规则严格执行分层灰度金丝雀；（3）启用 `systemd-boot` 自动启动评估与启动计数回退（带 `+3` / `+3-0` 后缀的引导项未达 `boot-complete.target` 满 `3` 次即切回上一版完好镜像）。
 
-### 5.2 【示意】512 GiB 存储宿主机 crashkernel=160M 触发捕获内核二次 OOM 丢现场
+### 5.2 【公开事故】`2023-03-08` Datadog 多区域跨云中断：自动安全更新重启 `systemd-networkd` 清空路由表
 
-现象与定位：某双路 `512 GiB`、挂载 `12` 块 NVMe 与双口 `200G` RDMA 网卡的裸金属存储集群三周内连续 `7` 台机器偶发无预警热重启，但 `/var/crash` 均为空且 `/sys/fs/pstore` 已被陈旧记录塞满。调阅带外串口服务器历史流发现：生产内核因块层多路径驱动解引用已释放 `bio` 触发 `Kernel panic` 并成功跳入捕获内核；但捕获内核启动仅 `1.2 s`，就在枚举 `mlx5_core` 与 `12` 块 NVMe 队列时抛出 `Out of memory and no killable processes` 二次崩溃复位。根因是装机模板沿用了 `crashkernel=160M`，远低于高密外设节点 `260 MiB+` 的捕获内核开销。
+现象与时间线：`2023` 年 `3` 月 `8` 日 `06:03 UTC` 起，Datadog 横跨多云厂商的 `US1`、`EU1`、`US3`、`US4` 与 `US5` 区域全服务发生大规模失联与中断，监控告警停摆、浏览器与 API 均不可访问；当日 `09:13 UTC` 现初步恢复迹象，`16:44 UTC` 首个核心服务恢复，直至 `3` 月 `9` 日 `08:58 UTC` 全区域全服务才宣告恢复（历史数据回填完成于 `3` 月 `10` 日 `06:25 UTC`）[[23]](https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/)。
 
-根治与修复：全网 `128–512 GiB` 裸金属统一升至 `crashkernel=512M`，并在 `KDUMP_COMMANDLINE_APPEND` 追加 `nr_cpus=1 reset_devices module_blacklist=mlx5_ib,rdma_cm,kvm`。摘流测试机经 `sysrq-trigger` 验证 `6.4 GiB` `vmcore` 在 `4.3 s` 稳定落盘，次周复发时借 `crash` `bt` 定位并修复悬垂指针缺陷。
+根因与系统韧性教训：事故源于三项隐蔽变更在运行期耦合 [[24]](https://www.datadoghq.com/blog/engineering/2023-03-08-deep-dive-into-platform-level-impact/)。第一，`systemd` 自 `v248` 起变更了 `systemd-networkd` 启动行为——启动时会清空所有不归自身管理的「外部」IP 策略路由规则（`v249` 新增了 `ManageForeignRoutingPolicyRules` 退出开关但默认仍管理）。第二，Datadog 当时超过 `90%` 的生产节点已从 Ubuntu `20.04`（`systemd v245`）升至 Ubuntu `22.04`（`systemd v249`）；此前仅新机首次拉起时运行过 `systemd-networkd`，而当时 CNI 尚未写入容器路由，隐患一直潜伏。第三，`3` 月 `7` 日 Ubuntu 仓库发布了 `systemd` 安全补丁 `249.11-0ubuntu3.7`，而各云节点沿用了默认开启的 `unattended-upgrades`（`apt-daily-upgrade.timer` 每日 `06:00 UTC` + `0–60 min` 随机延迟），导致多云多区域节点在同小时内同步升级并重启 `systemd-networkd`，瞬间清空 Cilium 写入的路由规则。教训：节点级基础设施组件严禁依赖未受分批灰度编排的 `unattended-upgrades` 在线原地热更新，应统一走「不可变镜像构建 → 实验/灰度区烘焙 → 跨区域滚动替换节点」的发布闸门。
 
 ### 5.3 【示意】批量换盘遗留 fstab 僵尸 UUID 致百台宿主机滚动升核坠入救援失联
 
@@ -334,6 +334,10 @@ Give root password for maintenance (or press Control-D to continue):
 [21] Lennart Poettering. Watchdogs — systemd for Administrators, Part XV (0pointer.de, 2012) [https://0pointer.de/blog/projects/watchdog.html](https://0pointer.de/blog/projects/watchdog.html)
 
 [22] CrowdStrike Inc. External Technical Root Cause Analysis — Channel File 291 Incident (CrowdStrike Blog, August 6, 2024) [https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf](https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf)
+
+[23] Datadog. 2023-03-08 multiregion infrastructure connectivity issue (Datadog Blog, March 2023) [https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/](https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/)
+
+[24] Datadog Engineering. 2023-03-08 incident: A deep dive into the platform-level impact (Datadog Blog, May 2023) [https://www.datadoghq.com/blog/engineering/2023-03-08-deep-dive-into-platform-level-impact/](https://www.datadoghq.com/blog/engineering/2023-03-08-deep-dive-into-platform-level-impact/)
 
 ---
 

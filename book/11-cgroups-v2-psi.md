@@ -247,11 +247,11 @@ Meta `oomd` [[17]](https://github.com/facebookincubator/oomd) 与 `systemd-oomd`
 
 ## 第 5 章 · 典型故障复盘：节流假象、缓冲写打爆 NVMe 与僵尸 `memcg` 退化
 
-### 5.1 【示意】案例一：均值 CPU 仅 `15%` 的在线微服务，为何 P99 延迟周期性超过 `110 ms`？
+### 5.1 【公开事件·审计报告】案例一：Indeed（`2019`）排查 Linux `4.18+` CFS 配额节流回归，最坏延迟从逾 `2 s` 压至 `30 ms`
 
-- **现场**：`64` 核 Linux `4.19` 节点上的 Go/Java 推荐网关设 `requests.cpu: 500m, limits.cpu: "2"`。压测中 P99 从 `8 ms` 跳刺至 `95`–`110 ms`，但分钟级平均 CPU 仅 `0.30` 核（占 Limit 的 `15%`）。
-- **根因**：查容器 `cpu.stat` 发现 `nr_throttled / nr_periods` 高达 `45%`。运行时未配额感知拉起 `16+` 线程，`12.50 ms` 即烧穿 `200 ms` 配额并挂起 `87.50 ms`；叠加 `4.19` 未合入 `de53fd7aedb1` 补丁，散落多核的本地残留切片在周期边界被过期作废，令容器远未耗尽名义配额（例如仅消耗 `30 ms`、均值 `15%`）即遭冻结。
-- **根治**：移除在线服务 `limits.cpu`（靠 `cpu.weight` 保底）并注入 `automaxprocs` 收敛线程数，P99 回落至 `7.2 ms`；集群滚动升至 Linux `5.15+`/`6.6`。
+- **现场**：Linux `v4.18` 发布后，Indeed 工程团队观察到容器化 Web 服务的尾部响应时间明显升高，但查看容器平均 CPU 使用率却一切正常 [[21]](https://engineering.indeedblog.com/blog/2019/12/unthrottled-fixing-cpu-limits-in-the-cloud/)。进一步对比 `cpu.stat` 发现，高延迟时段与 `nr_throttled / nr_periods`（节流周期占比）激增高度吻合——即使未用满名义 CPU 配额，容器线程依然频繁遭到冻结。
+- **根因**：Dave Chiluk 与团队编写最小复现程序并做内核 `git bisect`，定位到此前修复带宽定时器时钟漂移的提交重新暴露了 CFS cgroup 带宽控制中「每 CPU 局部切片在周期边界过期作废」的缺陷，导致多线程容器散落在多核上的剩余配额在跨周期时被提前损耗，波及 Kubernetes、Docker 与 Mesos 等几乎全部启用硬 CPU 限额的编排平台 [[9]](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=de53fd7aedb100f03e5d2231cfce0e4993282425) [[21]](https://engineering.indeedblog.com/blog/2019/12/unthrottled-fixing-cpu-limits-in-the-cloud/)。
+- **根治**：团队向 Linux 主线提交补丁 `de53fd7aedb1`（移除 CPU 局部切片过期逻辑，合入 Linux `5.4+` 并回移至各稳定分支），上线后 Indeed 某生产应用的最坏响应延迟从超过 `2 s` 降至 `30 ms`。生产上还应把 `nr_throttled / nr_periods` 设为一级指标，并为延迟敏感在线服务慎设硬 CPU `limits`。
 
 ### 5.2 【示意】案例二：cgroups v1 下设 `blkio` 写上限 `50 MiB/s`，日志容器仍以 `1.8 GB/s` 打满宿主机 NVMe
 
@@ -259,11 +259,11 @@ Meta `oomd` [[17]](https://github.com/facebookincubator/oomd) 与 `systemd-oomd`
 - **根因**：`bpftrace` 确认日志容器走缓冲 `write()`，以 `1.8 GB/s` 速率刷盘的是根组 `kworker/u128:2-flush-259:0`，v1 分裂树下 `blkio` 完全失明。
 - **根治**：节点迁入 cgroups v2（`cgroup2fs`），对日志组设 `io.max` `wbps=52428800`（`50 MiB/s`）及 `10:1` 权重压制（`500` vs `50`），缓冲写脏页在 `balance_dirty_pages()` 即被精准回压在 `50 MiB/s`。
 
-### 5.3 【示意】案例三：高频 `CronJob` 节点堆积 `68,000` 个 Dying `mem_cgroup`，`kswapd` 吃掉 `45%` `sys` CPU
+### 5.3 【公开事故】案例三：Shopify KateSQL（`2021`）GKE 节点堆积约 `50,000` 个泄露 `mem_cgroup`，MySQL 启动拖慢至 `10`–`30 min`
 
-- **现场**：Linux `5.4` 构建与 `CronJob` 节点（`128` 核 `512 GiB`）每两周退化，`kswapd0` 令整机 `sys` CPU 突破 `45%`，`Slab`/`Percpu` 膨胀 `14.2 GiB`。
-- **根因**：在线 cgroup 目录仅 `85` 个，但 `/proc/cgroups` 的 `memory` `num_cgroups` 高达 `68,000`（超 `50,000+` 警戒线）。已退出容器（`0 进程`）残留的 `dentry`/`inode` 等内核 Slab 对象及部分未回收页缓存（`refcnt > 0`）钉住了近七万套旧版 `mem_cgroup` 结构与专属 `kmem_cache`。
-- **根治**：摘流排空后维护性清理孤儿缓存恢复计数，并将节点内核升至含 `obj_cgroup` 重归属与共享 Slab 缓存的 Linux `5.15` LTS（`5.9+`），消除 Slab 对象钉住旧组的问题并使 Slab 内存占用下降约 `35%–45%`（同时限制共享卷残留页缓存，防止被页面继续钉住）。
+- **现场**：`2021` 年 `10` 月，Shopify 工程团队公开了其运行在 GKE 上的 MySQL 数据库平台 KateSQL（管理数百个生产 MySQL 实例）遭遇的异常退化：执行实例替换时，同资源同数据集的 MySQL Pod 创建耗时极不稳定，拉长至 `10`–`30 min` [[22]](https://shopify.engineering/debugging-systems-cloud-mysql-kubernetes-cgroups)。对照实测中，受影响节点上的 `katesql-n4sx0` 的 `mysql-init` 耗 `2120 s`、启动耗 `1104 s`，而健康节点上的 `katesql-jxijq` 仅分别耗 `74 s` 与 `17 s`，且受影响实例使用内存临时表的慢查询也逐步增多。
+- **根因**：`strace` 显示 `mysqld` 初始化单线程跑满 `100%` CPU，每次申请约 `128 MB` 块的 `mmap()` 竟耗时约 `100 ms`；On-CPU `perf` 火焰图锁定 `jemalloc` 初始化 InnoDB 缓冲池时将大部分时间花在内核函数 `mem_cgroup_commit_charge` 内。同时 `slabtop` 测得约 `64` 个 Pod 的节点 `dentry` 缓存高达约 `20 GB`，统计系统内存 cgroup 数量更达约 `50,000` 个——大量已退出容器的泄露（Dying）`mem_cgroup` 未被回收，迫使每次页计费与 LRU 锁遍历承受巨大开销 [[20]](https://lwn.net/Articles/787614/) [[22]](https://shopify.engineering/debugging-systems-cloud-mysql-kubernetes-cgroups)。
+- **根治**：短期通过 `cordon` 排空并替换运行数月的老旧 GKE 节点止血（期间也验证了清理 `dentry` 缓存可立即缓解）；长期推动升级至合入共享 Slab 与 `obj_cgroup` 重归属的现代内核（Linux `5.9+` / `5.15+` LTS）[[13]](https://github.com/torvalds/linux/commit/eedc4e5a142cc33fbb54f8d72b929a0e123c48c4)，并持续监控 `/proc/cgroups` 中的 `memory` 计数。
 
 ## 第 6 章 · Runbook：容器 CPU 节流、Memory QoS 与 PSI 压力排障清单
 
@@ -336,6 +336,10 @@ Meta `oomd` [[17]](https://github.com/facebookincubator/oomd) 与 `systemd-oomd`
 [19] Tejun Heo. blkcg: implement blk-iocost (Linux Kernel Commit 7caa47151ab2, 2019) [https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=7caa47151ab2e644dd221f741ec7578d9532c9a3](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=7caa47151ab2e644dd221f741ec7578d9532c9a3)
 
 [20] Jonathan Corbet. Cleaning up after dying control groups (LWN.net, LSFMM 2019) [https://lwn.net/Articles/787614/](https://lwn.net/Articles/787614/)
+
+[21] Dave Chiluk (Indeed Engineering). Unthrottled: Fixing CPU Limits in the Cloud (Indeed Engineering Blog, December 5, 2019) [https://engineering.indeedblog.com/blog/2019/12/unthrottled-fixing-cpu-limits-in-the-cloud/](https://engineering.indeedblog.com/blog/2019/12/unthrottled-fixing-cpu-limits-in-the-cloud/)
+
+[22] Rodrigo Saito, Akshay Suryawanshi & Jeremy Cole (Shopify Engineering). Debugging Systems in the Cloud: MySQL, Kubernetes, and Cgroups (Shopify Engineering Blog, October 21, 2021) [https://shopify.engineering/debugging-systems-cloud-mysql-kubernetes-cgroups](https://shopify.engineering/debugging-systems-cloud-mysql-kubernetes-cgroups)
 
 ---
 

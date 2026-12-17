@@ -242,11 +242,11 @@ $ nvidia-smi -q -i 0 | grep -A 2 "BAR1 Memory Usage"
 - **定位**：交换机无丢包且 `nvidia-smi topo -m` 仍显示 `PIX`，但单测机内 `ib_write_bw -d mlx5_0 --use_cuda=0` 从 `48.2 GB/s` 跌至 `19.1 GB/s`。抓取 `lspci -vvv | grep ACSCtl` 发现新固件恢复了默认虚拟化模板，将 `4` 颗 PCIe Switch 的 `SrcValid+ / UpstreamFwd+` 全数打开，且个别容器启动脚本绑错网卡索引落入跨路 `SYS`（`15–22 GB/s`），迫使 GPUDirect 流量全量冲向 CPU 根复合体与 UPI 总线。
 - **处置**：用 `setpci` 清零 Switch `ECAP_ACS+0x6.w=0000` 并修正亲和映射，吞吐当场恢复；随后将「关 ACS + 开 Resizable BAR (`128 GiB`) + `iommu.passthrough=1` + `ib_write_bw` 准入基准」固化进节点重启自检污点门禁 [[11]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/gpu_troubleshooting.html)。
 
-### 5.2 【示意】案例二：漏跑 `persistenced` 与 `fabricmanager` 版本漂移致冷启动超时及 `Error 802`
+### 5.2 【公开事故】案例二：`2022` Meta `OPT-175B` 训练节点硬件故障实录：`992` 张 A100 两月轮换逾 `100` 台宿主机、逾百次重启（至少 `35` 次人工与 `70+` 次自动重启）
 
-- **现象**：某平台 Serverless 推理池从零扩容迎早高峰流量时，新建 Pod 首次 `torch.cuda.init()` 全员卡死 `18–22 秒` 触发网关 `504`；同期一批自动打补丁重启的 `HGX H100` 节点拉起任何训练任务均秒崩报 `CUDA error: system not yet initialized (Error 802)` [[9]](https://docs.nvidia.com/deploy/driver-persistence/index.html) [[10]](https://docs.nvidia.com/datacenter/tesla/fabric-manager-user-guide/index.html)。
-- **定位**：推理镜像裁剪漏启了 `nvidia-persistenced`，缩容归零后 `nvidia.ko` 拆毁了全机 `8` 卡 GSP 状态，早高峰新进程被迫承受每卡 `2–5 s`（`8` 卡共 `20 秒`）的重初始化；而训练节点因 `unattended-upgrades` 将 `nvidia.ko` 升至 `550.90.07` 却把 `nvidia-fabricmanager` 留在 `550.54.15`，版本失配拒接启动导致 NVSwitch 路由表空白，触发 `Error 802` 门禁锁死。
-- **处置**：全量节点常驻监控 `nvidia-persistenced`（跳过重复初始化开销），锁死驱动与 `fabricmanager` 原子镜像版本，并在 NPD 注入守护进程存活与 `cuInit()` 探针 [[9]](https://docs.nvidia.com/deploy/driver-persistence/index.html) [[10]](https://docs.nvidia.com/datacenter/tesla/fabric-manager-user-guide/index.html)。
+- **现象**：`2022` 年 Meta AI 公开了在 `992` 张 `80 GB` NVIDIA A100 GPU（单卡吞吐达 `147 TFLOP/s`）上预训练 `OPT-175B` 模型的论文与完整值班日志 [[22]](https://arxiv.org/abs/2205.01068)。在约 `2` 个月的训练周期内，底层计算节点频繁发生硬件与驱动层故障，累计引发至少 `35` 次人工暂停重启、轮换淘汰超过 `100` 台物理宿主机；按轮换宿主机数与人工重启次数之差，论文估算期间还额外触发了 `70+` 次自动重启。
+- **定位**：高密度多卡节点在持续满载下，单块 GPU 掉卡、ECC/NVLink 故障或宿主机驱动守护异常（如 `nvidia-persistenced` / `nvidia-fabricmanager` 初始化状态失步 [[9]](https://docs.nvidia.com/deploy/driver-persistence/index.html) [[10]](https://docs.nvidia.com/datacenter/tesla/fabric-manager-user-guide/index.html)）都会直接令同步分布式训练中断。每次人工重启阶段，团队都必须暂停全局作业并对集群跑一轮节点诊断测试，揪出异常宿主机后执行 `cordon` 隔离，再从最近一次保存的 Checkpoint 恢复续训 [[22]](https://arxiv.org/abs/2205.01068)。
+- **处置与启示**：该实录直接验证了千卡级 AI 基础设施无法靠人工「发现中断再登机排障」维系。生产节点必须将驱动与 `fabricmanager` 版本原子锁死、常驻 `nvidia-persistenced`、在 NPD 中内置 `cuInit()` 与健康探针，并把「自动诊断 → 污点摘除 → 备机顶替续训」做成无人值守闭环。
 
 ### 5.3 【示意】案例三：`num_workers=16` 叠 `pin_memory=True` 与 Fork CoW 触发 `512 GiB` 宿主 OOM
 
@@ -331,6 +331,8 @@ $ nvidia-smi -q -i 0 | grep -A 2 "BAR1 Memory Usage"
 [20] NVIDIA Corporation. CUDA Programming Guide: 4.1. Unified Memory (NVIDIA CUDA Documentation) [https://docs.nvidia.com/cuda/cuda-programming-guide/04-special-topics/unified-memory.html](https://docs.nvidia.com/cuda/cuda-programming-guide/04-special-topics/unified-memory.html)
 
 [21] Adithya Gangidi et al. (Meta). RDMA over Ethernet for Distributed Training at Meta Scale (Proceedings of the ACM SIGCOMM 2024 Conference, 2024) [https://doi.org/10.1145/3651890.3672233](https://doi.org/10.1145/3651890.3672233)
+
+[22] Susan Zhang, Stephen Roller, Naman Goyal et al. (Meta AI). OPT: Open Pre-trained Transformer Language Models (arXiv:2205.01068, May–June 2022) [https://arxiv.org/abs/2205.01068](https://arxiv.org/abs/2205.01068)
 
 ---
 

@@ -11,8 +11,9 @@ Models included (pure Python standard library):
                                        share), and Burstable oom_score_adj collapse on 512 GiB
                                        (500 GiB MemTotal) node (4 GiB -> 992, badness 1008 > 1000).
   3. eviction_and_probe_model()     -- 10 s eviction poll vs 80 ms OOM spike (125x), Exit Code
-                                       128 + 9 = 137, Case 1 active_file overage (+9 GiB), and
-                                       Case 3 livenessProbe 15 s + 30 s = 45 s first kill -> 93 s.
+                                       128 + 9 = 137, active_file WorkingSet penalty on 128 GiB
+                                       node (+40.0 GiB, 38.5% of 104.0 GiB WS), and Case 3
+                                       livenessProbe 15 s + 30 s = 45 s first kill -> 93 s.
 
 All parameters reconcile strictly with book/15-kubelet-qos-eviction.md.
 """
@@ -126,16 +127,23 @@ def qos_weight_oom_adj_model():
 
 
 def eviction_and_probe_model():
-    """Eviction poll blindspot, Exit Code 137, Case 1 active_file & Case 3 probe cascade."""
+    """Eviction poll blindspot, Exit Code 137, active_file WorkingSet penalty & Case 3 probe cascade."""
     poll_s = 10.0
     spike_ms = 80.0
     poll_to_spike_ratio = (poll_s * 1000.0) / spike_ms
 
     sigkill_exit_code = 128 + 9
 
-    # Case 1: Burstable req=32Gi, anon=30Gi, active_file=11Gi -> WS=41Gi (+9Gi over request)
-    c1_ws_gib = 30.0 + 11.0
-    c1_overage_gib = c1_ws_gib - 32.0
+    # Section 3.2 & Case 1 (k8s#43916): 128 GiB node WorkingSet includes 40.0 GiB active_file
+    node_cap_gib = 128.0
+    node_usage_gib = 118.0
+    node_anon_slab_gib = 64.0
+    node_active_file_gib = 40.0
+    node_inactive_file_gib = 14.0
+    node_ws_gib = node_usage_gib - node_inactive_file_gib  # 104.0 GiB
+    node_avail_with_active_file_gib = node_cap_gib - node_ws_gib  # 24.0 GiB
+    node_avail_without_active_file_gib = node_cap_gib - node_anon_slab_gib  # 64.0 GiB
+    active_file_share_of_ws_pct = (node_active_file_gib / node_ws_gib) * 100.0
 
     # Case 3: livenessProbe period=5s * failureThreshold=3 = 15 s -> +30 s grace = 45 s
     c3_probe_trigger_s = 5 * 3
@@ -147,8 +155,14 @@ def eviction_and_probe_model():
         "oom_spike_ms": spike_ms,
         "poll_to_spike_x": round(poll_to_spike_ratio, 1),
         "sigkill_exit_code": sigkill_exit_code,
-        "case1_workingset_gib": c1_ws_gib,
-        "case1_overage_gib": c1_overage_gib,
+        "active_file_ws_impact": {
+            "node_capacity_gib": node_cap_gib,
+            "working_set_gib": node_ws_gib,
+            "active_file_gib": node_active_file_gib,
+            "active_file_share_of_ws_pct": round(active_file_share_of_ws_pct, 1),
+            "available_with_active_file_gib": node_avail_with_active_file_gib,
+            "available_without_active_file_gib": node_avail_without_active_file_gib,
+        },
         "case3_probe_trigger_s": c3_probe_trigger_s,
         "case3_first_sigkill_s": c3_first_sigkill_s,
         "case3_full_collapse_s": c3_full_collapse_s,
@@ -190,7 +204,11 @@ def selftest():
 
     m3 = data["model3_eviction_and_probe"]
     assert m3["poll_to_spike_x"] == 125.0 and m3["sigkill_exit_code"] == 137
-    assert m3["case1_workingset_gib"] == 41.0 and m3["case1_overage_gib"] == 9.0
+    af = m3["active_file_ws_impact"]
+    assert af["working_set_gib"] == 104.0 and af["active_file_gib"] == 40.0
+    assert af["active_file_share_of_ws_pct"] == 38.5
+    assert af["available_with_active_file_gib"] == 24.0
+    assert af["available_without_active_file_gib"] == 64.0
     assert m3["case3_probe_trigger_s"] == 15 and m3["case3_first_sigkill_s"] == 45
     print("SELFTEST PASS: all 3 SYS-15 models verified.")
 
@@ -223,10 +241,12 @@ def print_text_report(data):
     )
 
     m3 = data["model3_eviction_and_probe"]
+    af = m3["active_file_ws_impact"]
     print("\n=== MODEL 3: EVICTION POLL BLINDSPOT & EXIT 137 CASCADE ===")
     print(
         f"10 s poll vs 80 ms spike ({m3['poll_to_spike_x']:.0f}x) | Exit Code={m3['sigkill_exit_code']} | "
-        f"Case 1 WS={m3['case1_workingset_gib']:.0f} GiB (+{m3['case1_overage_gib']:.0f} GiB over) | "
+        f"128 GiB active_file={af['active_file_gib']:.1f} GiB ({af['active_file_share_of_ws_pct']:.1f}% of {af['working_set_gib']:.1f} GiB WS, "
+        f"avail {af['available_with_active_file_gib']:.1f} vs {af['available_without_active_file_gib']:.1f} GiB) | "
         f"Case 3 probe={m3['case3_probe_trigger_s']}s -> SIGKILL={m3['case3_first_sigkill_s']}s -> collapse={m3['case3_full_collapse_s']}s"
     )
 

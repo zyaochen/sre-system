@@ -197,11 +197,11 @@ AWS Nitro System [[16]](https://docs.aws.amazon.com/whitepapers/latest/security-
 1. **未开 PCIe ACS 致同组混绑**：主板出厂关闭了 Root Port `ACS`，内核因无法拦截两网口间内部 P2P 转发而将其归入同一 `Group 31`；`0000:65:00.0` 仍绑着宿主机 `mlx5_core` 驱动，触发 `VFIO` 同组纯净度门禁拦截。
 2. **`memlock` 漏算 PCI BAR 空间**：开启 BIOS `ACS`（或改用自带隔离的 SR-IOV `VF`）后，`VFIO_IOMMU_MAP_DMA` 需锁死整机 `256 GiB` RAM 外加 `1–4 GiB` 的 `64-bit MMIO BAR` 与固件映射区。管控层将 `RLIMIT_MEMLOCK` 固定在恰好 `256 GiB`，导致最后一笔 DMA 映射触发 `-ENOMEM`。统一按 `Guest_RAM + 4 GiB`（或受控 Slice `LimitMEMLOCK=infinity`）放宽 `<memtune><hard_limit>`（避免过紧限制覆盖 libvirt 自动计算的 VFIO 锁页额度）后可根治 [[21]](https://libvirt.org/formatdomain.html)。
 
-### 5.3 【示意】事故三：`virtio-net` 默认 `256` 浅环与单队列引发整点微突发丢包
+### 5.3 【公开事件·审计报告】事故三：Cloudflare（`2023`）剖析 Linux TAP / `virtio_net_hdr` 卸载落差与多队列流表偏斜
 
-故障现象：`16 vCPU` 网关虚机日常流量仅 `1.8 Gbps`、CPU 利用率 `<25%`，每逢整点促销脉冲便爆发大量 TCP 重传。客户机 `ip -s link` 中 `RX dropped` 为 `0`，但宿主机侧 `virsh domifstat` 与 `ip -s link show <vnet>` 的 `tx_drop`（`TX dropped`）每秒上涨数万。
+实测现象：`2023` 年 `10` 月，Cloudflare 工程师 Marek Majkowski 系统解剖了 QEMU、Firecracker 与 gVisor 在宿主机侧依赖的 Linux TAP 虚拟网口性能边界 [[23]](https://blog.cloudflare.com/virtual-networking-101-understanding-tap/)。在 `MTU = 1500` 的单核 `echo` 压测中，未开启 `IFF_VNET_HDR`（前置 `12 B` `struct virtio_net_hdr`）与 GRO/GSO/TSO/USO 卸载时，单核吞吐被封死在 `320k`–`500k pps`；开启数据包列车（packet trains）卸载后，单核吞吐跃升至 `2.7 Mpps`，而实际穿越内核边界的批次读次数反降至每秒 `56k` 次。
 
-根因与修复：宿主机 `vhost-net` 向客户机塞包时若发现 `RX Virtqueue` 描述符耗尽，会暂停从宿主机 `TAP`（`vnet`）口读包，待 `TAP` 发送队列积压溢出后在宿主机侧丢包并计入 `vnet` 口的 `TX dropped`（`tx_drop`），而客户机侧 `ip -s link` 仍显示 `0` 丢包。查验 `ethtool -g/-l` 发现两项出厂缺陷：一是默认 `rx_queue_size=256` 过浅，在整点 `1.2 Mpps` 微突发下仅够缓冲 `213 μs`，宿主机一次半毫秒调度延迟即灌满整环；二是 `Combined` 队列数为 `1`，所有软中断压在 `vCPU 0` 单核冲至 `100%`。宿主机配置 `<driver name='vhost' queues='8' rx_queue_size='1024' tx_queue_size='1024' packed='on'/>` 后，在客户机固化 `ethtool -L eth0 combined 8 && ethtool -G eth0 rx 1024 tx 1024`，缓冲槽位扩至 `8192` 项，微突发丢包归零。
+根因与工程教训：报告同时揭露了两处线上极易踩坑的 TAP / `virtio-net` 机制。一是队列溢出隐蔽丢包：从宿主机发往客户机（应用侧）的 TAP 发送队列长度受 `txqueuelen`（默认 `1000`）控制，一旦应用或客户机消费慢，丢包记在宿主机 `ip -s link show <tap>` 的 `TX dropped` 列而非客户机侧。二是多队列（`IFF_MULTI_QUEUE`）默认路由陷阱：Linux TAP 驱动通过对称流表记住某条流由哪个 TX 队列发出，再把该流的 RX 回包强行发回同一队列；若发送线程切换队列会立刻引发单流乱序，且该策略无视 CPU 亲和局部性。生产高吞吐场景必须配齐 `IFF_VNET_HDR` 卸载与多队列，并按需通过 `TUNSETSTEERINGEBPF` 接管队列定向以保持每条流的 CPU 局部性。
 
 ## 第 6 章 · Runbook：虚拟化 I/O 瓶颈、VFIO 直通与 DPU 节点排障清单
 
@@ -283,6 +283,8 @@ AWS Nitro System [[16]](https://docs.aws.amazon.com/whitepapers/latest/security-
 [21] Libvirt Project. Domain XML format: Host device assignment & Memory Tuning (Libvirt Documentation) [https://libvirt.org/formatdomain.html](https://libvirt.org/formatdomain.html)
 
 [22] Eugenio Pérez Martín & Adrian Moreno Zapata. Hands on vhost-net: Do. Or do not. There is no try (Red Hat Blog, 2019) [https://www.redhat.com/en/blog/hands-vhost-net-do-or-do-not-there-no-try](https://www.redhat.com/en/blog/hands-vhost-net-do-or-do-not-there-no-try)
+
+[23] Marek Majkowski. Virtual networking 101: bridging the gap to understanding TAP (Cloudflare Blog, October 6, 2023) [https://blog.cloudflare.com/virtual-networking-101-understanding-tap/](https://blog.cloudflare.com/virtual-networking-101-understanding-tap/)
 
 ---
 

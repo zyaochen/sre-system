@@ -3,8 +3,10 @@
 
 Models included (pure Python standard library):
   1. vdso_clocksource_model()      -- vDSO tsc (15 ns) vs degraded hpet (1400 ns, 93.3x slower)
-                                      CPU core consumption at 500k calls/s (0.75% vs 70.0%) and
-                                      1.85M calls/s, plus KPTI PCID / no-PCID syscall tax.
+                                      CPU core consumption at 500k calls/s (0.75% vs 70.0%),
+                                      KPTI PCID / no-PCID syscall tax, and Case 2 Netflix 2014
+                                      Ubuntu EC2 xen -> tsc vDSO (32.1% -> 1.6% CPU, -95.0%,
+                                      >20x speedup, Cassandra write latency -43%).
   2. lock_amdahl_usl_model()       -- 5% serial lock Amdahl ceiling (20.00x, 15.42x @ 64 cores)
                                       vs USL (sigma=0.02, kappa=0.0005) retrograde peak N_max=44
                                       (15.68x -> 10.97x @ 128 cores, -30.0% drop).
@@ -23,18 +25,21 @@ import sys
 
 
 def vdso_clocksource_model():
-    """Syscall KPTI tax and vDSO tsc vs degraded hpet clocksource CPU impact."""
+    """Syscall KPTI tax, vDSO tsc vs hpet CPU impact, and Netflix 2014 xen -> tsc."""
     tsc_ns = 15.0
     hpet_ns = 1400.0
     rate_base = 500_000.0  # 500k calls/s
-    rate_case2 = 1_850_000.0  # 1.85M calls/s
 
     tsc_cpu_pct = (rate_base * tsc_ns / 1e9) * 100.0  # 0.75%
     hpet_cpu_pct = (rate_base * hpet_ns / 1e9) * 100.0  # 70.0%
     slowdown_x = hpet_ns / tsc_ns  # 93.33x
 
-    case2_hpet_cores = (rate_case2 * hpet_ns) / 1e9
-    case2_tsc_cores = (rate_case2 * tsc_ns) / 1e9
+    # Case 2: Netflix 2014 Ubuntu EC2 Xen (os::javaTimeMillis xen -> tsc vDSO)
+    netflix_xen_cpu_pct = 32.1
+    netflix_tsc_cpu_pct = 1.6
+    netflix_cpu_drop_pct = ((netflix_xen_cpu_pct - netflix_tsc_cpu_pct) / netflix_xen_cpu_pct) * 100.0
+    netflix_speedup_x = netflix_xen_cpu_pct / netflix_tsc_cpu_pct
+    netflix_cassandra_write_drop_pct = 43.0
 
     syscall_ladder = [
         {"path": "vDSO clock_gettime (tsc)", "latency_ns": 15.0},
@@ -52,9 +57,12 @@ def vdso_clocksource_model():
             "tsc_single_core_pct": round(tsc_cpu_pct, 2),
             "hpet_single_core_pct": round(hpet_cpu_pct, 1),
         },
-        "case2_at_1p85m_calls_s": {
-            "tsc_cores": round(case2_tsc_cores, 3),
-            "hpet_cores": round(case2_hpet_cores, 2),
+        "case2_netflix_xen_to_tsc": {
+            "xen_cpu_pct": netflix_xen_cpu_pct,
+            "tsc_cpu_pct": netflix_tsc_cpu_pct,
+            "cpu_drop_pct": round(netflix_cpu_drop_pct, 1),
+            "speedup_x": round(netflix_speedup_x, 1),
+            "cassandra_write_latency_drop_pct": netflix_cassandra_write_drop_pct,
         },
         "syscall_ladder": syscall_ladder,
     }
@@ -151,7 +159,10 @@ def selftest():
     assert m1["slowdown_x"] == 93.3
     assert m1["at_500k_calls_s"]["tsc_single_core_pct"] == 0.75
     assert m1["at_500k_calls_s"]["hpet_single_core_pct"] == 70.0
-    assert m1["case2_at_1p85m_calls_s"]["hpet_cores"] == 2.59
+    nf = m1["case2_netflix_xen_to_tsc"]
+    assert nf["xen_cpu_pct"] == 32.1 and nf["tsc_cpu_pct"] == 1.6
+    assert nf["cpu_drop_pct"] == 95.0 and nf["speedup_x"] > 20.0
+    assert nf["cassandra_write_latency_drop_pct"] == 43.0
 
     m2 = data["model2_lock_amdahl_usl"]
     assert m2["amdahl_ceiling_x"] == 20.0
@@ -184,9 +195,10 @@ def print_text_report(data):
         f"@500k/s -> {m1['at_500k_calls_s']['tsc_single_core_pct']:.2f}% vs "
         f"{m1['at_500k_calls_s']['hpet_single_core_pct']:.1f}% of 1 core"
     )
+    nf = m1["case2_netflix_xen_to_tsc"]
     print(
-        f"Case 2 @1.85M/s: tsc={m1['case2_at_1p85m_calls_s']['tsc_cores']:.3f} cores "
-        f"vs hpet={m1['case2_at_1p85m_calls_s']['hpet_cores']:.2f} cores"
+        f"Case 2 Netflix (2014) xen->tsc: {nf['xen_cpu_pct']:.1f}% -> {nf['tsc_cpu_pct']:.1f}% CPU "
+        f"(-{nf['cpu_drop_pct']:.1f}%, {nf['speedup_x']:.1f}x), Cassandra write latency -{nf['cassandra_write_latency_drop_pct']:.0f}%"
     )
 
     m2 = data["model2_lock_amdahl_usl"]
