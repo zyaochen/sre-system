@@ -37,6 +37,7 @@
 | `tools/check_book.py` | 全书门禁检查：标题格式、内联引用与参考文献一一对应、配图标题对账、Runbook 清单、篇幅与禁用词 |
 | `tools/build_figures.py` | 从 spec 生成 SVG；`--check` 校验已提交的 SVG 是否与 spec 一致 |
 | `tools/arith.py` | 复算书里的七组系统算术（流水线与 USL 扩展律、排队与 CFS 节流、页表与脏页回写墙、NVMe 写放大与 RAID0、PCIe/NUMA/EPT 与热迁移、Kubelet 驱逐与锁页内存、Checkpoint 与集群 MTBF），仅依赖 Python 标准库 |
+| `calc/01.py` .. `calc/20.py` | 与 SYS-01 至 SYS-20 逐篇对应的可执行算例脚本（纯 Python 标准库，支持无参文本对账、`--selftest` 断言自检与 `--json` 结构化输出） |
 | `mkdocs.yml`、`docs-site/` | 在线阅读站配置、构建钩子与锁定依赖，与我的其他书稿仓库共用 |
 
 ## 怎么检查
@@ -46,6 +47,7 @@ python3 -m unittest discover -s tools     # check_book 与 arith 单测
 python3 -m unittest discover -s docs-site # MkDocs 构建钩子单测
 python3 tools/check_book.py --all         # 全部 23 份 Markdown 门禁检查
 python3 tools/arith.py cfs 200 100 16     # 复算示例：200ms/100ms CPU 配额跑 16 线程的节流停顿
+for f in calc/[0-9][0-9].py; do python3 "$f" --selftest; done  # 逐章可执行算例对账自检
 ```
 
 CI 在每次推送与 PR 上运行 `ruff`、单测、`check_book.py --all`，并用 `mkdocs build --strict` 构建在线版。
