@@ -262,11 +262,11 @@ $ lfs df -h /mnt/lustre && lfs df -i /mnt/lustre      # 巡检单颗 OST 容量�
 
 以下按开源大模型社区与超大规模集群报告描述的机制，复盘三起典型存储级故障 [[19]](https://doc.lustre.org/lustre_manual.xhtml) [[21]](https://arxiv.org/abs/2407.21783) [[22]](https://github.com/stas00/ml-engineering)。
 
-### 5.1 【示意】事故一：千卡全 Rank 并发 `os.listdir` 打垮 MDS，连带锁死跳板机交互式 `ls`
+### 5.1 【厂商公告】案例一：Meta AI 存储架构重构实录（`2026`）：多层元数据串行查表拖出数百毫秒尾延致 GPU 停顿
 
-- **现象**：某千卡多模态作业拉起 `2` 分钟内，共享存储上数十个其他训练任务 SM 利用率跌至 `0%`，开发机挂载点敲 `ls` 全部陷入 `D` 状态卡死，MDS 元数据 RPC `p99` 从 `< 1 ms` 冲破 `50 ms` 直抵数秒 [[22]](https://github.com/stas00/ml-engineering)。
-- **根因**：`Dataset.__init__()` 未做 Rank 过滤，直接对含 `200 万` 样本的目录执行 `os.listdir()` 与 `os.path.isfile()`。`256` 节点 × `8` 卡 × `8` Worker = `16,384` 个进程同秒并发遍历并 `stat`，瞬时发出超 `300 亿` 次元数据请求耗尽 MDS 锁令牌。
-- **改进措施**：① Lustre MDS 启用 TBF 按作业限流元数据 RPC [[19]](https://doc.lustre.org/lustre_manual.xhtml)；② 严禁在线 `listdir`/`glob`，统一归档为 WebDataset `TAR` 或离线生成 Parquet 清单，仅由每机 `Local Rank 0` 读取后经共享内存广播。
+- **现象**：`2026` 年 `7` 月，Meta 工程团队公开了其数百套 EB 级存储集群（底层依托区域多租户纠删码块存储层 Tectonic）在承接大规模 AI 训练与权重/Checkpoint 并发加载时的瓶颈解剖 [[23]](https://engineering.fb.com/2026/07/01/data-infrastructure/metas-ai-storage-blueprint-at-scale/)。在数十万 GPU 同步训练中，每轮同步都受制于最慢卡的数据读取尾延迟（`pMax`）；而当数百乃至更多 GPU 在作业重启瞬间同时拉取热门模型权重与检查点时，旧版 BLOB 存储栈引发了严重元数据热点与 GPU 同步停顿。
+- **根因**：面向传统全球 HDD 业务演进而来的旧版 BLOB 栈层层堆叠了多个有状态服务，一次 `getObject("/bucket/path")` 请求到达 API 服务器后，须串行穿越 `namelayer`、`volumeslayer` 与 `containerlayer` 执行多次甚至跨区域元数据查找，才能解析为 `(blockId, offset, size)` 元组，延迟动辄累加至数百毫秒，随后再由 API 服务器充当数据面代理转发字节流，既放大尾延迟又消耗宝贵机房供电预算 [[23]](https://engineering.fb.com/2026/07/01/data-infrastructure/metas-ai-storage-blueprint-at-scale/)。
+- **改进措施**：① 基于 `ZippyDB` 合并扁平统一元数据表，将路径解析收敛为单块 `O(1)` 查找；② 拆除数据面代理，在胖客户端 SDK 内直嵌 `Tectonic BlockClient` 直连存储节点流式读取，并将精简后的 BLOB 栈区域化就近部署于每个 AI 区域；③ 复用 GPU 宿主机空闲内存与 `Owl` 子系统构建分布式数据缓存（实测平均命中率 `80%`），配合类 Memcache 分布式 `read-plan` 元数据缓存将热路径元数据延迟压至 `1`–`2 ms`，平滑吸收重启读取洪峰（配合 Lustre/本地缓存的元数据治理规范见 [[19]](https://doc.lustre.org/lustre_manual.xhtml) [[22]](https://github.com/stas00/ml-engineering)）。
 
 ### 5.2 【示意】事故二：单颗慢速存储节点阻塞同步 `torch.save`，跨越 `600 s` 触发全集群 `NCCL Timeout`
 
@@ -354,6 +354,8 @@ $ lfs df -h /mnt/lustre && lfs df -i /mnt/lustre      # 巡检单颗 OST 容量�
 [21] Aaron Grattafiori, Abhimanyu Dubey, Abhinav Jauhri, Abhinav Pandey et al. The Llama 3 Herd of Models (arXiv:2407.21783, 2024) [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
 
 [22] Stas Bekman. Machine Learning Engineering Open Book — Shared Storage Metadata Storms and Distributed Checkpointing (2024) [https://github.com/stas00/ml-engineering](https://github.com/stas00/ml-engineering)
+
+[23] Sidharth Bajaj, Venkatraghavan Srinivasan (Meta Engineering). Meta's AI Storage Blueprint at Scale (Engineering at Meta, July 1, 2026) [https://engineering.fb.com/2026/07/01/data-infrastructure/metas-ai-storage-blueprint-at-scale/](https://engineering.fb.com/2026/07/01/data-infrastructure/metas-ai-storage-blueprint-at-scale/)
 
 ---
 

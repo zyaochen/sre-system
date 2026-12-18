@@ -263,11 +263,11 @@ NAND 30.00 TB/day, effective 7.81 DWPD, lifetime 0.64 years
 定位：冻结期上百个线程处于 `D` 状态卡在 `balance_dirty_pages`；核查发现沿用默认 `10% / 20%` 水线，攒满近 `50 GiB` 才异步刷盘，撞上 Checkpoint 时立即顶满 `100 GiB` 同步阻塞墙。
 根治：在线设 `vm.dirty_background_bytes=268435456`、`vm.dirty_bytes=1073741824`（`256 MiB / 1.00 GiB`），维护窗口切换 `innodb_flush_method = O_DIRECT`，毛刺清零。
 
-### 5.2 【示意】事故二：漏开 `fstrim` 叠加 FTL GC 致 KV 集群读 `p999` 上升近 `40` 倍
+### 5.2 【公开事故】事故二：`2023-11-06` Discord 认证集群 `50` 分钟宕机：单节点降级 NVMe 叠加混合 RAID-1 重建致可用性跌至 `25%`
 
-现象：基于 `3.84 TB` NVMe 的 LSM-Tree 集群运行四个月后，晚高峰读 `p999` 从 `2 ms` 升至 `75 ms`，而 `iostat` 均值 `r_await` 仅 `0.45 ms` [[17]](https://www.usenix.org/conference/fast16/technical-sessions/presentation/hao)。
-定位：`biolatency` 显示盘内响应出现 `25–80 ms` 次峰；该盘曾压测写满 `96%` 后删表至 `52%`，但未开 `fstrim.timer`，FTL 仍视全盘 `100%` LBA 为有效页，持续触发重度 Foreground GC（四个月 `percentage_used` 耗掉 `48%`，`WAF = 3.4`）。
-根治：低峰期分段执行 `fstrim -v /data` 并启用 `fstrim.timer`，调度器切为 `kyber`，读 `p999` 回落至 `1.8 ms`，日磨损降 `62%`。
+现象：`2023` 年 `11` 月 `6` 日 `10:52 AM PST` 起，Discord 认证服务中断约 `50 min`，HTTP `200` 成功率骤降至约 `25%`，用户无法登录或收发消息 [[31]](https://discord.com/blog/authentication-outage)。
+定位：Discord 的 `scylla-authentication` 集群跨三可用区部署，单机采用「易失性高速 NVMe Local SSD + 持久盘混合 RAID-1」方案，节点重启后须耗时约 `40 min`（总恢复窗口至少 `45 min`）从持久盘同步数据到 NVMe 后 ScyllaDB 才能启动。当日 `09:16` 按可用区滚动升级 OS 时，操作员注意到 `b` 区节点 `scylla-authentication-b-2` 的 RAID 重建速度明显慢于同区对等节点，却未当作盘体故障信号拦截。`10:42` `b` 区上线等待 `10 min` 后，`10:52` 切走 `c` 区流量；由于 `scylla-authentication-b-2` 挂载的一块 NVMe Local SSD 已处于性能降级状态，叠加集群本身容量余量偏紧、重启节点行缓存尚未预热及应用层超时重试风暴，剩余在线节点迅速被打满而失去法定多数读取能力。
+根治：Discord 立即将该集群容量翻倍并用健康盘重建 `scylla-authentication-b-2`，随后将异常慢盘（RAID 重建速率与块层 I/O 退化）监测、行缓存命中率门禁以及自动化控制面升级纳入常态防线。
 
 ### 5.3 【示意】事故三：`logrotate` 漏配重开信号，已删未释放日志打满根分区
 
@@ -364,6 +364,8 @@ NAND 30.00 TB/day, effective 7.81 DWPD, lifetime 0.64 years
 [29] Linux Kernel Organization. ext4 General Information (Documentation/admin-guide/ext4.rst) [https://docs.kernel.org/admin-guide/ext4.html](https://docs.kernel.org/admin-guide/ext4.html)
 
 [30] Linux Kernel Organization. The SGI XFS Filesystem (Documentation/admin-guide/xfs.rst) [https://docs.kernel.org/admin-guide/xfs.html](https://docs.kernel.org/admin-guide/xfs.html)
+
+[31] Mark Smith (Discord Engineering). 25% or 6 to 4: The 11/6/23 Authentication Outage (Discord Blog, November 15, 2023) [https://discord.com/blog/authentication-outage](https://discord.com/blog/authentication-outage)
 
 ---
 

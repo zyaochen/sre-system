@@ -19,32 +19,32 @@
 
 ## 篇目
 
-全书共 22 篇（20 篇正文分单机内核、硬件与虚拟化、容器运行时、集群与混部、AI 系统五层，外加 SYS-21、SYS-22 两篇索引卷），合计约 74 万字符、200 张配图（含总览 2 张与各篇 9 张）。每篇末尾附一份可检验的 Runbook 清单，22 篇共 265 项检查（其中正文 20 篇为 241 项），SYS-21 按值班定界顺序重排并汇总了 18 起系统级故障案例；SYS-22 收录七组核心系统工程公式，配套标准库脚本 `tools/arith.py`（20 个子命令）可逐条复算。
+全书共 22 篇（20 篇正文分单机内核、硬件与虚拟化、容器运行时、集群与混部、AI 系统五层，外加 SYS-21、SYS-22 两篇索引卷），合计约 75 万字符、200 张配图（含总览 2 张与各篇 9 张）。正文 20 篇第 5 章共收录 25 起经一手原文核实的公开案例（每篇至少 1 起，覆盖 9 起公开事故、11 起公开事件/审计报告与 5 份厂商公告）及 35 个示意演练；每篇末尾附一份可检验的 Runbook 清单，22 篇共 265 项检查（其中正文 20 篇为 241 项），SYS-21 按值班定界顺序重排，汇总了 18 起系统级故障案例库并附正文 25 起一手公开案例总索引；SYS-22 收录七组核心系统工程公式，配套标准库脚本 `tools/arith.py`（20 个子命令）可逐条复算。
 
 | # | 层 | 篇目 | 图 | 字符 |
 |---|---|---|---|---|
 | 01 | 内核 | [CPU 微架构与硬件异常：流水线、IPC、Cache 一致性与 MCE/EDAC](./01-cpu-cache-hw.md) | 9 | 3.2 万 |
-| 02 | 内核 | [进程线程与调度器：CFS 到 EEVDF、负载计算、抢占毛刺与 D 状态进程](./02-process-scheduler.md) | 9 | 3.3 万 |
+| 02 | 内核 | [进程线程与调度器：CFS 到 EEVDF、负载计算、抢占毛刺与 D 状态进程](./02-process-scheduler.md) | 9 | 3.2 万 |
 | 03 | 内核 | [虚拟内存与回收：页表、TLB、HugePages、Direct Reclaim 与 OOM Killer](./03-virtual-memory-oom.md) | 9 | 3.4 万 |
-| 04 | 内核 | [文件系统与存储 I/O：VFS、脏页回写、io_uring、blk-mq 与 NVMe 尾延迟](./04-vfs-block-nvme.md) | 9 | 3.1 万 |
+| 04 | 内核 | [文件系统与存储 I/O：VFS、脏页回写、io_uring、blk-mq 与 NVMe 尾延迟](./04-vfs-block-nvme.md) | 9 | 3.4 万 |
 | 05 | 内核 | [系统调用、锁与性能剖析：上下文切换、Futex/RCU、perf 与 eBPF 追踪](./05-syscall-lock-ebpf.md) | 9 | 3.2 万 |
-| 06 | 硬件与虚拟化 | [服务器拓扑：多路 NUMA、PCIe 根复合体、IOMMU 与跨跳带宽陷阱](./06-numa-pcie-iommu.md) | 9 | 3.5 万 |
-| 07 | 硬件与虚拟化 | [计算与内存虚拟化：KVM/QEMU、VM-Exit、EPT 双层页表与热迁移收敛](./07-kvm-qemu-memory.md) | 9 | 3.5 万 |
-| 08 | 硬件与虚拟化 | [I/O 虚拟化与裸金属：Virtio、vhost-user、SR-IOV/VFIO 与 DPU 卸载](./08-virtio-vfio-offload.md) | 9 | 3.4 万 |
+| 06 | 硬件与虚拟化 | [服务器拓扑：多路 NUMA、PCIe 根复合体、IOMMU 与跨跳带宽陷阱](./06-numa-pcie-iommu.md) | 9 | 3.6 万 |
+| 07 | 硬件与虚拟化 | [计算与内存虚拟化：KVM/QEMU、VM-Exit、EPT 双层页表与热迁移收敛](./07-kvm-qemu-memory.md) | 9 | 3.4 万 |
+| 08 | 硬件与虚拟化 | [I/O 虚拟化与裸金属：Virtio、vhost-user、SR-IOV/VFIO 与 DPU 卸载](./08-virtio-vfio-offload.md) | 9 | 3.3 万 |
 | 09 | 硬件与虚拟化 | [启动链路与内核韧性：UEFI、systemd、kpatch 热补丁、kdump 与 Watchdog](./09-boot-kpatch-kdump.md) | 9 | 3.5 万 |
 | 10 | 容器运行时 | [Namespace 视图隔离：PID 1 信号与僵尸、Mount 传播风暴与名字空间泄露](./10-linux-namespaces.md) | 9 | 3.4 万 |
-| 11 | 容器运行时 | [cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](./11-cgroups-v2-psi.md) | 9 | 3.3 万 |
+| 11 | 容器运行时 | [cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](./11-cgroups-v2-psi.md) | 9 | 3.4 万 |
 | 12 | 容器运行时 | [镜像存储与运行时链路：OverlayFS、按需拉取、containerd、runc 与 PLEG](./12-overlayfs-oci-cri.md) | 9 | 3.2 万 |
-| 13 | 容器运行时 | [强隔离与安全沙箱：seccomp/Landlock、gVisor、Kata 与 Firecracker 微虚机](./13-sandbox-microvm.md) | 9 | 3.3 万 |
+| 13 | 容器运行时 | [强隔离与安全沙箱：seccomp/Landlock、gVisor、Kata 与 Firecracker 微虚机](./13-sandbox-microvm.md) | 9 | 3.4 万 |
 | 14 | 集群与混部 | [Kubernetes 调度与拓扑对齐：打分流水线、CPU/Topology Manager 与调度吞吐](./14-k8s-scheduler-numa.md) | 9 | 3.1 万 |
 | 15 | 集群与混部 | [Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](./15-kubelet-qos-eviction.md) | 9 | 3.3 万 |
-| 16 | 集群与混部 | [在离线混部与干扰治理：L3 Cache/内存带宽隔离（RDT）、BPF 调度器与算力回收](./16-colocation-isolation.md) | 9 | 3.5 万 |
+| 16 | 集群与混部 | [在离线混部与干扰治理：L3 Cache/内存带宽隔离（RDT）、BPF 调度器与算力回收](./16-colocation-isolation.md) | 9 | 3.6 万 |
 | 17 | 集群与混部 | [云原生存储栈：CSI 挂载生命周期、本地 NVMe RAID0、分布式存储元数据与 I/O 隔离](./17-cloud-native-storage.md) | 9 | 3.4 万 |
 | 18 | AI 系统 | [AI 节点系统解剖：HGX/NVL72 机内拓扑、内核驱动、锁页内存风暴与统一内存](./18-ai-node-architecture.md) | 9 | 3.4 万 |
 | 19 | AI 系统 | [AI 存储与 Checkpoint 工程：数据供给瓶颈、GPUDirect Storage 与百 GB 秒级落盘](./19-ai-storage-checkpoint.md) | 9 | 3.5 万 |
 | 20 | AI 系统 | [异构调度与万卡节点 SRE：DRA/MIG、DCGM 遥测、Xid/ECC 自愈、降频与静默损坏](./20-gpu-cluster-sre.md) | 9 | 3.4 万 |
-| 21 | 索引 | [系统排障 Runbook 总表与系统级故障案例库](./21-system-runbook-index.md) | 9 | 3.6 万 |
-| 22 | 索引 | [系统工程算术速查：七组公式、适用条件与复算脚本](./22-system-arithmetic.md) | 9 | 3.6 万 |
+| 21 | 索引 | [系统排障 Runbook 总表与系统级故障案例库](./21-system-runbook-index.md) | 9 | 4.0 万 |
+| 22 | 索引 | [系统工程算术速查：七组公式、适用条件与复算脚本](./22-system-arithmetic.md) | 9 | 3.7 万 |
 
 ## 阅读路径
 

@@ -244,11 +244,11 @@ func (g *GenericPLEG) Healthy() (bool, error) {
 - **根因还原**：新上线服务镜像含 `2 GiB` 词表文件，启动脚本执行 `chmod`（节点未开 `metacopy=on`），同机 `8` 个副本同时触发 Copy-up 占用 `16 GiB` 磁盘并打满写带宽。同时框架异常打开未挂卷的 `/app/logs/debug.log`，大量日志直写 `upperdir`，`25` 分钟内将系统盘（`nodefs` 与 `imagefs` 共盘）推至 `85%` 使用率，触发 `imagefs.available<15%` 驱逐（默认 `nodefs.available` 硬阈值为 `<10%`）[[21]](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)。ImageGC 并发 `unlink` 叠加脏页回写令磁盘 `await` 升至 `420 ms`，实测 `crictl ps` 延迟达 `38 s`（远超 `>2 s` 异常线），满 `180 s` 触达 PLEG 阈值。值班员进容器 `rm` 日志后因进程未关句柄（`deleted` 态），空间分毫未释。
 - **止血与治本**：急救时从宿主机定位 `/proc/<pid>/fd/<n>` 执行 `: > /proc/<pid>/fd/<n>` 截断释放或重启 Pod；长期实行系统盘 `nodefs` 与 `/var/lib/containerd`（`imagefs`）双盘物理隔离 [[21]](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)，默认开启 `readOnlyRootFilesystem: true`，写目录显式挂带 `sizeLimit` 的 `emptyDir` 并设 `ephemeral-storage` 限额。
 
-### 5.2 【示意】升级 `containerd` 误配 `SystemdCgroup = false`，引发 cgroup 双轨脑裂与驱逐风暴
+### 5.2 【公开事件·审计报告】`containerd` `#6077`：对活跃 OverlayFS 容器执行 `diff` 复用 `upperdir` 致 RootFS 写入失效
 
-- **现象**：Ubuntu `22.04`（`systemd` + cgroups v2）节点升级 `containerd` 后爆发无差别驱逐风暴，`kubectl top pod` 显示所有新容器资源占用恒为 `0m / 0Mi`。
-- **根因还原**：以 `systemd` 为 `PID 1` 的节点必须遵守 cgroup 单一写入者原则 [[20]](https://kubernetes.io/docs/setup/production-environment/container-runtimes/#cgroup-drivers)。Kubelet 配了 `cgroupDriver: systemd`，但升级脚本用 `containerd config default` 生成的配置默认 `SystemdCgroup = false`。宿主机 `/sys/fs/cgroup` 随即分裂为双轨目录：Kubelet 监控的 `kubepods.slice/...` 空无一物（读出 `0 B`），而 `containerd` 实际把进程塞进了裸 `cgroupfs` 路径吃掉 `60 GiB` 内存。当整机可用内存跌破硬驱逐线时，Kubelet 按全 `0` 统计盲目误杀核心 Pod，且 `systemctl daemon-reload` 会随时重置裸 cgroup 配额。
-- **止血与治本**：先 `kubectl cordon && kubectl drain` 排空节点，将 `/etc/containerd/config.toml` 中 `SystemdCgroup = true` 与 Kubelet 对齐后再依次重启 `containerd` 与 `kubelet`，纳入节点准入强校验 [[20]](https://kubernetes.io/docs/setup/production-environment/container-runtimes/#cgroup-drivers)。
+- **现象**：`2021` 年 `10` 月，用户在 `containerd` 上游提交生产复现缺陷 `#6077`：对正在 OverlayFS 上运行的容器执行 `ctr snapshot diff <container id>` 后，宿主机内核日志立即抛出警告 `overlayfs: upperdir is in-use as upperdir/workdir of another mount, accessing files from both mounts will result in undefined behavior`（`workdir` 亦报同类警告），随后该运行中容器的 RootFS 局部失去可写能力，在容器内尝试新建文件会直接报错 `No such file or directory` [[23]](https://github.com/containerd/containerd/issues/6077)。
+- **根因还原**：问题出在 `containerd/diff/walking/differ.go` 的 `Compare` 路径：计算活跃（Active）快照差异时，代码直接调用 `mount.WithTempMount()` 以读写方式对同一活跃快照再次执行 OverlayFS 挂载，导致两个挂载实例同时引用同一个 `upperdir` 与 `workdir`，直接违背 Linux OverlayFS 关于 `upperdir`/`workdir` 不得跨挂载共享的内核契约 [[2]](https://docs.kernel.org/filesystems/overlayfs.html) [[23]](https://github.com/containerd/containerd/issues/6077)。
+- **止血与治本**：上游于 `2023` 年 `3` 月通过 PR `#8259` 彻底修复——在 `Compare` 对活跃 OverlayFS 快照挂载前先将其转换为只读视图，移除 `upperdir` 与 `workdir` 选项并将原 `upperdir` 路径前置拼入 `lowerdir` 最左侧，从根源阻断双挂冲突。生产排障中凡需在宿主机对运行容器做文件检查或差异比对，严禁直接复用活跃快照的 `upperdir`/`workdir` 挂载点，并保持 `containerd` 版本合入该修复。
 
 ### 5.3 【示意】按需懒加载守护进程被杀且未开异步预取，致推理容器读页报 `EIO` 与 `D` 态挂死
 
@@ -334,6 +334,8 @@ func (g *GenericPLEG) Healthy() (bool, error) {
 [21] Kubernetes Documentation. Node-Pressure Eviction — nodefs vs imagefs Thresholds and Ephemeral Storage (2024) [https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)
 
 [22] CNCF Dragonfly Project. Nydus EROFS fscache User Guide (v2.3.0) [https://github.com/dragonflyoss/nydus/blob/v2.3.0/docs/nydus-fscache.md](https://github.com/dragonflyoss/nydus/blob/v2.3.0/docs/nydus-fscache.md)
+
+[23] containerd Authors. Creating diff of a container running on overlayfs generates duplicate mounts (containerd/containerd#6077, October 1, 2021; fixed in PR #8259, March 2023) [https://github.com/containerd/containerd/issues/6077](https://github.com/containerd/containerd/issues/6077)
 
 ---
 

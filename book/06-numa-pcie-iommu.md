@@ -306,11 +306,11 @@ node 2 size: 524288 MB
 
 ## 第 5 章 · 三起故障复盘
 
-### 5.1 【示意】双路 `256 GiB` 数据库宿主机空闲 `40%` 内存，爆发 MySQL Swap Insanity
+### 5.1 【公开事件·审计报告】Jeremy Cole（`2010`）实测 MySQL 双路 NUMA 换页疯病（Swap Insanity）
 
-- **现象**：以下按 Jeremy Cole 2010 年剖析的 MySQL Swap Insanity 机制构造现代硬件示意场景；原文以 `64 GB` 内存、`48 GB` InnoDB 缓冲池的双路四核机器为例，实测 `Node 0` 占 `30.45 GB`、`Node 1` 占 `20.75 GB`、`swapcache` 达 `13.81 GB` [[6]](https://blog.jcole.us/2010/09/28/mysql-swap-insanity-and-the-numa-architecture/)。本例双路 `256 GiB`（`Node 0/1` 各 `128 GiB`）主机运行单实例 MySQL（`innodb_buffer_pool_size = 160 GiB`）。夜间 `mysqldump` 备份期间 SQL `p99` 从 `3 ms` 升至 `1.8 s`；`free -g` 显示整机仍剩 `104 GiB`（逾 `40%`）空闲，但 `vmstat` 的 `si/so` 持续换入换出，Swap 盘 `util` 达 `100%`。
-- **根因**：`mysqld` 未加 `numactl` 启动，主线程首次触页把前 `115 GiB` 缓冲池塞满 `Node 0`。在默认本地优先策略下，备份线程在 `Node 0` 产生的 Page Cache 压穿本地水线；若叠加 `vm.zone_reclaim_mode` 非零优先本地回收与较高 `swappiness`，`kswapd0` 会成批换出 `Node 0` 上的缓冲池匿名页，而非释放 `Node 1` 空闲页框与缓存。
-- **根治**：将 `vm.zone_reclaim_mode` 保持为 `0`、调低 `vm.swappiness` 止血。在服务启动配置中固化 `numactl --interleave=all`（或较新版本 MySQL 的 `innodb_numa_interleave=ON`），重启后用 `numastat -p` 确认双节点内存接近 `50% : 50%` 均衡。
+- **现象**：`2010` 年 `9` 月 Jeremy Cole 针对生产界长期困扰 MySQL 运维的「Swap Insanity（换页疯病）」发表经典实测剖析 [[6]](https://blog.jcole.us/2010/09/28/mysql-swap-insanity-and-the-numa-architecture/)：在双路四核、`64 GB` 内存主机上运行配置 `48 GB` InnoDB 缓冲池的 `mysqld`，监控显示整机 `RSS` 稳定且并无内存泄漏，系统总可用内存仍有富余，但 Linux 却持续将 InnoDB 缓冲池热页换出至 Swap，引发随机查询毛刺甚至性能死亡螺旋。
+- **根因**：借助 `numa-maps-summary.pl` 汇总 `/proc/<pid>/numa_maps` 揭晓真相：`mysqld` 沿用默认本地优先策略，把缓冲池优先塞进 `Node 0`——实测 `Node 0` 分配了 `30.45 GB`（`7,983,584` 页，单节点总容量约 `32 GB` 已被彻底吃空）、`Node 1` 仅占 `20.75 GB`（`5,440,464` 页），整机逾 `10 GB` 文件缓存全部落在 `Node 1`，而 `swapcache` 高达 `13.81 GB`（`3,619,780` 页）。此后任何调度在 `Node 0` 上的线程申请本地页，都会迫使内核优先换出 `Node 0` 的 InnoDB 匿名页，而非回收 `Node 1` 的缓存或远端页框。
+- **根治**：在 `mysqld_safe` 启动脚本中为 `mysqld` 前置 `numactl --interleave all`（现代 MySQL 亦可配 `innodb_numa_interleave=ON`），使缓冲池页在双节点间轮询交错分配，消除单节点提前耗尽触发的跨盘换页；同时将 `vm.zone_reclaim_mode` 保持为 `0` 并以 `numastat -p` 验收双节点内存均衡。
 
 ### 5.2 【示意】裸金属存储网关升级内核激活 IOMMU Strict 模式，烧掉 `28%` CPU
 

@@ -1,6 +1,6 @@
 # SRE-System
 
-我写的一本面向 SRE 的系统工程电子书，用来把从单机操作系统内核、服务器硬件与虚拟化、容器运行时、Kubernetes 混部集群到 AI 基础设施节点的系统知识串成一套可排障、可复算的工程体系。全书贯穿四个核心维度：执行与调度、地址与容量、持久化与吞吐、隔离与护栏。每篇末尾附一份可直接照做的排障/验收清单；最后两篇是索引卷：SYS-21 汇总全书清单与 18 起公开系统级故障，SYS-22 汇总七组系统工程公式与标准库复算脚本。
+我写的一本面向 SRE 的系统工程电子书，用来把从单机操作系统内核、服务器硬件与虚拟化、容器运行时、Kubernetes 混部集群到 AI 基础设施节点的系统知识串成一套可排障、可复算的工程体系。全书贯穿四个核心维度：执行与调度、地址与容量、持久化与吞吐、隔离与护栏。每篇末尾附一份可直接照做的排障/验收清单；最后两篇是索引卷：SYS-21 汇总全书清单、18 起系统级故障案例库及正文 25 起一手公开案例总索引（9 起公开事故、11 起公开事件/审计报告与 5 份厂商公告），SYS-22 汇总七组系统工程公式与标准库复算脚本。
 
 正文在 [`book/`](book/README.md)，从总览 SYS-00 读起；各篇末尾有上一篇、目录、下一篇的链接。
 
@@ -23,6 +23,8 @@
 - [SRE-Platform](https://zyaochen.github.io/sre-platform/)（IaC 状态与漂移、CI/CD 自依赖、GitOps 多集群、压测 FinOps、混沌工程与区域级冷启动）
 - [SRE-Edge](https://zyaochen.github.io/sre-edge/)（全球 Anycast/DNS/多 CDN 调度、多级缓存护源、边缘计算与抗 DDoS、移动端弱网/离线韧性与 95 计费 FinOps）
 
+延伸姊妹卷：[分布式算法演进录](https://zyaochen.github.io/distributed-algorithms/)（1978–2026 分布式共识、复制、事务与形式化验证算法的理论推演与仿真，与本系列工程排障互为表里）。
+
 ## 目录结构
 
 | 路径 | 内容 |
@@ -35,6 +37,7 @@
 | `tools/check_book.py` | 全书门禁检查：标题格式、内联引用与参考文献一一对应、配图标题对账、Runbook 清单、篇幅与禁用词 |
 | `tools/build_figures.py` | 从 spec 生成 SVG；`--check` 校验已提交的 SVG 是否与 spec 一致 |
 | `tools/arith.py` | 复算书里的七组系统算术（流水线与 USL 扩展律、排队与 CFS 节流、页表与脏页回写墙、NVMe 写放大与 RAID0、PCIe/NUMA/EPT 与热迁移、Kubelet 驱逐与锁页内存、Checkpoint 与集群 MTBF），仅依赖 Python 标准库 |
+| `calc/01.py` .. `calc/20.py` | 与 SYS-01 至 SYS-20 逐篇对应的可执行算例脚本（纯 Python 标准库，支持无参文本对账、`--selftest` 断言自检与 `--json` 结构化输出） |
 | `mkdocs.yml`、`docs-site/` | 在线阅读站配置、构建钩子与锁定依赖，与我的其他书稿仓库共用 |
 
 ## 怎么检查
@@ -44,6 +47,7 @@ python3 -m unittest discover -s tools     # check_book 与 arith 单测
 python3 -m unittest discover -s docs-site # MkDocs 构建钩子单测
 python3 tools/check_book.py --all         # 全部 23 份 Markdown 门禁检查
 python3 tools/arith.py cfs 200 100 16     # 复算示例：200ms/100ms CPU 配额跑 16 线程的节流停顿
+for f in calc/[0-9][0-9].py; do python3 "$f" --selftest; done  # 逐章可执行算例对账自检
 ```
 
 CI 在每次推送与 PR 上运行 `ruff`、单测、`check_book.py --all`，并用 `mkdocs build --strict` 构建在线版。

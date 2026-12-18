@@ -221,16 +221,15 @@ scheduling:
 
 - **根因与防线对比**：进程先写满再读空匿名管道，使 `struct pipe_buffer` 槽位残留 `PIPE_BUF_FLAG_CAN_MERGE`（`0x10`）合并标志；随后调用 `splice()` 将只读文件的 `4 KiB` 宿主机共享 Page Cache 零拷贝挂入该槽位时，内核漏掉了 `buf->flags = 0` 清零 [[22]](https://dirtypipe.cm4all.com/)。紧接着调 `write()` 写管道，内核误判可合并，绕过 VFS 只读校验与 OverlayFS Copy-up 原地改写宿主页缓存。由于 `pipe2`/`splice`/`write` 均属 `seccomp` 必放行的常规调用，共享内核防线被直接穿透；而 gVisor（管道在用户态 Go 内存中实现）与 Firecracker / Kata（独立客户机内核隔离宿主机 `pipe_buffer`）天然免疫。修复需升级宿主内核至 `5.16.11` / `5.15.25` / `5.10.102+`。
 
-### 5.2 【示意】旧版 `seccomp` 错返 `EPERM` 阻断 `glibc 2.34+` 降级引发 `clone3` 崩溃
+### 5.2 【厂商公告】Docker `20.10.10`（`moby#42680`）：旧版 `seccomp` 对 `clone3` 返回 `EPERM` 阻断 `glibc 2.34+` 回退
 
-- **线上现象**：微服务基础镜像升至 Ubuntu `22.04`（`glibc 2.35`）后，灰度至存量旧节点（Docker `20.10.7` / `containerd 1.4`）时，JVM 启动即报 `pthread_create failed (EPERM)` 崩溃。同时 `apt-get` 与 Python 子进程也全面报错 `Operation not permitted`。
-- **根因与止血**：宿主机 `strace -f -e trace=clone3,clone,faccessat2` 捕获到关键现场：
+- **公开事件现场**：`2021` 年 `7` 月 `27` 日，开发者在 `moby/moby#42680` 报告在 Fedora `34` 宿主机运行 `registry.fedoraproject.org/fedora:rawhide`（搭载最新 `glibc 2.34`）容器时，常规进程无法派生线程，例如执行 `curl google.com` 直接报错 `curl: (6) getaddrinfo() thread failed to start` [[23]](https://github.com/moby/moby/issues/42680)。追踪容器内 `curl` 系统调用捕获到核心现场：
 
 ```text
-[pid 28419] clone3({flags=CLONE_VM|CLONE_FS|...}, 88) = -1 EPERM (Operation not permitted)
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|...}, 88) = -1 EPERM (Operation not permitted)
 ```
 
-`glibc 2.34+` 优先尝试新系统调用 `clone3`（`435`）与 `faccessat2`（`439`）（早期 `statx` `332` 亦同）。按兼容契约，沙箱不识别新调用须返回 `ENOSYS`（错误码 `38`），触发 `glibc` 自动回退至传统 `clone`（`56`）；但旧版 `RuntimeDefault` 将未知调用默认拦截为 `EPERM`（错误码 `1`），`glibc` 认定权限被显式封禁而直接放弃回退 [[5]](https://github.com/opencontainers/runtime-spec/pull/1087)。升级 `containerd >= 1.6`（默认 Profile 为 `clone3` 单独配置返回 `ENOSYS`）与 `runc >= 1.1`（对未知系统调用自动补丁返回 `ENOSYS`）即可根治；OCI PR `#1087` 仅新增可选字段 `defaultErrnoRet`，未指定时默认仍为 `EPERM`。过渡期挂载补齐 `clone3` 的 `Localhost` profile，不要切 `Unconfined`。
+- **根因与官方修复**：`glibc 2.34+` 创建线程时优先调用 Linux `5.3+` 引入的 `clone3` 系统调用；按向前兼容契约，若旧内核或沙箱不支持该调用并按规返回 `ENOSYS`，`glibc` 会自动无缝降级回退至传统 `clone`。但旧版 Docker 默认 `seccomp` 策略（`20.10.9` 及之前）未覆盖 `clone3` 且默认拒绝动作返回 `EPERM`，`glibc` 将 `EPERM` 视为显式权限封禁而放弃回退，导致基于新版 Fedora / Ubuntu `21.10+` 镜像的容器成批崩溃 [[23]](https://github.com/moby/moby/issues/42680)。`2021` 年 `10` 月 `25` 日发布的 Docker Engine `20.10.10`（合入 `moby/moby#42836`）在默认 `seccomp` 策略中补齐对 `clone3` 的兼容支持（对非特权容器显式返回 `ENOSYS` 以触发回退）[[24]](https://docs.docker.com/engine/release-notes/20.10/)；OCI 规范随后经 PR `#1087` 引入可选字段 `defaultErrnoRet`（未显式配置时默认仍为 `EPERM`）[[5]](https://github.com/opencontainers/runtime-spec/pull/1087)。生产升级基础镜像至 `glibc 2.34+` 前须先核验宿主机 Docker `>= 20.10.10` / `containerd >= 1.6` / `runc >= 1.1`，过渡期使用补齐 `clone3` 的 `Localhost` profile，切勿图省事退回 `Unconfined`。
 
 ### 5.3 【示意】Kata 漏配 `PodOverhead` 叠合漏开 DAX 引发外层 cgroup 强杀 VMM
 
@@ -308,6 +307,10 @@ scheduling:
 [21] NVIDIA Technical Blog. Confidential Computing on NVIDIA H100 GPUs for Secure and Trustworthy AI (2023) [https://developer.nvidia.com/blog/confidential-computing-on-h100-gpus-for-secure-and-trustworthy-ai/](https://developer.nvidia.com/blog/confidential-computing-on-h100-gpus-for-secure-and-trustworthy-ai/)
 
 [22] Max Kellermann. The Dirty Pipe Vulnerability (CVE-2022-0847) (2022) [https://dirtypipe.cm4all.com/](https://dirtypipe.cm4all.com/)
+
+[23] Daniel P. Berrangé et al. seccomp filter breaks latest glibc (in fedora rawhide) by blocking clone3 with EPERM (moby/moby#42680, July 27, 2021) [https://github.com/moby/moby/issues/42680](https://github.com/moby/moby/issues/42680)
+
+[24] Docker Inc. Docker Engine 20.10.10 Release Notes — Add support for clone3 syscall in default seccomp policy (moby/moby#42836, October 25, 2021) [https://docs.docker.com/engine/release-notes/20.10/](https://docs.docker.com/engine/release-notes/20.10/)
 
 ---
 

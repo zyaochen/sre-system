@@ -257,9 +257,9 @@ Node 0, zone   Normal 4194304 1048576     0      0      0      0      0      0  
 - **业务容器配 `oom_score_adj = -1000`**：剥夺内核最后自救手段：容器触及限额时 OOM 无进程可杀，泄漏进程持续分配失败；宿主机全局枯竭且其他进程都被杀掉后会整机 `Kernel panic`。
 - **盲目设 `vm.min_free_kbytes = 32 GiB`**：`WMARK_MIN` 之下对普通业务等同报废内存；应锁在 `256 MiB–1 GiB`，改调 `vm.watermark_scale_factor = 100..200` 拉宽异步回收带。
 
-### 5.2 【示意】案例一：数据库 `THP=always` 引发百毫秒 Direct Compaction 毛刺
+### 5.2 【公开事件·审计报告】案例一：Redis `BGSAVE` 叠加 Linux THP 与 `jemalloc` 触发 `339 ms` CoW 延迟毛刺（`antirez` 2014）
 
-某 `256 GiB` 文档数据库节点 CPU 仅 `35%`、NVMe `await 0.25 ms`，运行三周后晚高峰频发 `80–220 ms` P999 毛刺 [[8]](https://docs.kernel.org/admin-guide/mm/transhuge.html) [[10]](https://lwn.net/Articles/368869/)。排查 `sar -B` 见 `pgscand/s = 0`，而 `/proc/vmstat` 中 `compact_stall` 每分钟递增 `420` 次；`perf record` 抓到工作线程在匿名次缺页中陷入 `__alloc_pages_direct_compact → migrate_pages` 同步搬移页面拼凑 `2 MiB` 大页。将 THP 切为 `enabled=madvise`、`defrag=defer+madvise` 并滚动重启后，`compact_stall` 归零，P999 从 `210 ms` 回落至 `3.8 ms`。
+Redis 作者 Salvatore Sanfilippo（`antirez`）在排查生产式延迟尖刺时，于 EC2 `m3.medium`（`1 GB` 内存数据、`150k/s` 写入、`500 万` key、`pipeline=4`）上稳定复现了 `BGSAVE` 期间约 `300 ms` 的延迟尖刺，而 `fork()` 本身仅耗时 `6 ms` [[24]](https://antirez.com/news/84)。通过 Redis 软件 Watchdog 抓取阻塞栈，发现主进程每次都卡在父进程写内存的 `MOV` 指令处；随后在裸金属上以 `675k/s` 写入 `1,500 万` key 做对照实测：`jemalloc` 下最大尖刺高达 `339 ms`，而 `libc malloc` 仅 `21 ms`。核查 `/proc/<pid>/smaps` 揭开根因：`jemalloc` 映射区被内核透明大页合并（`AnonHugePages: 1564672 kB`），而 `libc malloc` 的 `[heap]` 区 `AnonHugePages: 0 kB`。高并发写入在 `fork()` 后触发写时复制（CoW）时，改写任意字节都会被迫复制整张 `2 MiB` 大页（`512x` 于 `4 KiB` 基页），在单一事件循环内即可放大延迟与内存占用。执行 `echo never > /sys/kernel/mm/transparent_hugepage/enabled` 禁用 THP [[8]](https://docs.kernel.org/admin-guide/mm/transhuge.html) [[23]](https://redis.io/docs/latest/operate/oss_and_stack/management/admin/) 后尖刺随即消除。
 
 ### 5.3 【示意】案例二：TLS 随机路径探测致负 `dentry` 占用 `42 GiB` Slab 内存
 
@@ -345,6 +345,8 @@ Node 0, zone   Normal 4194304 1048576     0      0      0      0      0      0  
 [22] Brendan Gregg. Systems Performance: Enterprise and the Cloud, 2nd Edition — Chapter 7: Memory (Addison-Wesley, 2020) [https://www.brendangregg.com/systems-performance-2nd-edition-book.html](https://www.brendangregg.com/systems-performance-2nd-edition-book.html)
 
 [23] Redis Ltd. Redis administration (Redis docs) [https://redis.io/docs/latest/operate/oss_and_stack/management/admin/](https://redis.io/docs/latest/operate/oss_and_stack/management/admin/)
+
+[24] Salvatore Sanfilippo (antirez). Redis latency spikes and the Linux kernel: a few more details (2014) [https://antirez.com/news/84](https://antirez.com/news/84)
 
 ---
 

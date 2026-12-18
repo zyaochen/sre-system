@@ -231,11 +231,11 @@ spec:
 
 ## 第 5 章 · 典型故障复盘
 
-### 5.1 【示意】案例一：全命名空间无界 `PodAntiAffinity` 堵死 `4,000+` 节点调度队列 `40` 分钟
+### 5.1 【公开事故】案例一：`2019-07-19` Grafana Labs 托管 Prometheus `26` 分钟宕机：Kubernetes `Pod Priority` 抢占级联驱逐生产 Ingester
 
-- **故障现场**：某 `4,200` 节点、`110,000` 在线 Pod 集群滚动维护排水期间，`1,800` 个待重建副本卡死 `Pending`，`scheduler_pending_pods{queue="active"}` 超过 `2,400`，调度吞吐从 `150+ pods/s` 降至 `3–5 pods/s` 逾 `40` 分钟。
-- **根因链条**：`pprof` 显示 `94%` CPU 耗在 `InterPodAffinity`，单 Pod 判定从 `6 ms` 涨至 `260 ms`。当日公共部署模板被注入宽域 `topology.kubernetes.io/zone` 且带 `namespaceSelector: {}` 的硬 `PodAntiAffinity`；调度这些携带无界反亲和的待重建 Pod 时，`PreFilter` 须逐一遍历全集群 `110,000` 个存量 Pod 并匹配跨命名空间标签，同时大量已落地的带反亲和存量 Pod 也拉长了其他 Pod 的对称核查开销。
-- **止损与根治**：热删无界 `namespaceSelector: {}` 后 `15 s` 内吞吐恢复至 `160 pods/s`；改用 `TopologySpreadConstraints` 并上 Kyverno 策略拦截非 `hostname` 跨命名空间硬反亲和。
+- **故障现场**：`2019` 年 `7` 月 `19` 日，Grafana Labs 基于 Cortex 的托管 Prometheus 服务遭遇 `26` 分钟生产中断（未丢失指标数据）[[23]](https://grafana.com/blog/how-a-production-outage-was-caused-using-kubernetes-pod-priorities/)。Cortex Ingester 单副本申请 `4` 核与 `15 GB` 内存（占单台节点容量的 `25%`），每次零停机滚动升级需先拉起额外 `1` 个 `N+1` 副本；尽管集群聚合空闲资源足够，却常缺少装得下单机 `25%` 的连续空洞，团队遂于前一天（`7` 月 `18` 日）部署了 `critical`/`high`/`medium`/`low` 四档 `PriorityClass`，希望用高优 Ingester 临时抢占小副本腾出空洞。
+- **根因链条**：变更将 `medium` 设为了全局默认优先级，但既有生产 Cortex 集群的 Ingester 尚未补齐 `high` 优先级（仍无优先级）。`7` 月 `19` 日工程师为大客户拉起新专用 Cortex 集群时，新副本自动继承默认 `medium` 优先级；由于集群余量不足以同时容纳两套集群，Kubernetes 调度器立即抢占并驱逐了无优先级的既有生产 Ingester，生产 ReplicaSet 随即重建副本并触发连锁抢占循环。待扩容恢复调度后，客户端 Prometheus 激进重试又令前端鉴权反代 QPS 飙升超 `10x` 并引发 OOM，额外耗时约 `10` 分钟才完全恢复 [[23]](https://grafana.com/blog/how-a-production-outage-was-caused-using-kubernetes-pod-priorities/)。
+- **止损与根治**：在所有既有核心生产负载完成高优先级标签铺底之前，严禁为集群启用非零全局默认 `PriorityClass`；对跨命名空间生效的集群级调度对象（`PriorityClass`、全局反亲和策略）一律要求设计评审与分阶段发布，并核验前端代理在重启恢复期的防重试雪崩余量。
 
 ### 5.2 【示意】案例二：单开 Kubelet `single-numa-node` 漏装 NRT，刷出 `23,000+` 失败 Pod 压垮 etcd
 
@@ -324,6 +324,8 @@ spec:
 [21] Kubernetes SIG-Scalability. Kubernetes Scalability thresholds [https://github.com/kubernetes/community/blob/master/sig-scalability/configs-and-limits/thresholds.md](https://github.com/kubernetes/community/blob/master/sig-scalability/configs-and-limits/thresholds.md)
 
 [22] OpenShift Documentation. Scheduling NUMA-aware workloads [https://github.com/openshift/openshift-docs/blob/main/scalability_and_performance/cnf-numa-aware-scheduling.adoc](https://github.com/openshift/openshift-docs/blob/main/scalability_and_performance/cnf-numa-aware-scheduling.adoc)
+
+[23] Tom Wilkie (Grafana Labs). How a Production Outage Was Caused Using Kubernetes Pod Priorities (Grafana Labs Blog, July 25, 2019) [https://grafana.com/blog/how-a-production-outage-was-caused-using-kubernetes-pod-priorities/](https://grafana.com/blog/how-a-production-outage-was-caused-using-kubernetes-pod-priorities/)
 
 ---
 

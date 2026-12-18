@@ -249,20 +249,17 @@ $ bpftrace -e 'tracepoint:syscalls:sys_exit_read /pid == 19284 && args->ret < 0 
 
 10 秒内零抖动锁定错误码 `104`（`ECONNRESET`），最终修复上下游空闲连接超时倒挂配置。
 
-### 5.2 【示意】云主机时钟源从 `tsc` 退化至 `xen`/`hpet` 致 `%sys` 升至 `68%`
+### 5.2 【公开事件·审计报告】Netflix 迁移 Ubuntu EC2 排查 `xen` 时钟源耗掉 `32.1%` CPU，切回 `tsc` 写延迟降 `43%`
 
-故障现象（云主机时钟源退化典型模式，Xen 时钟源背景见 [[6]](https://www.brendangregg.com/blog/2021-09-26/the-speed-of-time.html)）：某实时竞价集群扩容新机型批次后，承接同等流量时整机 CPU 从老节点的 `32%` 涨至 `91%`，其中 `%sys` 从 `6%` 升至 `68%`，P99 延迟翻了 `2.8 倍`。
+故障现象：`2014` 年 Netflix 将运行在 AWS EC2（Xen 虚拟化）上的 Cassandra 集群从 CentOS 迁移至 Ubuntu 后，同等业务流量下写延迟上升超过 `30%`，CPU 消耗也同步高出 `30%` 以上 [[6]](https://www.brendangregg.com/blog/2021-09-26/the-speed-of-time.html)。
 
-定界与修复：运行 `syscount-bpfcc -P -d 5` 发现新节点每秒触发 `1,850,000` 次 `clock_gettime` 系统调用，而老节点该计数为 `0`。检查时钟源揭晓真相：
+定界与修复：Brendan Gregg 在同流量时段并排采集 CentOS 与 Ubuntu 实例的 CPU 火焰图，发现 Ubuntu 节点仅 `libjvm` 中的 `os::javaTimeMillis()` 就吞掉了高达 `32.1%` 的全部 CPU 周期——整机约三分之一算力都花在读取当前时间上。进一步剖析证实，Ubuntu Xen 实例默认使用 `xen` 时钟源，每次取时间都无法留在用户态 vDSO，而必须陷入内核读取半虚拟化时钟。将时钟源切换为基于 `RDTSC` 与 vDSO 用户态旁路的 `tsc` 后，新采集的火焰图中 `os::javaTimeMillis()` 仅停留在 `[[vdso]]`、上方再无任何内核调用栈，其总 CPU 占比从 `32.1%` 骤降至 `1.6%`：
 
 ```bash
-$ cat /sys/devices/system/clocksource/clocksource0/current_clocksource
-hpet
-$ dmesg | grep -i tsc
-[    1.842019] clocksource: timekeeping watchdog on CPU12: Marking clocksource 'tsc' as unstable because the skew is too large
+$ echo tsc > /sys/devices/system/clocksource/clocksource0/current_clocksource
 ```
 
-因主板 C-State 微码缺陷（早期 EC2 Xen 虚机的默认时钟源即 `xen` 而非 `tsc` [[6]](https://www.brendangregg.com/blog/2021-09-26/the-speed-of-time.html)），内核将时钟源降级为 `hpet`，关闭了 `< 20 ns`（`15 ns`）的 vDSO `rdtsc` 用户态旁路。每次打点全部跌落为耗时 `1400 ns` 的系统调用与 `hpet` 寄存器串行争抢，On-CPU 火焰图中 `read_hpet` 占比超 `55%`。升级固件恢复跨核同步并将 `current_clocksource` 切回 `tsc` 后，`%sys` 即刻回落至 `6%`。
+随后的生产灰度验证显示，Cassandra 写延迟下降 `43%`，Java 取时间微基准提速逾 `20` 倍，Netflix 遂将 `tsc` 时钟源固化进全云服务的 BaseAMI。生产排障中，一旦在 `dmesg` 看到 `Marking clocksource 'tsc' as unstable` 并退化为 `hpet` 或 `xen`，应立即核查跨核同步与时钟源基线。
 
 ### 5.3 【示意】百核节点并发目录巡检触发 `qspinlock` 争抢与 `21 s` RCU Stall
 

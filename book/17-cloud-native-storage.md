@@ -248,11 +248,11 @@ $ echo "default 50"   > /sys/fs/cgroup/kubepods.slice/kubepods-besteffort.slice/
 
 ## 第 5 章 · 三起典型云原生存储故障
 
-### 5.1 【示意】事故一：`200 万` 小文件卷漏配 `OnRootMismatch`，滚动升级 `80` 个 Pod 卡死 `ContainerCreating`
+### 5.1 【厂商公告】案例一：Cloudflare（`2026`）Atlantis StatefulSet 重启耗时 `30 min`：`fsGroupChangePolicy` 改 `OnRootMismatch` 降至约 `30 s`
 
-现象：某检索编译集群滚动排空节点升级内核，首批驱逐重建的 `80` 余个 Pod 全部卡在 `ContainerCreating` 逾 `20 min`，自动化脚本继续推进排空导致在线可用副本跌破 `35%`，触发全站检索 `503` 告警。
-定位：`VolumeAttachment` 均为 `attached=true`，但宿主机 `kubelet` 正对持久卷全速执行递归 `lchown/chmod`。该批卷一年半间积累了逾 `200 万` 个分片小文件，Pod 声明了 `fsGroup: 1000` 却未改默认 `Always` 策略 [[3]](https://kubernetes.io/blog/2020/12/14/kubernetes-release-1.20-fsgroupchangepolicy-fsgrouppolicy/)，`80` 个实例并发发起上亿次元数据写打爆后端 CephFS MDS，单 Pod 挂载耗时恶化至 `25 min`。
-根治：暂停节点排空，全量补齐 `fsGroupChangePolicy: OnRootMismatch`，新 Pod 校验根目录 `GID` 匹配后在 `< 1 s` 内放行恢复服务；后续通过准入 Webhook 强制注入该策略并在 `6.6` 内核节点池启用 `idmapped mounts` [[4]](https://docs.kernel.org/filesystems/idmappings.html)。
+现象：`2026` 年 `3` 月 Cloudflare 工程团队公开了一起长期消耗运维工时的 Kubernetes 存储挂载瓶颈：其以单例 `StatefulSet` 部署在 Kubernetes 上并挂载持久卷（PV）的 Atlantis（负责自动化执行 Terraform 变更）每次重启耗时高达 `30 min` [[21]](https://blog.cloudflare.com/one-line-kubernetes-fix-saved-600-hours-a-year/)。因凭证轮换与项目上下线每月约重启 `100` 次，累计每月阻塞近 `50 h` 工程时间（年计约 `600 h`）并频繁触发值班误告。
+定位：团队此前刚处置过该 PV 的 inode 耗尽（说明卷内已堆积海量文件），随后在 Kibana 中检索该 PV 名称对应的 `kubelet` 日志，当场锁定关键行：`[volume_linux.go:49] Setting volume ownership for ... and fsGroup set. If the volume has a lot of files then setting volume ownership could be slow, see https://github.com/kubernetes/kubernetes/issues/69699`。由于 Pod 在 `spec.securityContext` 中配置了 `fsGroup: 1` 且沿用默认策略 `fsGroupChangePolicy: Always` [[3]](https://kubernetes.io/blog/2020/12/14/kubernetes-release-1.20-fsgroupchangepolicy-fsgrouppolicy/)，每次重新挂载时 `kubelet` 都被迫对整块卷执行递归 `chgrp -R` 遍历每个文件与目录。
+根治：确认卷内不会有外部逻辑篡改文件属组后，团队在 `pod.spec.securityContext` 补入一行 `fsGroupChangePolicy: OnRootMismatch`（K8s `1.20+` 支持，仅在卷根目录权限不匹配时才递归遍历），Atlantis 重启耗时当即从 `30 min` 降至约 `30 s`；现代 `5.12+` 内核节点池还可进一步评估 `idmapped mounts` [[4]](https://docs.kernel.org/filesystems/idmappings.html) 从 VFS 层彻底消除递归改权。
 
 ### 5.2 【示意】事故二：FUSE Mount 容器遭 OOM 击杀，同机 `18` 个推理与训练 Pod 全量抛 `ENOTCONN`
 
@@ -337,6 +337,8 @@ $ echo "default 50"   > /sys/fs/cgroup/kubepods.slice/kubepods-besteffort.slice/
 [19] Linux Kernel Organization. Control Group v2 — IO Interface, Writeback Accounting, io.max, and iocost Controller (2024) [https://docs.kernel.org/admin-guide/cgroup-v2.html](https://docs.kernel.org/admin-guide/cgroup-v2.html)
 
 [20] Amazon Web Services. Amazon EBS General Purpose SSD volumes (gp3 and gp2) (2024) [https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html)
+
+[21] Braxton Schafer (Cloudflare). A one-line Kubernetes fix that saved 600 hours a year (Cloudflare Blog, March 26, 2026) [https://blog.cloudflare.com/one-line-kubernetes-fix-saved-600-hours-a-year/](https://blog.cloudflare.com/one-line-kubernetes-fix-saved-600-hours-a-year/)
 
 ---
 

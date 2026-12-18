@@ -228,9 +228,9 @@ Kubelet 在 `eviction_manager.go` 的 `synchronize()` 循环中默认按 `10 s` 
 
 以下复盘云原生集群中三起有代表性的典型故障模式 [[13]](https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/) [[16]](https://github.com/kubernetes/kubernetes/pull/117793) [[20]](https://k8s.af/) [[21]](https://docs.kernel.org/admin-guide/cgroup-v2.html)，串联指标表象与内核根因。
 
-### 5.1 【示意】事故一：备份 `tar` 与日志采集刷爆 `40.0 GiB` `active_file`，触发核心服务被误驱逐
+### 5.1 【公开事件·审计报告】事故一：Kubernetes `#43916` 长期机制调查：`active_file` 页缓存计入 `WorkingSet` 诱发提前驱逐
 
-某在线检索服务为 `Burstable`，配置 `requests=32Gi, limits=48Gi`，匿名堆稳定在 `30 GiB`，部署在 `128.0 GiB` 混部节点上，每日凌晨 `02:00` 准时因 `Reason: Evicted` 重启，检索 P99 从 `12 ms` 劣化至 `480 ms`。溯源发现：凌晨归档 `tar -czf` 与日志采集器先后扫描宿主机历史大日志，短窗口双重访问将逾 `40.0 GiB` 干净日志页从 `inactive_file` 晋升入 `active_file` [[14]](https://lwn.net/Articles/815342/) [[21]](https://docs.kernel.org/admin-guide/cgroup-v2.html)；整机 `memory.available` 跌破 `4.0 GiB` 硬水线，而检索服务因 `mmap` 索引自带 `11 GiB` `active_file`（总 `WorkingSet = 41 GiB`，超申请额 `9 GiB`），被 Kubelet 当作头号超额负载误杀驱逐。根治：将核心检索升为 `Guaranteed`（`requests=limits=48Gi`），给日志与备份任务锁死 `limits.memory: 2Gi`、`memory.high: 1536Mi` 并启用 `POSIX_FADV_DONTNEED`。
+`2017` 年 `3` 月 `31` 日，社区在 Kubernetes SIG-Node 提交了长期被标为 `lifecycle/frozen` 的经典缺陷报告 `#43916`：在运行 Kubernetes `1.5.3`（Ubuntu `14.04.5`、Linux `3.13.0-44`）的生产节点上，Pod 在看起来并无真实内存短缺的情况下仍被 Kubelet 以节点内存压力驱逐 [[24]](https://github.com/kubernetes/kubernetes/issues/43916)。顺着 Kubelet 与 cAdvisor 源码追查确认了核心口径偏差：Kubelet 计算节点剩余可用内存采用 `memory.available := node.status.capacity[memory] - node.stats.memory.workingSet`，而 cAdvisor 上报的 `workingSet` 等于 cgroup 的 `memory.usage_in_bytes - total_inactive_file`。由于 `usage_in_bytes` 计入全部页缓存，高频文件读写或 `mmap` 访问将干净文件页晋升至 `active_file` 链表后，这部分本可由内核随时回收的文件页缓存仍被算作「不可释放工作集」直接扣减 `memory.available`，导致节点提前触及驱逐水线并错杀业务 Pod [[14]](https://lwn.net/Articles/815342/) [[21]](https://docs.kernel.org/admin-guide/cgroup-v2.html) [[24]](https://github.com/kubernetes/kubernetes/issues/43916)。工程治理必须将核心服务设为 `Guaranteed`（对齐 `requests == limits`），对日志采集与重 I/O 批处理容器收紧 `limits.memory` 并启用 cgroups v2 `memory.high`（Memory QoS），促使内核在跨过 Kubelet 驱逐线之前优先在容器内部回收文件页缓存。
 
 ### 5.2 【示意】事故二：多 Worker 容器 `memory.oom.group=0` 单点暗杀，残留 Master 黑洞 `25%` 流量
 
@@ -323,6 +323,8 @@ Kubelet 在 `eviction_manager.go` 的 `synchronize()` 循环中默认按 `10 s` 
 [22] GNU Bash. bash(1) — EXIT STATUS: a command killed by fatal signal N exits with 128+N (Linux manual page) [https://man7.org/linux/man-pages/man1/bash.1.html](https://man7.org/linux/man-pages/man1/bash.1.html)
 
 [23] Kubernetes Documentation. Termination of Pods [https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)
+
+[24] Kubernetes SIG-Node. Active page cache is counted against memory.available / workingSet (kubernetes/kubernetes#43916, March 31, 2017) [https://github.com/kubernetes/kubernetes/issues/43916](https://github.com/kubernetes/kubernetes/issues/43916)
 
 ---
 

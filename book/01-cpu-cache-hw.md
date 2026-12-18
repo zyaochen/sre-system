@@ -290,11 +290,11 @@ HardwareCorrupted:     4 kB
 
 ## 第 5 章 · 三起故障复盘
 
-### 5.1 【示意】案例一：老化内存条 CE 风暴触发固件 `SMI`，引发低延迟集群周期性毫秒毛刺
+### 5.1 【公开事件·审计报告】案例一：Google 生产机群 2.5 年 DRAM 错误田野调查（SIGMETRICS 2009）
 
-故障现场：某实时竞价裸金属集群单请求正常耗时 `< 400 μs`、p99 `1.1 ms`。其中一台双路节点每隔数十秒规律性爆出 `5–11 ms` 超时尖刺，但监控面板整机 `%Cpu` 仅 `32%`，零丢包、零 GC，`offcputime` 与调度追踪均未见锁阻塞或软中断异常 [[17]](https://docs.kernel.org/trace/hwlat_detector.html)。
+故障现场：长期以来硬件可靠性估算多依赖实验室加速测试，普遍假设内存位翻转以宇宙射线引发的偶发软错误（Soft Error）为主。Schroeder、Pinheiro 与 Weber 基于 Google 生产级商用服务器机群历时 `2.5` 年、覆盖多厂商 `DDR1`/`DDR2`/`FBDIMM` 与数百万个 DIMM-day 的实测数据发表田野审计 [[20]](https://doi.org/10.1145/1555349.1555372)，发现真实机房中的 DRAM 错误率比过往认知高出数个数量级：FIT 率达到每十亿设备小时每 Mbit `25,000`–`70,000` 次错误，每年有超过 `8%` 的 DIMM 出现错误。
 
-根因与处置：运行 `turbostat --interval 1` 与 `ftrace` 的 `hwlat` 追踪器，当场抓到 `SMI` 计数与毛刺同步跳增，`hwlat` 记录单次约 `6,200 μs` 的停顿。联动 `ras-mc-ctl --summary` 查明 `CPU1` 通道一根 `64 GiB` 内存条处于失效前兆期 [[20]](https://doi.org/10.1145/1555349.1555372)，每分钟产生上万次单比特 CE，而 BIOS 默认 `Firmware-First` 模式反复拉起全局 `SMI` 将 `64` 个逻辑核拖入 SMM 慢写 BMC 日志。排空节点更换隐患 DIMM 并将集群 BIOS 基线统一改为 `OS-First (CMCI)` 后毫秒毛刺清零，同时将 `MSR 0x34` 增量 `> 0` 与单条内存 `24h CE > 1000` 接入自动隔离。
+根因与处置：该研究给出了强有力证据表明生产环境中的内存错误由持久性硬件缺陷（Hard Error）主导而非偶发软错误，且在控制其他因素后机房温度对错误率的影响远小于实验室预期。同时作者指出，硬件纠错（CE）在理想状态下对业务近乎透明，但一旦纠错上报被过多推入软件或固件路径（例如 BIOS `Firmware-First` 触发全局 `SMI`），高错误率会显著拖累整机性能，可用 `hwlat` 追踪器 [[17]](https://docs.kernel.org/trace/hwlat_detector.html) 与 `ras-mc-ctl` 联合定界。工程上应将 BIOS RAS 基线统一为 `OS-First (CMCI)`，并在单条 DIMM 出现加速 CE 或任何不可纠错错误（UE）时主动排空下线更换。
 
 ### 5.2 【示意】案例二：高并发统计结构 `64 B` 伪共享导致双路 `64` 核机器吞吐反不如 `16` 核
 
