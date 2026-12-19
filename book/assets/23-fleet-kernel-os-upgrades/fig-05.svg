@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 661" width="1200" height="661">
+<rect x="0" y="0" width="1200" height="661" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">新核启动失联 180 s 后由 BMC 复位退回旧槽位</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">结合 bootctl 一次性启动项与 IPMI 硬件看门狗，防止网卡或 NVMe 驱动崩溃造成失联</text>
+<line x1="152" y1="186" x2="152" y2="597" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="52" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="152" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">升级控制面</text>
+<text x="152" y="172" font-size="12" fill="#646A73" text-anchor="middle">排空与下发</text>
+<line x1="376" y1="186" x2="376" y2="597" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="276" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="376" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">systemd-boot</text>
+<text x="376" y="172" font-size="12" fill="#646A73" text-anchor="middle">Slot A/B 计数</text>
+<line x1="600" y1="186" x2="600" y2="597" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="500" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="600" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">新内核 Slot B</text>
+<text x="600" y="172" font-size="12" fill="#646A73" text-anchor="middle">待验证版本</text>
+<line x1="824" y1="186" x2="824" y2="597" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="724" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="824" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">IPMI BMC</text>
+<text x="824" y="172" font-size="12" fill="#646A73" text-anchor="middle">180 s 硬件看门狗</text>
+<line x1="1048" y1="186" x2="1048" y2="597" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="948" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="1048" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">旧内核 Slot A</text>
+<text x="1048" y="172" font-size="12" fill="#646A73" text-anchor="middle">已验证完好</text>
+<rect x="40" y="204" width="236.3" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="158.2" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段 1：预置一次性槽位与启动看门狗</text>
+<line x1="284.3" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="162" y="254.6" font-size="13" fill="#1F2329">写一次性 Slot B (+1) 引导项</text>
+<polyline points="152,263 364,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="364,257 374,263 364,269" fill="#8F959E"/>
+<text x="162" y="295.6" font-size="13" fill="#1F2329">启 180 s 启动期看门狗并切核</text>
+<polyline points="152,304 812,304" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="812,298 822,304 812,310" fill="#8F959E"/>
+<text x="386" y="336.6" font-size="13" fill="#1F2329">计数减一并加载 Slot B</text>
+<polyline points="376,345 588,345" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="588,339 598,345 588,351" fill="#8F959E"/>
+<rect x="40" y="361" width="262.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="171.2" y="377.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段 2：启动崩毁与无人值守 9.0 min 回退</text>
+<line x1="310.4" y1="373" x2="1160" y2="373" stroke="#EFF0F1" stroke-width="1"/>
+<text x="610" y="411.6" font-size="13" fill="#1F2329">驱动 Panic 未达</text>
+<text x="610" y="431.6" font-size="13" fill="#1F2329">boot-complete</text>
+<polyline points="600,440 812,440" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="812,434 822,440 812,446" fill="#8F959E"/>
+<text x="814" y="472.6" font-size="13" fill="#1F2329" text-anchor="end">180 s 满触发硬复位 (POST</text>
+<text x="814" y="492.6" font-size="13" fill="#1F2329" text-anchor="end">330 s)</text>
+<polyline points="824,501 388,501" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="388,495 378,501 388,507" fill="#8F959E"/>
+<text x="386" y="533.5" font-size="13" fill="#1F2329">跳过失效 B，自动回落 Slot A</text>
+<polyline points="376,542 1036,542" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1036,536 1046,542 1036,548" fill="#8F959E"/>
+<text x="1038" y="574.5" font-size="13" fill="#1F2329" text-anchor="end">30 s 恢复上报，总 RTO 540 s</text>
+<polyline points="1048,583 164,583" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="164,577 154,583 164,589" fill="#8F959E"/>
+<text x="40" y="637" font-size="12" fill="#646A73" data-role="source">来源：systemd Automatic Boot Assessment、IPMI 2.0 规范与 calc/23.py 模型 3</text>
+</svg>

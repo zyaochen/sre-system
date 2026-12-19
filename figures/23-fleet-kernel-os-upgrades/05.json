@@ -1,0 +1,80 @@
+{
+  "type": "sequence",
+  "title": "新核启动失联 180 s 后由 BMC 复位退回旧槽位",
+  "subtitle": "结合 bootctl 一次性启动项与 IPMI 硬件看门狗，防止网卡或 NVMe 驱动崩溃造成失联",
+  "source": "来源：systemd Automatic Boot Assessment、IPMI 2.0 规范与 calc/23.py 模型 3",
+  "actors": [
+    {
+      "name": "升级控制面",
+      "sub": "排空与下发"
+    },
+    {
+      "name": "systemd-boot",
+      "sub": "Slot A/B 计数",
+      "tone": "main"
+    },
+    {
+      "name": "新内核 Slot B",
+      "sub": "待验证版本",
+      "tone": "risk"
+    },
+    {
+      "name": "IPMI BMC",
+      "sub": "180 s 硬件看门狗",
+      "tone": "contrast"
+    },
+    {
+      "name": "旧内核 Slot A",
+      "sub": "已验证完好",
+      "tone": "good"
+    }
+  ],
+  "messages": [
+    {
+      "from": "升级控制面",
+      "to": "systemd-boot",
+      "text": "写一次性 Slot B (+1) 引导项"
+    },
+    {
+      "from": "升级控制面",
+      "to": "IPMI BMC",
+      "text": "启 180 s 启动期看门狗并切核"
+    },
+    {
+      "from": "systemd-boot",
+      "to": "新内核 Slot B",
+      "text": "计数减一并加载 Slot B"
+    },
+    {
+      "from": "新内核 Slot B",
+      "to": "IPMI BMC",
+      "text": "驱动 Panic 未达 boot-complete"
+    },
+    {
+      "from": "IPMI BMC",
+      "to": "systemd-boot",
+      "text": "180 s 满触发硬复位 (POST 330 s)"
+    },
+    {
+      "from": "systemd-boot",
+      "to": "旧内核 Slot A",
+      "text": "跳过失效 B，自动回落 Slot A"
+    },
+    {
+      "from": "旧内核 Slot A",
+      "to": "升级控制面",
+      "text": "30 s 恢复上报，总 RTO 540 s",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "阶段 1：预置一次性槽位与启动看门狗"
+    },
+    {
+      "at": 3,
+      "label": "阶段 2：启动崩毁与无人值守 9.0 min 回退"
+    }
+  ]
+}

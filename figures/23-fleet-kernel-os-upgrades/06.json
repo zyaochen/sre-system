@@ -1,0 +1,56 @@
+{
+  "type": "table",
+  "title": "六类内核静默回归绕过启动检查，须靠专向指标拦截",
+  "subtitle": "新内核能正常拉起 sshd 与 kubelet，却在数小时后引发尾延迟飙升、OOM 或链路降级",
+  "source": "来源：Linux cgroup v2、BTF/CO-RE、EEVDF、NVIDIA GPU Operator 官方文档整理",
+  "columns": [
+    "回归类别",
+    "底层触发机制",
+    "典型线上症状",
+    "专项金丝雀观测指标"
+  ],
+  "rows": [
+    [
+      "cgroup v1→v2 语义偏移",
+      "统一层级与 PSI/slab 计费变更",
+      "老 JVM 读错配额或内存提前 OOM",
+      "OOMKill 率与 PSI some avg10"
+    ],
+    [
+      "eBPF CO-RE/BTF 失效",
+      "内核结构体删改或 Helper 权限收紧",
+      "CNI 策略失效或观测 Agent 挂载失败",
+      "bpftool prog 加载失败计数"
+    ],
+    [
+      "调度器 CFS→EEVDF",
+      "虚拟截止时间切片替代旧延迟调节",
+      "混部微突发尾延迟 P99 上漂 5–15%",
+      "schedstat runq 等待与 RPC P99"
+    ],
+    [
+      "TCP/网络协议栈变更",
+      "拥塞控制默认值或 GRO/TSO 路径改动",
+      "软中断 CPU 上涨与重传率异常抬升",
+      "softirq% 与 TcpRetransSegs"
+    ],
+    [
+      "XFS/ext4 与 NVMe",
+      "blk-mq 队列映射或 io_uring 默认项",
+      "高队列深度写入毛刺与磁盘超时复位",
+      "NVMe I/O P99 与 dmesg reset"
+    ],
+    [
+      "NVIDIA/OFED DKMS 失步",
+      "新内核 KABI 变化致闭源驱动编译失败",
+      "GPU 掉卡或 RoCE RDMA 降级为 TCP",
+      {
+        "text": "dcgm 状态与 ibstat 链路速率",
+        "tone": "risk",
+        "bold": true
+      }
+    ]
+  ],
+  "highlight_row": 5,
+  "tone": "risk"
+}

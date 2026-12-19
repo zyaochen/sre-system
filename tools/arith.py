@@ -26,7 +26,11 @@ Standard library only.
 """
 
 import math
+import subprocess
 import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
 
 PCIE_SPECS = {
     3: (8.0, 128.0 / 130.0),
@@ -317,10 +321,35 @@ def run(cmd, a):
     raise KeyError(cmd)
 
 
+def run_chapter_script(target="all"):
+    """Run one or all chapter calc/NN.py scripts under <repo>/calc/ with --selftest."""
+    calc_dir = ROOT / "calc"
+    scripts = (
+        sorted(calc_dir.glob("[0-9][0-9].py"))
+        if target == "all"
+        else [calc_dir / f"{int(target):02d}.py"]
+    )
+    if not scripts:
+        raise ValueError("no chapter calc scripts found")
+    for p in scripts:
+        if not p.is_file():
+            raise ValueError(f"not found: {p}")
+        subprocess.run([sys.executable, str(p), "--selftest"], check=True)
+    return f"ran {len(scripts)} chapter calc script(s) OK"
+
+
 def main(argv):
     if not argv or argv[0] in ("-h", "--help"):
         print(__doc__)
         return 0 if argv else 2
+    if argv[0] == "run":
+        target = argv[1] if len(argv) > 1 else "all"
+        try:
+            print(run_chapter_script(target))
+        except (ValueError, subprocess.CalledProcessError) as e:
+            print(f"run failed: {e}")
+            return 2
+        return 0
     try:
         print(run(argv[0], argv[1:]))
     except KeyError:

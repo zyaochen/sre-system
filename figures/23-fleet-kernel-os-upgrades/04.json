@@ -1,0 +1,103 @@
+{
+  "type": "compare",
+  "title": "A/B 不可变根分区靠看门狗实现 9 min 零漂移回退",
+  "subtitle": "对比原地包升级、一次性内核切换与 A/B 不可变系统在跨大版本升级及回退时的边界",
+  "source": "来源：libostree、Bottlerocket、Talos Linux、systemd-boot 文档与 calc/23.py 模型 3",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "原地包管理升级",
+      "subtitle": "yum / apt 覆盖写入",
+      "tone": "base",
+      "verdict": "回退高危",
+      "rows": [
+        {
+          "k": "失联回退 RTO",
+          "v": "约 45.0 min (重装)",
+          "tone": "risk"
+        },
+        [
+          "用户态配置漂移",
+          "高（半升级残余）"
+        ],
+        [
+          "glibc/systemd 回退",
+          "不可原子回退"
+        ],
+        [
+          "依赖恢复手段",
+          "SOL 串口或 PXE 重装"
+        ],
+        [
+          "适用场景",
+          "仅小补丁或旧存量池"
+        ]
+      ]
+    },
+    {
+      "id": "②",
+      "icon": "✓",
+      "title": "grub-reboot + BMC",
+      "subtitle": "单次引导项配硬件看门狗",
+      "tone": "base",
+      "verdict": "仅保内核",
+      "rows": [
+        [
+          "失联回退 RTO",
+          "9.0 min (540 s)"
+        ],
+        [
+          "用户态配置漂移",
+          "中（内核可退、库难退）"
+        ],
+        {
+          "k": "glibc/systemd 回退",
+          "v": "不支持整机回退",
+          "tone": "risk"
+        },
+        [
+          "依赖恢复手段",
+          "BMC 180 s 超时复位"
+        ],
+        [
+          "适用场景",
+          "同发行版跨内核大版本"
+        ]
+      ]
+    },
+    {
+      "id": "③",
+      "icon": "✓",
+      "title": "A/B 不可变根分区",
+      "subtitle": "OSTree / 双槽位 + 启动计数",
+      "tone": "main",
+      "primary": true,
+      "verdict": "推荐首选",
+      "rows": [
+        {
+          "k": "失联回退 RTO",
+          "v": "9.0 min (零人工)",
+          "tone": "good"
+        },
+        {
+          "k": "用户态配置漂移",
+          "v": "0% (只读根树)",
+          "tone": "good"
+        },
+        [
+          "glibc/systemd 回退",
+          "整槽位原子切换"
+        ],
+        [
+          "依赖恢复手段",
+          "boot-complete 自动裁决"
+        ],
+        [
+          "适用场景",
+          "万台宿主机 OS+内核升级"
+        ]
+      ]
+    }
+  ]
+}
