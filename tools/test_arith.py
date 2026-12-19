@@ -104,6 +104,7 @@ class ArithTest(unittest.TestCase):
         self.assertEqual(arith.main(["--help"]), 0)
         self.assertEqual(arith.main(["nonexistent"]), 2)
         self.assertEqual(arith.main(["mm1", "50", "105"]), 2)
+        self.assertEqual(arith.main(["run", "23"]), 0)
 
 
 if __name__ == "__main__":

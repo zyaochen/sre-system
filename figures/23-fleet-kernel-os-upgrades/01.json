@@ -1,0 +1,106 @@
+{
+  "type": "graph",
+  "title": "万台宿主机升核靠波次编排、SKU 抽样与看门狗收敛",
+  "subtitle": "从硬件 SKU 分层金丝雀到单 AZ 并发限流、kexec 切换与自动回退的全链路控制环",
+  "source": "来源：本文第 1–3 章万台宿主机升级控制面架构与 calc/23.py 模型整理",
+  "stages": [
+    {
+      "name": "前置校验",
+      "nodes": [
+        {
+          "id": "sku",
+          "title": "SKU 分层抽样",
+          "sub": "覆盖全机型与网卡固件",
+          "tone": "main"
+        },
+        {
+          "id": "budget",
+          "title": "中断预算校验",
+          "sub": "min(PDB 5%, 余量 8%)",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "排空与迁移",
+      "nodes": [
+        {
+          "id": "drain",
+          "title": "K8s 优雅排空",
+          "sub": "无状态 180 s / 存储 1800 s",
+          "tone": "base"
+        },
+        {
+          "id": "livemig",
+          "title": "KVM 内存热迁移",
+          "sub": "128 GiB 亚秒停机切换",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "原子切核",
+      "nodes": [
+        {
+          "id": "kexec",
+          "title": "kexec / A/B 切换",
+          "sub": "25 s 热切核 + 启动计数",
+          "tone": "main",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "自检与回退",
+      "nodes": [
+        {
+          "id": "soak",
+          "title": "百台 24 h 浸泡",
+          "sub": "P99 与 Oops 统计检验",
+          "tone": "good"
+        },
+        {
+          "id": "bmc",
+          "title": "BMC 看门狗回退",
+          "sub": "180 s 失联退回旧槽位",
+          "tone": "risk"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "sku",
+      "to": "drain"
+    },
+    {
+      "from": "budget",
+      "to": "drain"
+    },
+    {
+      "from": "budget",
+      "to": "livemig"
+    },
+    {
+      "from": "drain",
+      "to": "kexec"
+    },
+    {
+      "from": "livemig",
+      "to": "kexec"
+    },
+    {
+      "from": "kexec",
+      "to": "soak",
+      "label": "就绪",
+      "tone": "good"
+    },
+    {
+      "from": "kexec",
+      "to": "bmc",
+      "label": "崩溃",
+      "tone": "risk",
+      "dashed": true
+    }
+  ]
+}

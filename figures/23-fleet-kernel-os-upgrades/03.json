@@ -1,0 +1,58 @@
+{
+  "type": "line",
+  "title": "脏页速率逼近 2.0 GiB/s 时热迁移急剧发散",
+  "subtitle": "128 GiB 内存 KVM 虚拟机在 2.0 GiB/s 迁移带宽下的 Pre-copy 收敛耗时 T = Mem/(BW - R)",
+  "source": "来源：QEMU Pre-copy 模型与 calc/23.py 模型 2 算例（300 ms 停机阈值 0.60 GiB）",
+  "x": {
+    "labels": [
+      "0.2 (轻载 Web)",
+      "0.8 (微服务)",
+      "1.5 (高频缓存)",
+      "1.8 (重度 OLTP)"
+    ],
+    "title": "虚拟机内存脏页生成速率 R_dirty (GiB/s)"
+  },
+  "y": {
+    "title": "Pre-copy 收敛总耗时",
+    "unit": " s",
+    "min": 0,
+    "max": 720
+  },
+  "series": [
+    {
+      "name": "Pre-copy 实际迁移耗时",
+      "values": [
+        71.1,
+        106.7,
+        256.0,
+        640.0
+      ],
+      "tone": "risk",
+      "area": true,
+      "labels": true
+    },
+    {
+      "name": "单轮零脏页理论下界 (64.0 s)",
+      "values": [
+        64.0,
+        64.0,
+        64.0,
+        64.0
+      ],
+      "tone": "good",
+      "labels": false
+    }
+  ],
+  "notes": [
+    {
+      "series": 0,
+      "index": 2,
+      "text": "净收敛仅 0.5 GiB/s (256.0 s)"
+    },
+    {
+      "series": 0,
+      "index": 3,
+      "text": "逼近 2.0 GiB/s 拐点 (640.0 s)"
+    }
+  ]
+}

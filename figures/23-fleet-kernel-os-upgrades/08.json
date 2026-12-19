@@ -1,0 +1,58 @@
+{
+  "type": "tree",
+  "title": "升核遇 PDB 死锁、kexec 挂死或驱动失步三路分流",
+  "subtitle": "禁止直接强杀有状态主节点或盲目硬复位；按故障特征走对应的隔离与回退路径",
+  "source": "来源：本文第 5–6 章故障复盘与值班 Runbook 整理",
+  "root": {
+    "label": "滚动升级批次卡顿或告警",
+    "sub": "先触发全局升级暂停开关",
+    "tone": "main",
+    "children": [
+      {
+        "label": "PDB 排空死锁",
+        "sub": "Eviction 报 429 停滞",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "单副本或 minAvailable=100%",
+            "sub": "协同业务扩副本或申维护窗"
+          },
+          {
+            "label": "Raft/DB 多数派将失守",
+            "sub": "先做 Leader 转移再补副本"
+          }
+        ]
+      },
+      {
+        "label": "kexec 网卡/固件挂死",
+        "sub": "切核后设备消失或 DMA 错",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "PCIe .shutdown() 未清 DMA",
+            "sub": "该机型自动降级为冷重启"
+          },
+          {
+            "label": "启动超 180 s 失联",
+            "sub": "等 BMC 复位回落 Slot A"
+          }
+        ]
+      },
+      {
+        "label": "GPU/RDMA 驱动失步",
+        "sub": "NVLink 掉线或 OFED 失效",
+        "tone": "good",
+        "children": [
+          {
+            "label": "预构建镜像校验不通过",
+            "sub": "锁版本矩阵并禁在线 DKMS"
+          },
+          {
+            "label": "批次故障率超 2.0%",
+            "sub": "自动中止晋级并切回旧槽"
+          }
+        ]
+      }
+    ]
+  }
+}

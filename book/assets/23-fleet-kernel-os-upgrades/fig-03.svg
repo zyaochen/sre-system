@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">脏页速率逼近 2.0 GiB/s 时热迁移急剧发散</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">128 GiB 内存 KVM 虚拟机在 2.0 GiB/s 迁移带宽下的 Pre-copy 收敛耗时 T = Mem/(BW - R)</text>
+<text x="40" y="140" font-size="12" fill="#646A73">Pre-copy 收敛总耗时（s）</text>
+<line x1="79.6" y1="452" x2="889.9" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="377" x2="889.9" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="381" font-size="12" fill="#646A73" text-anchor="end">200</text>
+<line x1="79.6" y1="302" x2="889.9" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="306" font-size="12" fill="#646A73" text-anchor="end">400</text>
+<line x1="79.6" y1="227" x2="889.9" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="231" font-size="12" fill="#646A73" text-anchor="end">600</text>
+<line x1="79.6" y1="152" x2="889.9" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">800</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">0.2 (轻载 Web)</text>
+<text x="349.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">0.8 (微服务)</text>
+<text x="619.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">1.5 (高频缓存)</text>
+<text x="889.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">1.8 (重度 OLTP)</text>
+<text x="484.8" y="498" font-size="12" fill="#646A73" text-anchor="middle">虚拟机内存脏页生成速率 R_dirty (GiB/s)</text>
+<polygon points="79.6,425.3 349.7,412 619.8,356 889.9,212 889.9,452 79.6,452" fill="#FEF1F1" fill-opacity="0.6"/>
+<polyline points="79.6,425.3 349.7,412 619.8,356 889.9,212" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="425.3" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="415.3" font-size="12" fill="#D83931" font-weight="bold">71.1s</text>
+<circle cx="349.7" cy="412" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="349.7" y="400" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">106.7s</text>
+<circle cx="619.8" cy="356" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="619.8" y="378" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">256s</text>
+<circle cx="889.9" cy="212" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,428 349.7,428 619.8,428 889.9,428" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="79.6" cy="428" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="349.7" cy="428" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="619.8" cy="428" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="889.9" cy="428" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="901.9" y="213" font-size="13" fill="#D83931" font-weight="bold">Pre-copy 实际迁移耗时</text>
+<text x="901.9" y="229" font-size="12" fill="#D83931">640s</text>
+<text x="901.9" y="432.5" font-size="13" fill="#2EA121" font-weight="bold">单轮零脏页理论下界 (64.0 s)</text>
+<text x="611.8" y="346" font-size="13" fill="#D83931" font-weight="bold" text-anchor="end">净收敛仅 0.5 GiB/s (256.0 s)</text>
+<text x="881.9" y="202" font-size="13" fill="#D83931" font-weight="bold" text-anchor="end">逼近 2.0 GiB/s 拐点 (640.0 s)</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：QEMU Pre-copy 模型与 calc/23.py 模型 2 算例（300 ms 停机阈值 0.60 GiB）</text>
+</svg>
