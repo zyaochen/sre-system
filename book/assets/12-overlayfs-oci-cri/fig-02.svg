@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 632" width="1200" height="632">
 <rect x="0" y="0" width="1200" height="632" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="27" fill="#1F2329" font-weight="bold" data-role="title">OverlayFS 四目录联合挂载，40 层冷负查找在填满 dcache 前耗 100.0 μs</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下穿透容器根视图到宿主机 XFS/ext4 底座；写时拷贝与底层 ftype 约束决定生产稳定性</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下穿透容器根视图到宿主机 XFS/ext4 基础设施；写时拷贝与底层 ftype 约束决定生产稳定性</text>
 <rect x="40" y="128" width="916.3" height="72" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="160.8" font-size="18" fill="#245BDB" font-weight="bold">merged 根</text>
 <text x="60" y="182.2" font-size="12" fill="#646A73">容器统一视图</text>
@@ -41,7 +41,7 @@
 <text x="821.4" y="437" font-size="14" fill="#1F2329" text-anchor="middle">跨 Pod 共享宿主机页缓存</text>
 <rect x="40" y="480" width="916.3" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="520.8" font-size="18" fill="#646A73" font-weight="bold">宿主文件层</text>
-<text x="60" y="542.2" font-size="12" fill="#646A73">XFS / ext4 底座</text>
+<text x="60" y="542.2" font-size="12" fill="#646A73">XFS / ext4 基础设施</text>
 <rect x="203.1" y="496" width="237.7" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
 <text x="322" y="519" font-size="14" fill="#1F2329" text-anchor="middle">XFS 必开 ftype=1</text>
 <text x="322" y="539" font-size="12" fill="#646A73" text-anchor="middle">缺 d_type 支持直接报错</text>

@@ -26,9 +26,9 @@
 <text x="590" y="362.6" font-size="13" fill="#1F2329" text-anchor="end">命中本地访存 80 ns</text>
 <polyline points="600,371 238.7,371" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
 <polygon points="238.7,365 228.7,371 238.7,377" fill="#8F959E"/>
-<rect x="40" y="387" width="241.7" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
-<text x="160.9" y="403.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段 2：同域空闲偷取与跨 NUMA 兜底</text>
-<line x1="289.7" y1="399" x2="1160" y2="399" stroke="#EFF0F1" stroke-width="1"/>
+<rect x="40" y="387" width="267.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="173.6" y="403.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段 2：同域空闲偷取与跨 NUMA 备用保障</text>
+<line x1="315.2" y1="399" x2="1160" y2="399" stroke="#EFF0F1" stroke-width="1"/>
 <text x="590" y="437.6" font-size="13" fill="#1F2329" text-anchor="end">空闲触发 newidle 偷取</text>
 <polyline points="600,446 238.7,446" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="238.7,440 228.7,446 238.7,452" fill="#8F959E"/>

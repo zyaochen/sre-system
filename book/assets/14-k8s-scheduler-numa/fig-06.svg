@@ -30,7 +30,7 @@
 <circle cx="643" cy="157" r="11" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="card-id"/>
 <text x="643" y="162" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">②</text>
 <text x="662" y="168.5" font-size="20" fill="#2EA121" font-weight="bold" data-role="card-title">✓ NRT + single-numa-node</text>
-<text x="662" y="191.6" font-size="13" fill="#646A73">full-pcpus-only · Node 0 闭环</text>
+<text x="662" y="191.6" font-size="13" fill="#646A73">full-pcpus-only · Node 0 完整链路</text>
 <line x1="632" y1="213" x2="1140" y2="213" stroke="#EFF0F1" stroke-width="1"/>
 <text x="632" y="247" font-size="14" fill="#646A73">CPU 绑核</text>
 <text x="1140" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">独占整颗物理核双线程</text>

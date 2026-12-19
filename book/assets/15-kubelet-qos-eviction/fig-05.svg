@@ -29,8 +29,8 @@
 <text x="568" y="437" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Phase=Failed · Reason=Evicted</text>
 <rect x="612" y="128" width="548" height="339" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
 <rect x="624" y="127" width="524" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
-<rect x="1041.7" y="148" width="98.3" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
-<text x="1090.8" y="164.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">同步物理兜底</text>
+<rect x="1016.2" y="148" width="123.8" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="1078.1" y="164.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">同步物理备用保障</text>
 <circle cx="643" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
 <text x="643" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">②</text>
 <text x="662" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">内核 OOM Killer</text>

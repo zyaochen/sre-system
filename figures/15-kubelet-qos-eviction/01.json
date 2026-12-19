@@ -1,7 +1,7 @@
 {
   "type": "layers",
   "title": "未锁死 kubepods.slice 硬顶，业务突发直接挤死守护进程",
-  "subtitle": "128.0 GiB 节点四块容量划分与 systemd 三棵顶层 Slice 护栏；漏配 enforce 将致整机失联",
+  "subtitle": "128.0 GiB 节点四块容量划分与 systemd 三棵顶层 Slice 保护机制；漏配 enforce 将致整机失联",
   "source": "来源：Kubernetes Node Allocatable 设计规范与本文 128.0 GiB 节点算例",
   "layers": [
     {

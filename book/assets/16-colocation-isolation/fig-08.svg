@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 526" width="1200" height="526">
 <rect x="0" y="0" width="1200" height="526" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">五维共享通路须配齐硬件与内核护栏，单靠 cgroups 无法防干扰</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">五维共享通路须配齐硬件与内核保护机制，单靠 cgroups 无法防干扰</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">混部节点干扰维度、观测计数器与隔离阈值对照；高亮行为最隐蔽的内存带宽瓶颈</text>
 <rect x="40" y="128" width="1120" height="334" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
 <rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
@@ -17,7 +17,7 @@
 <text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">干扰维度</text>
 <text x="254.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">核心观测指标</text>
 <text x="517.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">危险阈值</text>
-<text x="829.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">硬件 / 内核隔离护栏</text>
+<text x="829.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">硬件 / 内核隔离保护机制</text>
 <text x="58" y="197.9" font-size="14" fill="#1F2329">L3 LLC 缓存冲刷</text>
 <text x="254.9" y="197.9" font-size="14" fill="#1F2329">LLC-load-misses / CMT</text>
 <text x="517.9" y="197.9" font-size="14" fill="#1F2329">未命中率突增 ＞ 2x</text>

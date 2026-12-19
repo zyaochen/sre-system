@@ -1,13 +1,13 @@
 {
   "type": "table",
-  "title": "五维共享通路须配齐硬件与内核护栏，单靠 cgroups 无法防干扰",
+  "title": "五维共享通路须配齐硬件与内核保护机制，单靠 cgroups 无法防干扰",
   "subtitle": "混部节点干扰维度、观测计数器与隔离阈值对照；高亮行为最隐蔽的内存带宽瓶颈",
   "source": "来源：Zhang et al. EuroSys 2013 (CPI2) 与 Linux resctrl / cgroups v2 规范",
   "columns": [
     "干扰维度",
     "核心观测指标",
     "危险阈值",
-    "硬件 / 内核隔离护栏"
+    "硬件 / 内核隔离保护机制"
   ],
   "highlight_row": 1,
   "tone": "main",

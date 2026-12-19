@@ -38,7 +38,7 @@
 <text x="58" y="323.9" font-size="14" fill="#1F2329">静态 Tracepoint</text>
 <text x="274.4" y="323.9" font-size="14" fill="#1F2329">static_key 静态跳转</text>
 <text x="534.7" y="323.9" font-size="14" fill="#1F2329">40–100 ns</text>
-<text x="742.4" y="323.9" font-size="14" fill="#2EA121" font-weight="bold">内核稳定契约</text>
+<text x="742.4" y="323.9" font-size="14" fill="#2EA121" font-weight="bold">内核稳定约定</text>
 <text x="935.5" y="323.9" font-size="14" fill="#1F2329">长期常驻监控首选</text>
 <text x="58" y="365.9" font-size="14" fill="#2EA121" font-weight="bold">fentry / fexit</text>
 <text x="274.4" y="365.9" font-size="14" fill="#2EA121" font-weight="bold">BPF Trampoline 直接调用</text>

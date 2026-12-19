@@ -8,7 +8,7 @@
     "典型触发根因",
     "中断与抢占态",
     "检测机制与默认阈值",
-    "推荐 sysctl 护栏"
+    "推荐 sysctl 保护机制"
   ],
   "highlight_row": 3,
   "tone": "risk",

@@ -1,7 +1,7 @@
 {
   "type": "flow",
-  "title": "XFS 目录配额与 cgroups v2 iocost 构建节点存储双重护栏",
-  "subtitle": "防止单容器写爆宿主机磁盘容量或耗尽云盘突发 IOPS 令牌桶连坐同机在线业务",
+  "title": "XFS 目录配额与 cgroups v2 iocost 构建节点存储双重保护机制",
+  "subtitle": "防止单容器写爆宿主机磁盘容量或耗尽云盘突发 IOPS 令牌桶连带受波及同机在线业务",
   "source": "来源：Linux XFS Project Quota 文档与 cgroups v2 blk-iocost 规范",
   "numbered": true,
   "per_row": 3,

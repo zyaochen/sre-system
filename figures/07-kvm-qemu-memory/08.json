@@ -1,6 +1,6 @@
 {
   "type": "table",
-  "title": "热迁移不收敛时按吞吐瓶颈与故障半径选定兜底策略",
+  "title": "热迁移不收敛时按吞吐瓶颈与故障半径选定备用策略",
   "subtitle": "QEMU / Libvirt 四种热迁移模式在带宽、vCPU 降速与源端宕机风险上的工程权衡",
   "source": "来源：QEMU Live Migration / Multifd / Post-Copy 官方文档",
   "columns": [

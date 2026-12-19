@@ -54,7 +54,7 @@
       "tone": "good"
     },
     {
-      "title": "状态托管闭环",
+      "title": "状态托管完整链路",
       "lines": [
         "shim 接管 stdio FIFO",
         "收割 SIGCHLD 回传退出码"

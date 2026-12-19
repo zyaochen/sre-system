@@ -1,6 +1,6 @@
 {
   "type": "compare",
-  "title": "CUDA MPS 消除切换气泡但故障连坐，MIG 提供物理级隔离",
+  "title": "CUDA MPS 消除切换气泡但故障连带受波及，MIG 提供物理级隔离",
   "subtitle": "单张 H100 (80 GiB) 承载多推理进程时三种共享机制的开销、粒度与爆炸半径",
   "source": "来源：NVIDIA Multi-Process Service (MPS) 与 Multi-Instance GPU (MIG) 官方文档",
   "cards": [
@@ -90,7 +90,7 @@
         [
           "非法访存爆炸半径",
           {
-            "v": "硬件级隔离零连坐",
+            "v": "硬件级隔离零连带受波及",
             "tone": "good"
           }
         ]

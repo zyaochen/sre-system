@@ -11,7 +11,7 @@
       "tone": "base",
       "items": [
         "Node Ready 探针 40 s",
-        "自动 Cordon 摘流护栏",
+        "自动 Cordon 摘流保护机制",
         "并发重启比例熔断"
       ]
     },
@@ -47,16 +47,16 @@
       "items": [
         {
           "label": "iTCO 30 s / BMC 60 s 硬复位",
-          "sub": "PCIe 锁死或全核关中断兜底",
+          "sub": "PCIe 锁死或全核关中断备用保障",
           "tone": "risk"
         },
         "iTCO_wdt 随 RuntimeWatchdogSec 计时",
-        "BMC 独立 60 s 兜底并写 SEL"
+        "BMC 独立 60 s 备用保障并写 SEL"
       ]
     }
   ],
   "side": {
-    "title": "失联兜底能力",
+    "title": "失联备用保障能力",
     "items": [
       "SSH 僵死可摘流",
       "OOM 假死可自愈",

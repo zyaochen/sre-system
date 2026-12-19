@@ -1,7 +1,7 @@
 {
   "type": "layers",
   "title": "OverlayFS 四目录联合挂载，40 层冷负查找在填满 dcache 前耗 100.0 μs",
-  "subtitle": "自上而下穿透容器根视图到宿主机 XFS/ext4 底座；写时拷贝与底层 ftype 约束决定生产稳定性",
+  "subtitle": "自上而下穿透容器根视图到宿主机 XFS/ext4 基础设施；写时拷贝与底层 ftype 约束决定生产稳定性",
   "source": "来源：Linux 6.6 Documentation/filesystems/overlayfs.rst 与本文算例",
   "layers": [
     {
@@ -51,7 +51,7 @@
     },
     {
       "name": "宿主文件层",
-      "note": "XFS / ext4 底座",
+      "note": "XFS / ext4 基础设施",
       "tone": "base",
       "items": [
         {

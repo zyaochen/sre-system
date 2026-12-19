@@ -29,7 +29,7 @@
 <polygon points="594,347 600,357 606,347" fill="#8F959E"/>
 <rect x="40" y="360" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="400.8" font-size="18" fill="#646A73" font-weight="bold">RDT 硬件引擎</text>
-<text x="60" y="422.2" font-size="12" fill="#646A73">硅片护栏</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">硅片保护机制</text>
 <rect x="227.9" y="376" width="297.4" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
 <text x="376.6" y="399" font-size="14" fill="#1F2329" text-anchor="middle">CAT 缓存分配</text>
 <text x="376.6" y="419" font-size="12" fill="#646A73" text-anchor="middle">LS 0x7ff (11 路) / BE 0x003 (2 路)</text>

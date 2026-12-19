@@ -6,7 +6,14 @@
   "axis": {
     "min": 0,
     "max": 500,
-    "ticks": [0, 40, 65, 340, 400, 480],
+    "ticks": [
+      0,
+      40,
+      65,
+      340,
+      400,
+      480
+    ],
     "unit": "s"
   },
   "lanes": [
@@ -56,7 +63,7 @@
       ]
     },
     {
-      "label": "out-of-service 闭环",
+      "label": "out-of-service 完整链路",
       "spans": [
         {
           "start": 40,
@@ -89,7 +96,7 @@
       "tone": "risk"
     },
     {
-      "label": "污点安全闭环",
+      "label": "污点安全流程",
       "tone": "good"
     }
   ]

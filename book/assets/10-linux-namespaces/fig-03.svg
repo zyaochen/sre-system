@@ -30,9 +30,9 @@
 <text x="1010" y="336.6" font-size="13" fill="#1F2329" text-anchor="end">毫不知情 · 持续接收流量</text>
 <polyline points="1020,345 994,345 994,363 1006,363" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="1006,357 1016,363 1006,369" fill="#8F959E"/>
-<rect x="40" y="387" width="362.3" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
-<text x="221.2" y="403.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">强杀兜底阶段：30 s 超时后跨空间 SIGKILL 清空整个 PID 树</text>
-<line x1="410.3" y1="399" x2="1160" y2="399" stroke="#EFF0F1" stroke-width="1"/>
+<rect x="40" y="387" width="387.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="233.9" y="403.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">强杀备用保障阶段：30 s 超时后跨空间 SIGKILL 清空整个 PID 树</text>
+<line x1="435.8" y1="399" x2="1160" y2="399" stroke="#EFF0F1" stroke-width="1"/>
 <text x="190" y="437.6" font-size="13" fill="#1F2329">空等宽限期 30 s 超时</text>
 <polyline points="180,446 206,446 206,464 194,464" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="194,458 184,464 194,470" fill="#8F959E"/>

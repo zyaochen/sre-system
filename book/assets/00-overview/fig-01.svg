@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 748" width="1200" height="748">
 <rect x="0" y="0" width="1200" height="748" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">计算底座换了五轮，SRE 始终死守四个系统维度</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">计算基础设施换了五轮，SRE 始终死守四个系统维度</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从下往上是从单机内核到万卡异构节点的五层演进；右侧是贯穿全书的四个排障与架构维度</text>
 <rect x="40" y="128" width="926.4" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="168.8" font-size="18" fill="#245BDB" font-weight="bold">AI 系统层</text>
@@ -86,6 +86,6 @@
 <rect x="994.4" y="292" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
 <text x="1069.2" y="319" font-size="14" fill="#1F2329" text-anchor="middle">持久化与吞吐</text>
 <rect x="994.4" y="346" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
-<text x="1069.2" y="373" font-size="14" fill="#1F2329" text-anchor="middle">隔离与护栏</text>
+<text x="1069.2" y="373" font-size="14" fill="#1F2329" text-anchor="middle">隔离与保护机制</text>
 <text x="40" y="724" font-size="12" fill="#646A73" data-role="source">来源：SRE-System 全书 22 篇结构整理</text>
 </svg>

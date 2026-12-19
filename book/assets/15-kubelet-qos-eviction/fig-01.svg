@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 650" width="1200" height="650">
 <rect x="0" y="0" width="1200" height="650" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">未锁死 kubepods.slice 硬顶，业务突发直接挤死守护进程</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">128.0 GiB 节点四块容量划分与 systemd 三棵顶层 Slice 护栏；漏配 enforce 将致整机失联</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">128.0 GiB 节点四块容量划分与 systemd 三棵顶层 Slice 保护机制；漏配 enforce 将致整机失联</text>
 <rect x="40" y="128" width="1120" height="46" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="callout"/>
 <rect x="40" y="128" width="4" height="46" rx="2" fill="#3370FF"/>
 <text x="60" y="155.9" font-size="14" fill="#245BDB" font-weight="bold">结论：</text>

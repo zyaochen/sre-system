@@ -76,7 +76,7 @@
   "sections": [
     {
       "at": 0,
-      "label": "路径 A：Lightweight VM-Exit（内核闭环 0.5–1.5 μs）"
+      "label": "路径 A：Lightweight VM-Exit（内核完整链路 0.5–1.5 μs）"
     },
     {
       "at": 4,

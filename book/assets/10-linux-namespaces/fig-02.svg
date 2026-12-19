@@ -20,7 +20,7 @@
 <text x="58" y="197.9" font-size="14" fill="#1F2329">Mount (mnt)</text>
 <text x="306.5" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">2.4.19</text>
 <text x="389.7" y="197.9" font-size="14" fill="#1F2329">挂载点树与根文件系统</text>
-<text x="722.9" y="197.9" font-size="14" fill="#D83931" font-weight="bold">MS_SHARED 风暴撞穿 fs.mount-max 100000</text>
+<text x="722.9" y="197.9" font-size="14" fill="#D83931" font-weight="bold">MS_SHARED 风暴超出 fs.mount-max 100000</text>
 <text x="58" y="239.9" font-size="14" fill="#1F2329">UTS (uts)</text>
 <text x="306.5" y="239.9" font-size="14" fill="#1F2329" text-anchor="middle">2.6.19</text>
 <text x="389.7" y="239.9" font-size="14" fill="#1F2329">nodename 与 domainname</text>

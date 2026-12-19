@@ -19,7 +19,7 @@
 <text x="960" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">stack 见 blk_mq</text>
 <polyline points="780,228.5 860,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="860" y="199" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
-<text x="960" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">NFS / 锁连坐</text>
+<text x="960" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">NFS / 锁连带受波及</text>
 <text x="960" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">禁 hung_task_panic=1</text>
 <polyline points="420,335 500,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="500" y="305.5" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
@@ -48,7 +48,7 @@
 <polyline points="780,512.5 860,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="860" y="483" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
 <text x="960" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">RT 线程饿死普通核</text>
-<text x="960" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">守 950000 μs 护栏</text>
+<text x="960" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">守 950000 μs 保护机制</text>
 <polyline points="420,583.5 500,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="500" y="554" width="200" height="59" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="node"/>
 <text x="600" y="578.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Z 态僵尸堆积</text>

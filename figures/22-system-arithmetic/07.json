@@ -1,7 +1,7 @@
 {
   "type": "cycle",
   "title": "千机集群 MTBF 缩至 42.77 小时，每 101.3 分钟存盘耗损最小",
-  "subtitle": "单节点 MTBF 43800 小时（5 年）串联 1024 台后的故障恢复与存盘寻优闭环",
+  "subtitle": "单节点 MTBF 43800 小时（5 年）串联 1024 台后的故障恢复与存盘寻优完整链路",
   "source": "来源：Young 1974 / Daly 2006 公式与 tools/arith.py ckpt / mtbf 复算输出",
   "center": "最优间隔 101.3 min",
   "steps": [

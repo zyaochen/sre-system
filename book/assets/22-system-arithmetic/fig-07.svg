@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">千机集群 MTBF 缩至 42.77 小时，每 101.3 分钟存盘耗损最小</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单节点 MTBF 43800 小时（5 年）串联 1024 台后的故障恢复与存盘寻优闭环</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单节点 MTBF 43800 小时（5 年）串联 1024 台后的故障恢复与存盘寻优完整链路</text>
 <polyline points="346,167.6 464,167.6" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="464,161.6 474,167.6 464,173.6" fill="#8F959E"/>
 <polyline points="726,167.6 844,167.6" fill="none" stroke="#8F959E" stroke-width="2"/>
