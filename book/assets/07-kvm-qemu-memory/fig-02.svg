@@ -18,9 +18,9 @@
 <rect x="920" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
 <text x="1020" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">QEMU 用户态</text>
 <text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">设备模拟线程</text>
-<rect x="40" y="204" width="344.1" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
-<text x="212" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">路径 A：Lightweight VM-Exit（内核闭环 0.5–1.5 μs）</text>
-<line x1="392.1" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<rect x="40" y="204" width="369.5" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="224.8" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">路径 A：Lightweight VM-Exit（内核完整链路 0.5–1.5 μs）</text>
+<line x1="417.5" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
 <text x="190" y="254.6" font-size="13" fill="#1F2329">执行 CPUID / 写 MSR / 触发 EPT 缺页</text>
 <polyline points="180,263 448,263" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="448,257 458,263 448,269" fill="#8F959E"/>

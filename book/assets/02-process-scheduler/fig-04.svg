@@ -29,7 +29,7 @@
 <text x="395.2" y="399" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">SCHED_FIFO / RR</text>
 <text x="395.2" y="419" font-size="12" fill="#646A73" text-anchor="middle">失控易饿死 SSH</text>
 <rect x="591.7" y="376" width="369" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
-<text x="776.2" y="399" font-size="14" fill="#1F2329" text-anchor="middle">RT 带宽护栏</text>
+<text x="776.2" y="399" font-size="14" fill="#1F2329" text-anchor="middle">RT 带宽保护机制</text>
 <text x="776.2" y="419" font-size="12" fill="#646A73" text-anchor="middle">950000 / 1000000 μs</text>
 <polyline points="508.4,451 508.4,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="502.4,463 508.4,473 514.4,463" fill="#8F959E"/>
@@ -46,7 +46,7 @@
 <polygon points="502.4,579 508.4,589 514.4,579" fill="#8F959E"/>
 <rect x="40" y="592" width="936.7" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="632.8" font-size="18" fill="#646A73" font-weight="bold">Idle 空闲类</text>
-<text x="60" y="654.2" font-size="12" fill="#646A73">兜底省电</text>
+<text x="60" y="654.2" font-size="12" fill="#646A73">备用保障省电</text>
 <rect x="210.6" y="608" width="369" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="395.2" y="641" font-size="14" fill="#1F2329" text-anchor="middle">idle_sched_class</text>
 <rect x="591.7" y="608" width="369" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 487" width="1200" height="487">
 <rect x="0" y="0" width="1200" height="487" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">CUDA MPS 消除切换气泡但故障连坐，MIG 提供物理级隔离</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">CUDA MPS 消除切换气泡但故障连带受波及，MIG 提供物理级隔离</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单张 H100 (80 GiB) 承载多推理进程时三种共享机制的开销、粒度与爆炸半径</text>
 <rect x="40" y="128" width="357.3" height="295" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
 <circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
@@ -63,7 +63,7 @@
 <text x="1140" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">单卡最多 7 个物理实例</text>
 <line x1="822.7" y1="369" x2="1140" y2="369" stroke="#EFF0F1" stroke-width="1"/>
 <text x="822.7" y="393" font-size="14" fill="#646A73">非法访存爆炸半径</text>
-<rect x="985.6" y="378" width="154.4" height="24" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="value-chip"/>
-<text x="1132" y="393" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">硬件级隔离零连坐</text>
+<rect x="935.2" y="378" width="204.8" height="24" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="value-chip"/>
+<text x="1132" y="393" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">硬件级隔离零连带受波及</text>
 <text x="40" y="463" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA Multi-Process Service (MPS) 与 Multi-Instance GPU (MIG) 官方文档</text>
 </svg>

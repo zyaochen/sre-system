@@ -35,9 +35,9 @@
 <text x="450" y="418.6" font-size="13" fill="#1F2329" text-anchor="end">立即切入物理核执行</text>
 <polyline points="460,427 192,427" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
 <polygon points="192,421 182,427 192,433" fill="#8F959E"/>
-<rect x="40" y="443" width="161.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
-<text x="121" y="459.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">内核软件看门狗故障兜底</text>
-<line x1="209.9" y1="455" x2="1160" y2="455" stroke="#EFF0F1" stroke-width="1"/>
+<rect x="40" y="443" width="187.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="133.7" y="459.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">内核软件看门狗故障备用保障</text>
+<line x1="235.4" y1="455" x2="1160" y2="455" stroke="#EFF0F1" stroke-width="1"/>
 <text x="470" y="493.6" font-size="13" fill="#1F2329">软件看门狗检出饥饿超 30 s，强制卸载</text>
 <polyline points="460,502 728,502" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="728,496 738,502 728,508" fill="#8F959E"/>

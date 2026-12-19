@@ -49,7 +49,7 @@
         ]
       },
       {
-        "label": "总线与 AI 护栏",
+        "label": "总线与 AI 保护机制",
         "tone": "risk",
         "emph": true,
         "children": [

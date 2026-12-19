@@ -25,7 +25,7 @@
         ]
       },
       {
-        "label": "父组或整机连坐",
+        "label": "父组或整机连带受波及",
         "sub": "reason = OOMKilled",
         "tone": "contrast",
         "children": [

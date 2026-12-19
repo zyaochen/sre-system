@@ -40,7 +40,7 @@
           "emph": true
         },
         {
-          "label": "RT 带宽护栏",
+          "label": "RT 带宽保护机制",
           "sub": "950000 / 1000000 μs",
           "tone": "good"
         }
@@ -64,7 +64,7 @@
     },
     {
       "name": "Idle 空闲类",
-      "note": "兜底省电",
+      "note": "备用保障省电",
       "tone": "base",
       "items": [
         "idle_sched_class",

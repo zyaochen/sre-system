@@ -41,8 +41,8 @@
       "tone": "base"
     },
     {
-      "when": "架构演进护栏",
-      "title": "探针迁往 eBPF 与灰度门禁",
+      "when": "架构演进保护机制",
+      "title": "探针迁往 eBPF 与灰度校验",
       "lines": [
         "BPF Verifier 静态拦截越界读",
         "动态规则分层灰度与自动回退"

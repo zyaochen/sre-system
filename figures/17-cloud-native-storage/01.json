@@ -1,7 +1,7 @@
 {
   "type": "layers",
   "title": "云原生存储横跨四层平面，挂载阻塞与 I/O 干扰分属不同关卡",
-  "subtitle": "从 Kubernetes CSI 控制编排到物理 NVMe 与远端对象底座，各层生命周期与故障域完全正交",
+  "subtitle": "从 Kubernetes CSI 控制编排到物理 NVMe 与远端对象基础设施，各层生命周期与故障域完全正交",
   "arrows": true,
   "layers": [
     {

@@ -7,7 +7,7 @@
 <rect x="149.1" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
 <text x="171.1" y="141" font-size="13" fill="#646A73">超时失联</text>
 <rect x="258.2" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
-<text x="280.2" y="141" font-size="13" fill="#646A73">nofail 护栏</text>
+<text x="280.2" y="141" font-size="13" fill="#646A73">nofail 保护机制</text>
 <line x1="324.2" y1="186" x2="324.2" y2="454" stroke="#34C724" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="324.2" y="180" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">正常 12 s 就绪</text>
 <line x1="974.4" y1="186" x2="974.4" y2="454" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
@@ -27,7 +27,7 @@
 <text x="215" y="390" font-size="14" fill="#1F2329" text-anchor="end">emergency.target</text>
 <rect x="975.4" y="368" width="124.9" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="span"/>
 <text x="1037.8" y="389.5" font-size="13" fill="#D83931" text-anchor="middle">SSH 失联</text>
-<text x="215" y="434" font-size="14" fill="#1F2329" text-anchor="end">补加 nofail 护栏</text>
+<text x="215" y="434" font-size="14" fill="#1F2329" text-anchor="end">补加 nofail 保护机制</text>
 <rect x="261.7" y="412" width="61.4" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
 <text x="292.4" y="433.5" font-size="13" fill="#245BDB" text-anchor="middle">8 s</text>
 <polyline points="229,464 1119.3,464" fill="none" stroke="#8F959E" stroke-width="1.5"/>

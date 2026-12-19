@@ -18,7 +18,7 @@
 <text x="221" y="155" font-size="14" fill="#1F2329" font-weight="bold">典型触发根因</text>
 <text x="494.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">中断与抢占态</text>
 <text x="728.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">检测机制与默认阈值</text>
-<text x="950.6" y="155" font-size="14" fill="#1F2329" font-weight="bold">推荐 sysctl 护栏</text>
+<text x="950.6" y="155" font-size="14" fill="#1F2329" font-weight="bold">推荐 sysctl 保护机制</text>
 <text x="58" y="197.9" font-size="14" fill="#1F2329">WARN_ON</text>
 <text x="221" y="197.9" font-size="14" fill="#1F2329">轻量断言条件不满足</text>
 <text x="494.5" y="197.9" font-size="14" fill="#1F2329">抢占与中断正常</text>

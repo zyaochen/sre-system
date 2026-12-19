@@ -46,7 +46,7 @@
       ]
     },
     {
-      "name": "自动化自愈闭环",
+      "name": "自动化自愈完整链路",
       "note": "NPD + NVRx",
       "tone": "base",
       "items": [

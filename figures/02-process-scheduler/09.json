@@ -19,7 +19,7 @@
             "sub": "stack 见 blk_mq"
           },
           {
-            "label": "NFS / 锁连坐",
+            "label": "NFS / 锁连带受波及",
             "sub": "禁 hung_task_panic=1"
           }
         ]
@@ -50,7 +50,7 @@
           },
           {
             "label": "RT 线程饿死普通核",
-            "sub": "守 950000 μs 护栏"
+            "sub": "守 950000 μs 保护机制"
           }
         ]
       },

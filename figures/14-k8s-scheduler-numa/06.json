@@ -37,7 +37,7 @@
     },
     {
       "title": "NRT + single-numa-node",
-      "subtitle": "full-pcpus-only · Node 0 闭环",
+      "subtitle": "full-pcpus-only · Node 0 完整链路",
       "id": "②",
       "icon": "✓",
       "primary": true,

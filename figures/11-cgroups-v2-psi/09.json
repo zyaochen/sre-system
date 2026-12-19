@@ -1,7 +1,7 @@
 {
   "type": "tree",
   "title": "容器延迟毛刺与异常退出：按四类控制面指标十分钟定界",
-  "subtitle": "第 6 章排障决策树：先验 cgroup2fs 底座，再查 CPU、Memory、I/O 与内核泄漏",
+  "subtitle": "第 6 章排障决策树：先验 cgroup2fs 基础设施，再查 CPU、Memory、I/O 与内核泄漏",
   "source": "来源：本篇第 6 章 12 项量化 Runbook",
   "root": {
     "label": "容器毛刺 / 崩溃",

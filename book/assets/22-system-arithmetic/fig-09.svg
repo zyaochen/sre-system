@@ -48,7 +48,7 @@
 <text x="960" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">overlay / raid0 (9.21%)</text>
 <polyline points="403.1,619 483.1,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="483.1" y="599" width="200" height="40" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
-<text x="583.1" y="623.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">总线与 AI 护栏</text>
+<text x="583.1" y="623.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">总线与 AI 保护机制</text>
 <polyline points="683.1,619 763.1,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <polyline points="763.1,583.5 763.1,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <polyline points="763.1,583.5 843.1,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>

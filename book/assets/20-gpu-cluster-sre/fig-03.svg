@@ -21,8 +21,8 @@
 <text x="377.3" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">时间片轮转无算力隔离</text>
 <line x1="60" y1="369" x2="377.3" y2="369" stroke="#EFF0F1" stroke-width="1"/>
 <text x="60" y="393" font-size="14" fill="#646A73">爆炸半径</text>
-<rect x="222.9" y="378" width="154.4" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
-<text x="369.3" y="393" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">打满显存全员连坐</text>
+<rect x="172.5" y="378" width="204.8" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="369.3" y="393" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">打满显存全员连带受波及</text>
 <rect x="421.3" y="128" width="357.3" height="295" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
 <circle cx="452.3" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
 <text x="452.3" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">②</text>
@@ -63,7 +63,7 @@
 <text x="1132" y="355" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">独立 SM 与 L2 切片</text>
 <line x1="822.7" y1="369" x2="1140" y2="369" stroke="#EFF0F1" stroke-width="1"/>
 <text x="822.7" y="393" font-size="14" fill="#646A73">爆炸半径</text>
-<rect x="985.6" y="378" width="154.4" height="24" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="value-chip"/>
-<text x="1132" y="393" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">独立故障域零连坐</text>
+<rect x="935.2" y="378" width="204.8" height="24" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="value-chip"/>
+<text x="1132" y="393" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">独立故障域零连带受波及</text>
 <text x="40" y="463" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA MIG 用户指南、GPU Operator 文档与 CNCF HAMi 架构规范</text>
 </svg>

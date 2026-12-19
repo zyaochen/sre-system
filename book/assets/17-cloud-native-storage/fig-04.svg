@@ -65,7 +65,7 @@
 <text x="1140" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">独立 PVC 扇区容量</text>
 <line x1="822.7" y1="362" x2="1140" y2="362" stroke="#EFF0F1" stroke-width="1"/>
 <text x="822.7" y="386" font-size="14" fill="#646A73">超限后果</text>
-<text x="1140" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">本卷报满零跨组连坐</text>
+<text x="1140" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">本卷报满零跨组连带受波及</text>
 <line x1="822.7" y1="400" x2="1140" y2="400" stroke="#EFF0F1" stroke-width="1"/>
 <text x="822.7" y="424" font-size="14" fill="#646A73">隔离粒度</text>
 <text x="1140" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">延迟绑定 + 独立队列</text>

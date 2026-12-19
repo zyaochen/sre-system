@@ -1,7 +1,7 @@
 {
   "type": "cycle",
-  "title": "混部引擎按 P95 水位动态发券，借 CPI 与 PSI 闭环秒级止损",
-  "subtitle": "单节点算力回收与微架构干扰防御的五步闭环；蓝色为毫秒级快路径护栏",
+  "title": "混部引擎按 P95 水位动态发券，借 CPI 与 PSI 完整链路秒级止损",
+  "subtitle": "单节点算力回收与微架构干扰防御的五步完整链路；蓝色为毫秒级快路径保护机制",
   "source": "来源：CNCF Koordinator 与 Volcano 公开架构文档整理",
   "center": "在线 SLO 零违约",
   "steps": [

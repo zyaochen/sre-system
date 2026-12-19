@@ -6,7 +6,14 @@
   "axis": {
     "min": 0,
     "max": 110,
-    "ticks": [0, 12, 30, 60, 94, 110],
+    "ticks": [
+      0,
+      12,
+      30,
+      60,
+      94,
+      110
+    ],
     "unit": "s"
   },
   "lanes": [
@@ -67,7 +74,7 @@
       ]
     },
     {
-      "label": "补加 nofail 护栏",
+      "label": "补加 nofail 保护机制",
       "spans": [
         {
           "start": 4,
@@ -100,7 +107,7 @@
       "tone": "risk"
     },
     {
-      "label": "nofail 护栏",
+      "label": "nofail 保护机制",
       "tone": "main"
     }
   ]
