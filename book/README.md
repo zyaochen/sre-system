@@ -83,7 +83,7 @@
 | 全球多 CDN 编排、多级 HTTP 缓存与源站护盾、V8 Isolate 边缘计算与端侧弱网韧性 | SYS-01..20 聚焦机房内 Linux 内核、虚拟化与 K8s 节点，机房外边缘分发与客户端韧性外链 | [SRE-Edge](https://zyaochen.github.io/sre-edge/) |
 | CUDA 编程模型、Tensor Core、GEMM/FlashAttention 算子内核与 NCCL 源码 | SYS-18 至 SYS-20 专讲内核驱动、锁页内存、GDS 存储、Checkpoint、DRA 调度与硬件 Xid/SDC 运维 | [从 0 开始 GPU 优化](https://zyaochen.github.io/zero-to-gpu/) |
 | vLLM / SGLang / llama.cpp 推理引擎内部页表、调度器与投机解码实现 | SYS-18、SYS-19 从操作系统与存储基础设施核算 Pinned Memory 与 KV Cache 卸载带宽 | [从 0 开始 vLLM](https://zyaochen.github.io/zero-to-vllm/)、[从 0 开始 SGLang](https://zyaochen.github.io/zero-to-sglang/) |
-| 分布式算法演进史、22 起跨层大停机逐分钟解剖、50 道开放架构推演题与 TLA+/DES 形式化仿真 | 本书聚焦一线值班排障、定量算术与 Runbook，协议理论、跨层全栈事故、评审推演与形式化仿真外链四卷编外体系 | [分布式算法演进录](https://zyaochen.github.io/distributed-algorithms/)、[世界级生产事故解剖录](https://zyaochen.github.io/outage-anatomy/)、[SRE 架构评审与故障推演](https://zyaochen.github.io/sre-review-drills/)、[可靠性形式化验证与故障仿真](https://zyaochen.github.io/reliability-verification/) |
+| 分布式算法演进史、22 起跨层大停机逐分钟解剖、50 道开放架构推演题与 TLA+/DES 形式化仿真 | 本书聚焦一线值班排障、定量算术与 Runbook，协议理论、跨层全栈事故、评审推演与形式化仿真外链五卷编外体系 | [分布式算法演进录](https://zyaochen.github.io/distributed-algorithms/)、[世界级生产事故解剖录](https://zyaochen.github.io/outage-anatomy/)、[SRE 架构评审与故障推演](https://zyaochen.github.io/sre-review-drills/)、[可靠性形式化验证与故障仿真](https://zyaochen.github.io/reliability-verification/)、[生产故障现场取证与排障实录](https://zyaochen.github.io/sre-debugging-labs/) |
 
 ## 限制
 
