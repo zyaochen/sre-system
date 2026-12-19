@@ -6,6 +6,8 @@
 
 在线阅读：<https://zyaochen.github.io/sre-system/>，带侧边目录、全文搜索、深浅色切换和公式渲染。它由 `mkdocs.yml` 从 `book/` 生成，推送到 `main` 后自动发布；本地预览：`pip install -r docs-site/requirements.txt && mkdocs serve`。
 
+交互游乐场：<https://zyaochen.github.io/sre-system/playground/>，纯浏览器绘制的手绘风格交互演示，把伪共享 USL 拐点、缓存延迟阶梯、直接回收水位线、CFS 限流停顿、PSI 探针、块设备 Little 定律、NUMA 跨跳七个内核行为做成可拖参数、可回放的实验，另有时间剧场当全书结构总览；附通关徽章与单副图存图。餐饮与电子书一致：免装依赖、深浅色初始化、分享链接直达具体实验。
+
 ## SRE 系列十二书
 
 本书是十二卷 SRE 工程电子书系列的计算与操作系统卷，各卷分工如下：
