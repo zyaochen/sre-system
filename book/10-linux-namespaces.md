@@ -5,10 +5,10 @@
 
 ## 核心结论
 
-- **容器是「裁剪后的内核名字查找视图」，`/proc/cpuinfo`、`/proc/meminfo`、`/proc/loadavg` 与 `dmesg` 默认直通宿主机全局状态**。内核通过 `task_struct->nsproxy` 聚合局部命名空间 [[1]](https://lwn.net/Articles/531114/) [[2]](https://man7.org/linux/man-pages/man7/namespaces.7.html)，但传统 `procfs` 全局文件并未绑定 cgroup 配额。在 64 核、256 GiB 宿主机上运行 2 核容器时，旧版 JVM 或 `Go 1.25` 之前未引 `automaxprocs` 的 Go 运行时会按 64 核拉起 43 个 GC 线程或 64 个调度器 `P`，在 100 ms 周期内烧 3.12 ms 即耗尽配额，剩余 96.88 ms 全员停顿 [[5]](https://bugs.openjdk.org/browse/JDK-8146115) [[6]](https://github.com/uber-go/automaxprocs)。
-- **每个 PID Namespace 的 `PID 1` 默认带 `SIGNAL_UNKILLABLE` 护盾，既吞掉未捕获的 `SIGTERM`，又承担全空间孤儿僵尸收割义务**。内核 `sig_task_ignored()` 规定：凡 `PID 1` 未显式通过 `sigaction()` 注册处理函数的信号都会静默丢弃 [[9]](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html)。Shell 格式 `CMD java ...` 会使 `/bin/sh` 占据 `PID 1`，令滚动发布等待 30 s 后遭宿主机 `SIGKILL` 强杀。若业务派生子进程却不调用 `waitpid()`，残留 `Z` 态僵尸将跨容器耗尽宿主机全局 `pid_max`（传统默认 32768），须引入 `tini` / `dumb-init` 或开启 Pod 共享进程空间 [[10]](https://github.com/krallin/tini) [[11]](https://github.com/Yelp/dumb-init) [[12]](https://kubernetes.io/docs/tasks/configure-pod-container/share-process-namespace/)。
-- **宿主机 `MS_SHARED` 挂载点遭遇异常自绑定或失控的 `Bidirectional` 传播时，挂载表呈 $`2^k`$ 指数爆炸并拖死节点 PLEG**。`systemd` 默认将挂载点重挂为 `MS_SHARED` [[22]](https://man7.org/linux/man-pages/man7/mount_namespaces.7.html)。若开启 `Bidirectional` 传播的存储插件 [[20]](https://kubernetes.io/docs/concepts/storage/volumes/#mount-propagation) 在共享目录上异常循环自绑定，仅 16 轮即从 1 条膨胀至 65,536 条（超 6.5 万项），第 17 轮撞上单空间 `fs.mount-max = 100000` 硬上限返回 `-ENOSPC`。数万行 `/proc/1/mountinfo` 扫描（估算可达数百毫秒至秒级）会引发 `namespace_sem` 锁争用与 `NodeNotReady`。
-- **未开 User Namespace 时容器 `uid 0` 即宿主机真 `root`，而 IPC `/dev/shm` 默认 64 MiB 是无 OOM 崩溃（退出码 135）的主因**。`CLONE_NEWUSER` 配合 Linux 5.12+ 的 `idmapped mounts` 可在免递归 `chown` 的前提下，将容器 `uid 0` 映射至宿主机非特权 UID（如 100000+），阻断 `CVE-2019-5736` 类覆写宿主机二进制逃逸 [[17]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/127-user-namespaces) [[18]](https://docs.kernel.org/filesystems/idmappings.html) [[19]](https://www.openwall.com/lists/oss-security/2019/02/11/2)。PyTorch `DataLoader` 或 Chromium 写满默认 64 MiB 的 `/dev/shm` 时，会在缺页路径收到 `SIGBUS`（退出码 135）崩溃退出且无 OOM 日志。
+- **容器是「裁剪后的内核名字查找视图」，`/proc/cpuinfo`、`/proc/meminfo`、`/proc/loadavg` 与 `dmesg` 默认直通宿主机全局状态**。内核通过 `task_struct->nsproxy` 聚合局部命名空间 [[1]](https://lwn.net/Articles/531114/) [[2]](https://man7.org/linux/man-pages/man7/namespaces.7.html)，但传统 `procfs` 全局文件并未绑定 cgroup 配额。在 64 核、256 GiB 宿主机上运行 2 核容器时，旧版 JVM 或 `Go 1.25` 之前未引 `automaxprocs` 的 Go 运行时会按 64 核拉起 43 个 GC 线程或 64 个调度器 `P`，在 100 ms 周期内烧 3.12 ms 即耗尽配额，剩余 96.88 ms 全员停顿 [[3]](https://bugs.openjdk.org/browse/JDK-8146115) [[4]](https://github.com/uber-go/automaxprocs)。
+- **每个 PID Namespace 的 `PID 1` 默认带 `SIGNAL_UNKILLABLE` 护盾，既吞掉未捕获的 `SIGTERM`，又承担全空间孤儿僵尸收割义务**。内核 `sig_task_ignored()` 规定：凡 `PID 1` 未显式通过 `sigaction()` 注册处理函数的信号都会静默丢弃 [[5]](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html)。Shell 格式 `CMD java ...` 会使 `/bin/sh` 占据 `PID 1`，令滚动发布等待 30 s 后遭宿主机 `SIGKILL` 强杀。若业务派生子进程却不调用 `waitpid()`，残留 `Z` 态僵尸将跨容器耗尽宿主机全局 `pid_max`（传统默认 32768），须引入 `tini` / `dumb-init` 或开启 Pod 共享进程空间 [[6]](https://github.com/krallin/tini) [[7]](https://github.com/Yelp/dumb-init) [[8]](https://kubernetes.io/docs/tasks/configure-pod-container/share-process-namespace/)。
+- **宿主机 `MS_SHARED` 挂载点遭遇异常自绑定或失控的 `Bidirectional` 传播时，挂载表呈 $`2^k`$ 指数爆炸并拖死节点 PLEG**。`systemd` 默认将挂载点重挂为 `MS_SHARED` [[9]](https://man7.org/linux/man-pages/man7/mount_namespaces.7.html)。若开启 `Bidirectional` 传播的存储插件 [[10]](https://kubernetes.io/docs/concepts/storage/volumes/#mount-propagation) 在共享目录上异常循环自绑定，仅 16 轮即从 1 条膨胀至 65,536 条（超 6.5 万项），第 17 轮撞上单空间 `fs.mount-max = 100000` 硬上限返回 `-ENOSPC`。数万行 `/proc/1/mountinfo` 扫描（估算可达数百毫秒至秒级）会引发 `namespace_sem` 锁争用与 `NodeNotReady`。
+- **未开 User Namespace 时容器 `uid 0` 即宿主机真 `root`，而 IPC `/dev/shm` 默认 64 MiB 是无 OOM 崩溃（退出码 135）的主因**。`CLONE_NEWUSER` 配合 Linux 5.12+ 的 `idmapped mounts` 可在免递归 `chown` 的前提下，将容器 `uid 0` 映射至宿主机非特权 UID（如 100000+），阻断 `CVE-2019-5736` 类覆写宿主机二进制逃逸 [[11]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/127-user-namespaces) [[12]](https://docs.kernel.org/filesystems/idmappings.html) [[13]](https://www.openwall.com/lists/oss-security/2019/02/11/2)。PyTorch `DataLoader` 或 Chromium 写满默认 64 MiB 的 `/dev/shm` 时，会在缺页路径收到 `SIGBUS`（退出码 135）崩溃退出且无 OOM 日志。
 - **容器进程清空不等于 Namespace 销毁，未关闭的 `/proc/<pid>/ns/*` 句柄与残留挂载会制造 Dying Namespace 内存泄露**。名字空间随 `ns_common.count` 归零才释放；探针漏关 `fd` 或 CNI 残留 `/var/run/netns/*` 挂载会让单空间平均 2.5 MiB 的 `net_namespace` Slab 与 Percpu 槽位常驻，4000 个残留实例即占用 9.77 GiB 内核内存并触发 `ENOMEM`。
 
 本篇从容器名字空间展开四个工程维度。隔离与防护侧剖析八大 Namespace 可见性边界、`pivot_root` 与 User Namespace 权限降级；执行与调度侧揭示 `/proc/cpuinfo` 失真引发的线程风暴与 `PID 1` 信号阻塞。地址与容量侧量化 `/dev/shm` 64 MiB 缺页 `SIGBUS`、僵尸 `task_struct` 槽位及 Dying Namespace 对 Slab/Percpu 池的蚕食；持久化与吞吐侧拆解共享子树传播风暴对容器启停吞吐的冲击。容器网络数据面（`veth`、网桥与 CNI）见兄弟书稿 [`SRE-Network` NET-14](https://zyaochen.github.io/sre-network/14-container-cni/)，本篇聚焦宿主机内核对象生命周期与泄露治理。
@@ -25,11 +25,11 @@
 
 ## 第 1 章 · Linux 八大 Namespace 全景、`nsproxy` 内核指针与 `/proc` 视图泄露
 
-翻遍整棵 Linux 内核源码树，找不到任何一个名为 `struct container` 的结构体。OCI 运行时（`runc` 或 `crun`）创建容器时，在内核侧只组合了三项机制：用 Namespace 裁剪进程可见的名字表，用 cgroups（见 `SYS-11`）约束物理资源配额，再用 seccomp / Capabilities / LSM（见 `SYS-13`）收敛系统调用面 [[15]](https://github.com/opencontainers/runtime-spec)。
+翻遍整棵 Linux 内核源码树，找不到任何一个名为 `struct container` 的结构体。OCI 运行时（`runc` 或 `crun`）创建容器时，在内核侧只组合了三项机制：用 Namespace 裁剪进程可见的名字表，用 cgroups（见 `SYS-11`）约束物理资源配额，再用 seccomp / Capabilities / LSM（见 `SYS-13`）收敛系统调用面 [[14]](https://github.com/opencontainers/runtime-spec)。
 
 ### 1.1 `task_struct -> nsproxy` 指针结构与八大 Namespace 演进全景
 
-自 2002 年 Linux 2.4.19 引入 Mount Namespace 起，至 2020 年 Linux 5.6 合入 Time Namespace，内核逐步拼齐了现代容器依赖的 8 类（八大）Namespace [[1]](https://lwn.net/Articles/531114/) [[2]](https://man7.org/linux/man-pages/man7/namespaces.7.html) [[3]](https://man7.org/linux/man-pages/man7/time_namespaces.7.html)。在 `include/linux/nsproxy.h` 中，每个线程的 `struct task_struct` 通过二级指针 `nsproxy` 共享视图，唯独 `user_namespace` 直接挂在安全凭证 `task_struct->cred->user_ns` 下：
+自 2002 年 Linux 2.4.19 引入 Mount Namespace 起，至 2020 年 Linux 5.6 合入 Time Namespace，内核逐步拼齐了现代容器依赖的 8 类（八大）Namespace [[1]](https://lwn.net/Articles/531114/) [[2]](https://man7.org/linux/man-pages/man7/namespaces.7.html) [[15]](https://man7.org/linux/man-pages/man7/time_namespaces.7.html)。在 `include/linux/nsproxy.h` 中，每个线程的 `struct task_struct` 通过二级指针 `nsproxy` 共享视图，唯独 `user_namespace` 直接挂在安全凭证 `task_struct->cred->user_ns` 下：
 
 ```c
 /* Linux 6.x: include/linux/nsproxy.h (核心字段) */
@@ -46,7 +46,7 @@ struct nsproxy {
 };
 ```
 
-注意结构体中的 `pid_ns_for_children` 与 `time_ns_for_children`：调用 `unshare(CLONE_NEWPID)` 或 `setns()` 切入新 PID 空间时，当前进程自身的 PID 保持不变，以防用户态 `getpid()` 缓存与线程库错乱；唯有后续 `fork()` 的子进程才会落入新空间并成为其中的 `PID 1` [[9]](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html)。`time` Namespace（Linux 5.6+）通过每空间偏移量隔离 `CLOCK_MONOTONIC` 与 `CLOCK_BOOTTIME`，解决了容器热迁移（CRIU）恢复后的单调时钟跳变及测试时钟偏移需求，但墙钟 `CLOCK_REALTIME` 仍与宿主机全局同步 [[3]](https://man7.org/linux/man-pages/man7/time_namespaces.7.html)。
+注意结构体中的 `pid_ns_for_children` 与 `time_ns_for_children`：调用 `unshare(CLONE_NEWPID)` 或 `setns()` 切入新 PID 空间时，当前进程自身的 PID 保持不变，以防用户态 `getpid()` 缓存与线程库错乱；唯有后续 `fork()` 的子进程才会落入新空间并成为其中的 `PID 1` [[5]](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html)。`time` Namespace（Linux 5.6+）通过每空间偏移量隔离 `CLOCK_MONOTONIC` 与 `CLOCK_BOOTTIME`，解决了容器热迁移（CRIU）恢复后的单调时钟跳变及测试时钟偏移需求，但墙钟 `CLOCK_REALTIME` 仍与宿主机全局同步 [[15]](https://man7.org/linux/man-pages/man7/time_namespaces.7.html)。
 
 ![Linux 八大 Namespace 演进版本、隔离视图与宿主机漏出风险](assets/10-linux-namespaces/fig-02.svg)
 
@@ -60,7 +60,7 @@ struct nsproxy {
 2. **`unshare(flags)`**：不创建新进程，直接将调用线程从原共享 `nsproxy` 中剥离并换上新名字空间。
 3. **`setns(int fd, int nstype)`**：容器 `exec` 与线上排障的核心接口。每个进程在 `/proc/<pid>/ns/*` 下暴露指向 `nsfs` 的句柄（括号内十进制数为全局唯一 inode 号）；打开该文件获得 `fd` 后调用 `setns()`，即可将当前线程切入目标容器空间。
 
-线上排障精简版 Distroless 容器时，应遵循「只切目标空间、复用宿主机可信二进制」原则 [[4]](https://man7.org/linux/man-pages/man1/nsenter.1.html)：
+线上排障精简版 Distroless 容器时，应遵循「只切目标空间、复用宿主机可信二进制」原则 [[16]](https://man7.org/linux/man-pages/man1/nsenter.1.html)：
 
 ```bash
 # 对比宿主机 PID 1 与容器进程 (宿主机 PID 28450) 的 nsfs inode
@@ -82,7 +82,7 @@ $ nsenter -t 28450 -n tcpdump -i eth0 -nn -c 20 port 8080
 
 尽管容器挂载了独立的 `/proc`，但内核 `fs/proc/` 中仅 `/proc/<pid>/` 绑定了 `pid_namespace`。`/proc/cpuinfo`、`/proc/meminfo`、`/proc/loadavg`、`/proc/uptime` 直接读取内核全局 `cpu_online_mask`、`totalram_pages()` 与 `avenrun[]`，无视调用者所属的 cgroup 限额。同理，若宿主机 `sysctl kernel.dmesg_restrict = 0`，普通容器敲 `dmesg` 即可读取整机内核日志与地址。
 
-在 64 核、256 GiB 宿主机上部署限额 2 核（CFS `quota = 200 ms, period = 100 ms`）、4 GiB 的容器时，视图与配额的错位会直接触发线程风暴 [[5]](https://bugs.openjdk.org/browse/JDK-8146115) [[6]](https://github.com/uber-go/automaxprocs)：
+在 64 核、256 GiB 宿主机上部署限额 2 核（CFS `quota = 200 ms, period = 100 ms`）、4 GiB 的容器时，视图与配额的错位会直接触发线程风暴 [[3]](https://bugs.openjdk.org/browse/JDK-8146115) [[4]](https://github.com/uber-go/automaxprocs)：
 
 - **旧版 JVM 误判**：`JDK 8u191` / `JDK 10` 前（或关闭 `-XX:+UseContainerSupport`）读取宿主机 64 核与 256 GiB，默认最大堆按 1/4 设为 64 GiB 导致快速内存溢出；ParallelGC 线程数按 $`8 + \lfloor (64 - 8) \times 5 / 8 \rfloor = 43`$ 拉起 43 个回收线程。注：`8u131` 仅引入实验性堆内存参数 `-XX:+UseCGroupMemoryLimitForHeap`，不含 CPU 配额感知。
 - **Go 运行时误判**：`Go 1.25` 之前未引入 `automaxprocs` 的 Go 服务通过 `sched_getaffinity()` 读到全部 64 个在线核，将 `GOMAXPROCS` 设为 64。自 `Go 1.25+` 起，运行时已默认按 cgroup CPU 带宽上限收敛 `GOMAXPROCS`。
@@ -102,7 +102,7 @@ effective 2.00 cores, burn 100.00 ms, throttle stall 0.00 ms
 
 64 个线程齐跑仅需 $`200 / 64 = 3.125\text{ ms}`$（3.12 ms）便烧光整个 100 ms 周期的配额，容器随即被内核强行冻结 96.88 ms；43 个 GC 线程并发回收同样烧 4.65 ms 后停顿 95.35 ms，令 `p99` 尾延迟多出近百毫秒毛刺。
 
-生产治理分两条路线。一是语言运行时原生感知 cgroup（主流标准）：`JDK 11` / `JDK17+` 默认启用 `-XX:+UseContainerSupport` [[5]](https://bugs.openjdk.org/browse/JDK-8146115)，Go 升级至 `Go 1.25+` 或在旧版本接入 `go.uber.org/automaxprocs` 按 `quota / period` 自动修正 `GOMAXPROCS` [[6]](https://github.com/uber-go/automaxprocs)。二是对写死读 `/proc` 的传统 C++/脚本负载挂载 LXCFS [[7]](https://github.com/lxc/lxcfs)，通过 FUSE 将 `/var/lib/lxcfs/proc/*` 绑定遮蔽进容器；此时须防范 `lxcfs` 守护进程崩溃导致存量容器读 `/proc/meminfo` 报 `Transport endpoint is not connected`（`ENOTCONN`）。
+生产治理分两条路线。一是语言运行时原生感知 cgroup（主流标准）：`JDK 11` / `JDK17+` 默认启用 `-XX:+UseContainerSupport` [[3]](https://bugs.openjdk.org/browse/JDK-8146115)，Go 升级至 `Go 1.25+` 或在旧版本接入 `go.uber.org/automaxprocs` 按 `quota / period` 自动修正 `GOMAXPROCS` [[4]](https://github.com/uber-go/automaxprocs)。二是对写死读 `/proc` 的传统 C++/脚本负载挂载 LXCFS [[17]](https://github.com/lxc/lxcfs)，通过 FUSE 将 `/var/lib/lxcfs/proc/*` 绑定遮蔽进容器；此时须防范 `lxcfs` 守护进程崩溃导致存量容器读 `/proc/meminfo` 报 `Transport endpoint is not connected`（`ENOTCONN`）。
 
 ## 第 2 章 · PID Namespace 嵌套树与容器 PID 1 的两类典型问题
 
@@ -110,7 +110,7 @@ effective 2.00 cores, burn 100.00 ms, throttle stall 0.00 ms
 
 ### 2.1 多层 `struct pid`、`NSpid` 双重身份与命名空间级连清场
 
-PID Namespace 支持最多 32 层树状嵌套 [[8]](https://lwn.net/Articles/531419/) [[9]](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html)。宿主机根空间 `init_pid_ns` 为第 0 层，容器空间为第 1 层。内核在 `include/linux/pid.h` 中用变长尾数组 `numbers[]` 记录同一线程在各祖先层的全部 PID：
+PID Namespace 支持最多 32 层树状嵌套 [[18]](https://lwn.net/Articles/531419/) [[5]](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html)。宿主机根空间 `init_pid_ns` 为第 0 层，容器空间为第 1 层。内核在 `include/linux/pid.h` 中用变长尾数组 `numbers[]` 记录同一线程在各祖先层的全部 PID：
 
 ```c
 /* Linux 6.x: include/linux/pid.h */
@@ -136,13 +136,13 @@ NSpid:  28450   1
 # 第 1 列 28450 为宿主机全局 PID，第 2 列 1 说明该进程正是该容器内的 PID 1
 ```
 
-内核 `zap_pid_ns_processes()` 规定：一旦某 PID Namespace 的 `PID 1` 终止，内核立即向该空间内所有尚存进程广播 `SIGKILL`，并封禁该空间后续一切 `fork()` 调用 [[9]](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html)。
+内核 `zap_pid_ns_processes()` 规定：一旦某 PID Namespace 的 `PID 1` 终止，内核立即向该空间内所有尚存进程广播 `SIGKILL`，并封禁该空间后续一切 `fork()` 调用 [[5]](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html)。
 
 ### 2.2 问题一：`SIGNAL_UNKILLABLE` 信号护盾与滚动发布 30 s 硬强杀
 
 线上常遇怪象：服务代码已实现 `SIGTERM` 优雅停机钩子，但在 Kubernetes 滚动发布时，Pod 总会卡满 `terminationGracePeriodSeconds`（默认 30 s）才消失，伴随网关刷出一批 502 错误。根源在于内核 `PID 1` 信号免疫规则与 `Dockerfile` Shell 启动格式的叠加。
 
-为防止误杀 `init`，内核在初始化任意 PID Namespace 首进程时都会置位 `SIGNAL_UNKILLABLE`，并在 `kernel/signal.c` 的 `sig_task_ignored()` 中执行两条硬规则 [[9]](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html)：
+为防止误杀 `init`，内核在初始化任意 PID Namespace 首进程时都会置位 `SIGNAL_UNKILLABLE`，并在 `kernel/signal.c` 的 `sig_task_ignored()` 中执行两条硬规则 [[5]](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html)：
 
 1. **本空间内发出的信号**：只要 `PID 1` 保持默认 `SIG_DFL`（未调用 `sigaction()` 显式注册处理函数），即便在容器内敲 `kill -9 1` 也一律被内核直接丢弃。
 2. **父空间（宿主机 `kubelet`）发出的信号**：未注册处理函数的 `SIGTERM` / `SIGINT` 照样被静默吞掉；唯有来自祖先空间的 `SIGKILL` 与 `SIGSTOP` 能穿透护盾强杀容器 `PID 1`。
@@ -162,7 +162,7 @@ CMD ["java", "-jar", "/app/order.jar"]
 
 ### 2.3 问题二：孤儿进程托孤与僵尸堆积耗尽全局 `pid_max`
 
-当父进程先于子进程退出时，内核 `find_new_reaper()` 会将孤儿进程过继给当前 PID Namespace 的 `child_reaper`，也就是容器 `PID 1` [[9]](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html)。子进程退出进入 `EXIT_ZOMBIE`（`Z` 态）后，虽已释放用户态内存，但仍保留内核 `task_struct` 并同时霸占容器局部 PID 与宿主机 Level 0 全局 PID 各 1 个槽位，直到父进程调用 `waitpid()` 收割。
+当父进程先于子进程退出时，内核 `find_new_reaper()` 会将孤儿进程过继给当前 PID Namespace 的 `child_reaper`，也就是容器 `PID 1` [[5]](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html)。子进程退出进入 `EXIT_ZOMBIE`（`Z` 态）后，虽已释放用户态内存，但仍保留内核 `task_struct` 并同时霸占容器局部 PID 与宿主机 Level 0 全局 PID 各 1 个槽位，直到父进程调用 `waitpid()` 收割。
 
 若容器 `PID 1`（如 `/bin/sh` 或未调 `waitpid` 的业务进程）对托孤而来的孙进程（健康检查脚本、`ffmpeg`、`chromium` 子进程）不闻不问，僵尸便会持续累积。在传统 `sysctl kernel.pid_max = 32768` 的宿主机上（扣除常规系统线程后假设余 30,000 个槽位），单容器每分钟仅泄漏 18 个僵尸：
 
@@ -176,8 +176,8 @@ $$
 
 ![容器 PID 1 信号转发与僵尸进程收割三套方案选型对比](assets/10-linux-namespaces/fig-04.svg)
 
-1. **`tini` / `dumb-init` 包装（生产通用首选）**：仅数十 `KiB` 的静态二进制占据 `PID 1`，显式注册信号处理器向子进程（`dumb-init` 默认向整个子进程组）透传 `SIGTERM`，并循环执行 `waitpid(-1, &status, WNOHANG)` 自动收割一切孤儿僵尸 [[10]](https://github.com/krallin/tini) [[11]](https://github.com/Yelp/dumb-init)。
-2. **Pod 共享进程空间（`shareProcessNamespace: true`）**：同 Pod 所有容器共享由沙箱根容器 `registry.k8s.io/pause:3.9` 创建的 PID Namespace [[12]](https://kubernetes.io/docs/tasks/configure-pod-container/share-process-namespace/)。`pause:3.9` 稳居 `PID 1` 负责收割僵尸，业务首进程变为普通非 1 PID 直接响应信号；适用于 Sidecar 诊断，但同 Pod 容器间进程互相可见，需留意安全边界。
+1. **`tini` / `dumb-init` 包装（生产通用首选）**：仅数十 `KiB` 的静态二进制占据 `PID 1`，显式注册信号处理器向子进程（`dumb-init` 默认向整个子进程组）透传 `SIGTERM`，并循环执行 `waitpid(-1, &status, WNOHANG)` 自动收割一切孤儿僵尸 [[6]](https://github.com/krallin/tini) [[7]](https://github.com/Yelp/dumb-init)。
+2. **Pod 共享进程空间（`shareProcessNamespace: true`）**：同 Pod 所有容器共享由沙箱根容器 `registry.k8s.io/pause:3.9` 创建的 PID Namespace [[8]](https://kubernetes.io/docs/tasks/configure-pod-container/share-process-namespace/)。`pause:3.9` 稳居 `PID 1` 负责收割僵尸，业务首进程变为普通非 1 PID 直接响应信号；适用于 Sidecar 诊断，但同 Pod 容器间进程互相可见，需留意安全边界。
 3. **单进程 Exec 直跑**：仅限绝不派生子进程且已显式捕获 `SIGTERM` 的静态服务，必须配合 `pids.max` 配额备用保障。
 
 ## 第 3 章 · Mount Namespace、`pivot_root` 与共享子树挂载传播风暴
@@ -186,9 +186,9 @@ Mount Namespace（宏名 `CLONE_NEWNS`）牵动着 VFS 复杂的共享子树（S
 
 ### 3.1 为什么 `chroot` 极易越狱，而 OCI 运行时必须用 `pivot_root`？
 
-`chroot()` 从未作为安全边界设计 [[21]](https://man7.org/linux/man-pages/man2/chroot.2.html)：它仅修改进程 `fs->root` 指针，既不隔离挂载表也不卸载宿主机根。保有 `CAP_SYS_CHROOT` 的进程只需先 `open(".", O_RDONLY)` 保存当前目录句柄，再对子目录调二次 `chroot("sub")` 将 `fs->root` 移至下方，随后 `fchdir(fd)` 回到新根上方一路 `chdir("..")` 即可直抵宿主机真实 `/` 越狱。
+`chroot()` 从未作为安全边界设计 [[19]](https://man7.org/linux/man-pages/man2/chroot.2.html)：它仅修改进程 `fs->root` 指针，既不隔离挂载表也不卸载宿主机根。保有 `CAP_SYS_CHROOT` 的进程只需先 `open(".", O_RDONLY)` 保存当前目录句柄，再对子目录调二次 `chroot("sub")` 将 `fs->root` 移至下方，随后 `fchdir(fd)` 回到新根上方一路 `chdir("..")` 即可直抵宿主机真实 `/` 越狱。
 
-OCI 运行时 `runc` 则在 `CLONE_NEWNS` 空间内采用 `pivot_root` + 懒卸载旧根，完全消除宿主机挂载引用 [[13]](https://man7.org/linux/man-pages/man2/pivot_root.2.html) [[15]](https://github.com/opencontainers/runtime-spec)：
+OCI 运行时 `runc` 则在 `CLONE_NEWNS` 空间内采用 `pivot_root` + 懒卸载旧根，完全消除宿主机挂载引用 [[20]](https://man7.org/linux/man-pages/man2/pivot_root.2.html) [[14]](https://github.com/opencontainers/runtime-spec)：
 
 ```c
 /* runc 容器根切换核心系统调用链 */
@@ -208,7 +208,7 @@ fchdir(newroot); close(oldroot); close(newroot);
 
 ### 3.2 共享子树（Shared Subtrees）四态传播表与 Peer Group
 
-为兼顾「容器运行期动态感知宿主机 CSI 新挂卷」与「阻止容器内挂载反向污染宿主机」，Linux VFS 定义了四种挂载传播状态 [[14]](https://docs.kernel.org/filesystems/sharedsubtree.html)：
+为兼顾「容器运行期动态感知宿主机 CSI 新挂卷」与「阻止容器内挂载反向污染宿主机」，Linux VFS 定义了四种挂载传播状态 [[21]](https://docs.kernel.org/filesystems/sharedsubtree.html)：
 
 ![共享子树四态传播决定挂载边界，双向共享极易反向污染宿主机](assets/10-linux-namespaces/fig-05.svg)
 
@@ -216,10 +216,10 @@ fchdir(newroot); close(oldroot); close(newroot);
 |---|---|---|---|---|
 | `MS_SHARED` | `shared:N` | `Bidirectional` | 同对等组（Peer Group `N`）双向全网广播 | 容器化 CSI Node / FUSE 守护进程（高危） |
 | `MS_SLAVE` | `master:N` | `HostToContainer` | 单向下游接收主节点事件，内部变动不外传 | OCI 容器根默认态；动态承接宿主机新挂子卷 |
-| `MS_PRIVATE` | 无标记 | `None`（默认） | 双向完全隔离，互不传播 | 常规业务 Pod 的安全默认值 [[20]](https://kubernetes.io/docs/concepts/storage/volumes/#mount-propagation) |
+| `MS_PRIVATE` | 无标记 | `None`（默认） | 双向完全隔离，互不传播 | 常规业务 Pod 的安全默认值 [[10]](https://kubernetes.io/docs/concepts/storage/volumes/#mount-propagation) |
 | `MS_UNBINDABLE` | `unbindable` | 无直接暴露 | 私有且禁止被 `mount --bind` | 阻断递归 `--rbind` 自绑定循环 |
 
-现代 `systemd` 宿主机在初始化时默认执行 `mount(NULL, "/", NULL, MS_REC | MS_SHARED, NULL)` 将 `/` 设为 `shared` [[22]](https://man7.org/linux/man-pages/man7/mount_namespaces.7.html)。通过 `/proc/<pid>/mountinfo` 第 7 列即可核验主从对等组关系：
+现代 `systemd` 宿主机在初始化时默认执行 `mount(NULL, "/", NULL, MS_REC | MS_SHARED, NULL)` 将 `/` 设为 `shared` [[9]](https://man7.org/linux/man-pages/man7/mount_namespaces.7.html)。通过 `/proc/<pid>/mountinfo` 第 7 列即可核验主从对等组关系：
 
 ```bash
 $ awk '$5=="/" || $5=="/var/lib/kubelet" {print $1, $5, $7}' /proc/1/mountinfo
@@ -234,7 +234,7 @@ $ awk '$5=="/data" {print $1, $5, $7}' /proc/28450/mountinfo
 一旦违背单向原则，共享子树会在节点上触发两类挂载膨胀：
 
 1. **`MS_SHARED` 目录异常循环自绑定（$`2^k`$ 指数爆炸）**：若初始化脚本在继承了 `MS_SHARED` 的目录（如 `/mnt/disks`）上未做幂等判断，因探针失败反复执行 `mount --bind /mnt/disks /mnt/disks`，每次新绑定都会广播给对等组全部成员。挂载条目按 $`M_k = M_0 \times 2^k`$ 翻倍，直至撞上单 Mount Namespace 硬上限 `sysctl fs.mount-max = 100000`。
-2. **多容器 `Bidirectional` 交叉复制（二次方膨胀）**：若单机 $`N`$ 个开启 `Bidirectional` 传播 [[20]](https://kubernetes.io/docs/concepts/storage/volumes/#mount-propagation) 的容器共享同一 `MS_SHARED` 父目录，每容器动态挂载 $`m`$ 个子卷且退出未卸载，对等组跨 `N + 1` 个挂载空间的总挂载项将按 $`M_{\text{total}} = (N + 1)(N \cdot m + 1)`$ 膨胀。当 $`N = 80, m = 10`$ 时，总计达 $`81 \times 801 = 64,881`$ 条 `vfsmount`（较初始 81 条父挂载净增 64,800 条）。
+2. **多容器 `Bidirectional` 交叉复制（二次方膨胀）**：若单机 $`N`$ 个开启 `Bidirectional` 传播 [[10]](https://kubernetes.io/docs/concepts/storage/volumes/#mount-propagation) 的容器共享同一 `MS_SHARED` 父目录，每容器动态挂载 $`m`$ 个子卷且退出未卸载，对等组跨 `N + 1` 个挂载空间的总挂载项将按 $`M_{\text{total}} = (N + 1)(N \cdot m + 1)`$ 膨胀。当 $`N = 80, m = 10`$ 时，总计达 $`81 \times 801 = 64,881`$ 条 `vfsmount`（较初始 81 条父挂载净增 64,800 条）。
 
 ![MS_SHARED 挂载点循环自绑定 16 次即突破 6.5 万项并逼近上限](assets/10-linux-namespaces/fig-06.svg)
 
@@ -256,11 +256,11 @@ $ awk '$5=="/data" {print $1, $5, $7}' /proc/28450/mountinfo
 
 ### 4.1 User Namespace（K8s 1.30+）与 `idmapped mounts` 免 `chown` 映射
 
-未启用 User Namespace（`CLONE_NEWUSER`，Linux 3.8）时，容器内的 `uid 0` 在宿主机内核 `cred->euid` 中就是货真价实的宿主机 `root`（`uid 0`） [[16]](https://lwn.net/Articles/532593/)。OCI 运行时虽默认仅保留 14 项基础 Capabilities，但一旦遭遇内核漏洞或运行时句柄泄露（如 `CVE-2019-5736`），攻击者即可凭宿主机 `uid 0` 身份直接覆写系统二进制文件。
+未启用 User Namespace（`CLONE_NEWUSER`，Linux 3.8）时，容器内的 `uid 0` 在宿主机内核 `cred->euid` 中就是货真价实的宿主机 `root`（`uid 0`） [[22]](https://lwn.net/Articles/532593/)。OCI 运行时虽默认仅保留 14 项基础 Capabilities，但一旦遭遇内核漏洞或运行时句柄泄露（如 `CVE-2019-5736`），攻击者即可凭宿主机 `uid 0` 身份直接覆写系统二进制文件。
 
-User Namespace 从两层切断该风险 [[16]](https://lwn.net/Articles/532593/)。一是通过 `/proc/<pid>/uid_map` 将容器内 0..65535 线性映射至宿主机非特权高段 UID（如 Pod A 用 100000..165535，Pod B 用 165536..231071），容器内感知仍为 `root`，在宿主机 VFS 权限检查前却只是普通无权用户。二是内核对涉及全局硬件的操作校验 `capable(CAP_SYS_ADMIN)`（针对根空间 `init_user_ns`），将容器内的特权封锁在子空间内。
+User Namespace 从两层切断该风险 [[22]](https://lwn.net/Articles/532593/)。一是通过 `/proc/<pid>/uid_map` 将容器内 0..65535 线性映射至宿主机非特权高段 UID（如 Pod A 用 100000..165535，Pod B 用 165536..231071），容器内感知仍为 `root`，在宿主机 VFS 权限检查前却只是普通无权用户。二是内核对涉及全局硬件的操作校验 `capable(CAP_SYS_ADMIN)`（针对根空间 `init_user_ns`），将容器内的特权封锁在子空间内。
 
-Kubernetes 直到 1.30（默认关闭 Beta）、1.33（默认开启 Beta）与 1.36（GA，`KEP-127` `spec.hostUsers: false`）才普及该特性 [[17]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/127-user-namespaces)，过去卡在镜像层文件属主全为磁盘 `uid 0`。早期无根容器被迫执行递归 `chown -R`，面对数十万小文件会导致分钟级冷启动阻塞与 OverlayFS 整层 Copy-up 写放大。Linux 5.12 引入的 Idmapped Mounts（`mount_setattr()` `MOUNT_ATTR_IDMAP`）消除了这一瓶颈 [[18]](https://docs.kernel.org/filesystems/idmappings.html)：
+Kubernetes 直到 1.30（默认关闭 Beta）、1.33（默认开启 Beta）与 1.36（GA，`KEP-127` `spec.hostUsers: false`）才普及该特性 [[11]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/127-user-namespaces)，过去卡在镜像层文件属主全为磁盘 `uid 0`。早期无根容器被迫执行递归 `chown -R`，面对数十万小文件会导致分钟级冷启动阻塞与 OverlayFS 整层 Copy-up 写放大。Linux 5.12 引入的 Idmapped Mounts（`mount_setattr()` `MOUNT_ATTR_IDMAP`）消除了这一瓶颈 [[12]](https://docs.kernel.org/filesystems/idmappings.html)：
 
 ```bash
 # K8s 1.30+ 开启 spec.hostUsers: false 后核验容器 UID 映射
@@ -273,7 +273,7 @@ $ cat /proc/31920/uid_map
 
 AI 训练推理（`SYS-18`）与浏览器渲染集群常遇到一类难查故障：容器突然以退出码 135（`128 + 7`，即 `SIGBUS`，日志打印 `Bus error`）崩溃，宿主机 `dmesg` 与 cgroup 却零 OOM 记录，容器总内存利用率甚至不足三成。
 
-根因在于 IPC Namespace 绑定的 `/dev/shm` 默认容量上限。Docker 与 `containerd` 默认将容器 `/dev/shm`（内存 `tmpfs`）限制在 64 MiB（`size=65536k`，与 OCI 规范示例一致 [[15]](https://github.com/opencontainers/runtime-spec)），需通过 `--shm-size` 或卷挂载显式调大。Kubernetes Pod 若未覆盖挂载该路径，哪怕申请了 512 GiB 内存，`/dev/shm` 依然只有 64 MiB。
+根因在于 IPC Namespace 绑定的 `/dev/shm` 默认容量上限。Docker 与 `containerd` 默认将容器 `/dev/shm`（内存 `tmpfs`）限制在 64 MiB（`size=65536k`，与 OCI 规范示例一致 [[14]](https://github.com/opencontainers/runtime-spec)），需通过 `--shm-size` 或卷挂载显式调大。Kubernetes Pod 若未覆盖挂载该路径，哪怕申请了 512 GiB 内存，`/dev/shm` 依然只有 64 MiB。
 
 ![并行计算与浏览器负载对 /dev/shm 需求远超默认 64 MiB 红线](assets/10-linux-namespaces/fig-07.svg)
 
@@ -326,9 +326,9 @@ $ find /proc/[0-9]*/fd \( -lname 'net:\[*\]' -o -lname 'mnt:\[*\]' -o -lname 'pi
 
 ### 5.1 【厂商公告】案例一：`CVE-2019-5736`：`runc` `/proc/self/exe` 句柄穿透覆写宿主机二进制
 
-- **冲击范围**：2019 年披露的 `CVE-2019-5736`（NVD CVSS v3.1 评分 8.6，披露邮件自评 7.2）影响 `runc <= 1.0-rc6` 且未启用 User Namespace、未以 SELinux `container_t` 约束的 Docker 与 Kubernetes 集群 [[19]](https://www.openwall.com/lists/oss-security/2019/02/11/2)。攻击者可借一次管理员 `kubectl exec` 或恶意镜像覆写宿主机 `runc` 二进制，在宿主机下次执行 `runc` 时获得 `root` 代码执行权限。
+- **冲击范围**：2019 年披露的 `CVE-2019-5736`（NVD CVSS v3.1 评分 8.6，披露邮件自评 7.2）影响 `runc <= 1.0-rc6` 且未启用 User Namespace、未以 SELinux `container_t` 约束的 Docker 与 Kubernetes 集群 [[13]](https://www.openwall.com/lists/oss-security/2019/02/11/2)。攻击者可借一次管理员 `kubectl exec` 或恶意镜像覆写宿主机 `runc` 二进制，在宿主机下次执行 `runc` 时获得 `root` 代码执行权限。
 - **逃逸机理**：运维执行 `docker exec` 时，宿主机 `/usr/bin/runc` 派生 `runc init` 调用 `setns()` 切入容器空间。若容器内入口被替换为 `#!/proc/self/exe`（或劫持动态库），内核会在容器空间内重执行 `runc` 自身，此时 `/proc/<runc-pid>/exe` 在 VFS 层直接绑定着宿主机根盘 `/usr/bin/runc` 的真实 inode。容器内恶意进程先只读打开获取 `/proc/self/fd/3`（运行期受 `ETXTBSY` 写保护）并循环轮询。待 `runc` 退出、内核撤销对可执行文件的 `ETXTBSY` 写保护后，已持有的 `/proc/self/fd/3` 仍指向宿主机 `runc` inode，攻击者即可凭未隔离的 `uid 0` 身份以 `O_WRONLY | O_TRUNC` 打开该句柄并覆写宿主机 `runc` 二进制。
-- **根治防线**：`runc` 引入 `memfd_create()` 将自身复制进带 `F_SEAL_WRITE` 密封锁的匿名内存文件后再切入容器 [[19]](https://www.openwall.com/lists/oss-security/2019/02/11/2)。架构侧开启 User Namespace（`hostUsers: false`）将容器 `uid 0` 映射为宿主机非特权 `uid 165536`，配合宿主机 `/usr` 只读挂载，可从权限与文件系统层面阻断此类宿主机二进制覆写路径。
+- **根治防线**：`runc` 引入 `memfd_create()` 将自身复制进带 `F_SEAL_WRITE` 密封锁的匿名内存文件后再切入容器 [[13]](https://www.openwall.com/lists/oss-security/2019/02/11/2)。架构侧开启 User Namespace（`hostUsers: false`）将容器 `uid 0` 映射为宿主机非特权 `uid 165536`，配合宿主机 `/usr` 只读挂载，可从权限与文件系统层面阻断此类宿主机二进制覆写路径。
 
 ### 5.2 【示意】案例二：无头浏览器容器 Shell 启动漏收僵尸，耗尽 32768 PID 瘫痪节点
 
@@ -351,7 +351,7 @@ $ builtin kill -9 19844   # 强杀该容器的 sh (PID 1)，内核 zap_pid_ns_pr
 ### 5.3 【示意】案例三：CSI 插件异常重挂触发 `MS_SHARED` 风暴，`mountinfo` 升至 82,000 行拖垮 PLEG
 
 - **故障现场**：存储 DaemonSet 升级后，多台节点连续报 `PLEG is not healthy: pleg was last seen active 3m18s ago` 反复失联，新调度 Pod 卡在创建阶段报 `no space left on device`。
-- **根因与整改**：宿主机 `/proc/1/mountinfo` 从正常 650 行涨至 82,000 行（文本超 18 MiB）。该插件开启了 `Bidirectional` 传播 [[20]](https://kubernetes.io/docs/concepts/storage/volumes/#mount-propagation)，启动脚本未做 `findmnt` 幂等检查便在 `MS_SHARED` 目录重复自绑定，叠加容器重建未执行懒卸载，导致每次扫描挂载表争抢 `namespace_sem` 耗时超 900–1200 ms 拖死 PLEG。整改后将普通容器降级为 `HostToContainer`（`MS_SLAVE`），脚本补齐幂等校验与 `umount -l`（`MNT_DETACH`），并上线 `mountinfo > 1000` 行告警。
+- **根因与整改**：宿主机 `/proc/1/mountinfo` 从正常 650 行涨至 82,000 行（文本超 18 MiB）。该插件开启了 `Bidirectional` 传播 [[10]](https://kubernetes.io/docs/concepts/storage/volumes/#mount-propagation)，启动脚本未做 `findmnt` 幂等检查便在 `MS_SHARED` 目录重复自绑定，叠加容器重建未执行懒卸载，导致每次扫描挂载表争抢 `namespace_sem` 耗时超 900–1200 ms 拖死 PLEG。整改后将普通容器降级为 `HostToContainer`（`MS_SLAVE`），脚本补齐幂等校验与 `umount -l`（`MNT_DETACH`），并上线 `mountinfo > 1000` 行告警。
 
 ![容器视图失真、僵尸堆积与名字空间泄露四分支排障决策树](assets/10-linux-namespaces/fig-09.svg)
 
@@ -390,45 +390,45 @@ $ builtin kill -9 19844   # 强杀该容器的 sh (PID 1)，内核 zap_pid_ns_pr
 
 [2] Linux man-pages Project. namespaces(7) — Overview of Linux Namespaces (2024) [https://man7.org/linux/man-pages/man7/namespaces.7.html](https://man7.org/linux/man-pages/man7/namespaces.7.html)
 
-[3] Linux man-pages Project. time_namespaces(7) — Overview of Linux Time Namespaces (2024) [https://man7.org/linux/man-pages/man7/time_namespaces.7.html](https://man7.org/linux/man-pages/man7/time_namespaces.7.html)
+[3] OpenJDK Project. JDK-8146115: Improve Docker Container Detection and Resource Configuration Usage (2018) [https://bugs.openjdk.org/browse/JDK-8146115](https://bugs.openjdk.org/browse/JDK-8146115)
 
-[4] Linux man-pages Project. nsenter(1) — Run Program in Different Namespaces (util-linux, 2024) [https://man7.org/linux/man-pages/man1/nsenter.1.html](https://man7.org/linux/man-pages/man1/nsenter.1.html)
+[4] Uber Open Source. automaxprocs: Automatically Set GOMAXPROCS to Match Linux Container CPU Quota (GitHub, 2024) [https://github.com/uber-go/automaxprocs](https://github.com/uber-go/automaxprocs)
 
-[5] OpenJDK Project. JDK-8146115: Improve Docker Container Detection and Resource Configuration Usage (2018) [https://bugs.openjdk.org/browse/JDK-8146115](https://bugs.openjdk.org/browse/JDK-8146115)
+[5] Linux man-pages Project. pid_namespaces(7) — overview of Linux PID namespaces (2024) [https://man7.org/linux/man-pages/man7/pid_namespaces.7.html](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html)
 
-[6] Uber Open Source. automaxprocs: Automatically Set GOMAXPROCS to Match Linux Container CPU Quota (GitHub, 2024) [https://github.com/uber-go/automaxprocs](https://github.com/uber-go/automaxprocs)
+[6] Thomas Orozco. tini — A Tiny but Valid init for Containers (GitHub, 2023) [https://github.com/krallin/tini](https://github.com/krallin/tini)
 
-[7] Canonical & Linux Containers. LXCFS — FUSE Filesystem for Containerized /proc Virtualization (GitHub, 2024) [https://github.com/lxc/lxcfs](https://github.com/lxc/lxcfs)
+[7] Yelp Engineering. dumb-init: A Simple Process Supervisor and Init System Designed to Run as PID 1 in Containers (GitHub, 2023) [https://github.com/Yelp/dumb-init](https://github.com/Yelp/dumb-init)
 
-[8] Michael Kerrisk. Namespaces in Operation, Part 3: PID Namespaces (LWN.net, 2013) [https://lwn.net/Articles/531419/](https://lwn.net/Articles/531419/)
+[8] Kubernetes Documentation. Share Process Namespace between Containers in a Pod (2024) [https://kubernetes.io/docs/tasks/configure-pod-container/share-process-namespace/](https://kubernetes.io/docs/tasks/configure-pod-container/share-process-namespace/)
 
-[9] Linux man-pages Project. pid_namespaces(7) — overview of Linux PID namespaces (2024) [https://man7.org/linux/man-pages/man7/pid_namespaces.7.html](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html)
+[9] Linux man-pages Project. mount_namespaces(7) — overview of Linux mount namespaces (2026) [https://man7.org/linux/man-pages/man7/mount_namespaces.7.html](https://man7.org/linux/man-pages/man7/mount_namespaces.7.html)
 
-[10] Thomas Orozco. tini — A Tiny but Valid init for Containers (GitHub, 2023) [https://github.com/krallin/tini](https://github.com/krallin/tini)
+[10] Kubernetes Documentation. Volumes — Mount propagation (2026) [https://kubernetes.io/docs/concepts/storage/volumes/#mount-propagation](https://kubernetes.io/docs/concepts/storage/volumes/#mount-propagation)
 
-[11] Yelp Engineering. dumb-init: A Simple Process Supervisor and Init System Designed to Run as PID 1 in Containers (GitHub, 2023) [https://github.com/Yelp/dumb-init](https://github.com/Yelp/dumb-init)
+[11] Kubernetes SIG-Node. KEP-127: Support User Namespaces (2026) [https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/127-user-namespaces](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/127-user-namespaces)
 
-[12] Kubernetes Documentation. Share Process Namespace between Containers in a Pod (2024) [https://kubernetes.io/docs/tasks/configure-pod-container/share-process-namespace/](https://kubernetes.io/docs/tasks/configure-pod-container/share-process-namespace/)
+[12] Christian Brauner & Linux Kernel Organization. Idmappings Documentation (Documentation/filesystems/idmappings.rst, 2024) [https://docs.kernel.org/filesystems/idmappings.html](https://docs.kernel.org/filesystems/idmappings.html)
 
-[13] Linux man-pages Project. pivot_root(2) — Change the Root Mount in a Mount Namespace (2024) [https://man7.org/linux/man-pages/man2/pivot_root.2.html](https://man7.org/linux/man-pages/man2/pivot_root.2.html)
+[13] Aleksa Sarai. CVE-2019-5736: runc container breakout (all versions) (oss-security, 2019) [https://www.openwall.com/lists/oss-security/2019/02/11/2](https://www.openwall.com/lists/oss-security/2019/02/11/2)
 
-[14] Linux Kernel Organization. Shared Subtrees Documentation (Documentation/filesystems/sharedsubtree.rst, 2024) [https://docs.kernel.org/filesystems/sharedsubtree.html](https://docs.kernel.org/filesystems/sharedsubtree.html)
+[14] Open Container Initiative. OCI Runtime Specification (GitHub) [https://github.com/opencontainers/runtime-spec](https://github.com/opencontainers/runtime-spec)
 
-[15] Open Container Initiative. OCI Runtime Specification (GitHub) [https://github.com/opencontainers/runtime-spec](https://github.com/opencontainers/runtime-spec)
+[15] Linux man-pages Project. time_namespaces(7) — Overview of Linux Time Namespaces (2024) [https://man7.org/linux/man-pages/man7/time_namespaces.7.html](https://man7.org/linux/man-pages/man7/time_namespaces.7.html)
 
-[16] Michael Kerrisk. Namespaces in Operation, Part 5: User Namespaces (LWN.net, 2013) [https://lwn.net/Articles/532593/](https://lwn.net/Articles/532593/)
+[16] Linux man-pages Project. nsenter(1) — Run Program in Different Namespaces (util-linux, 2024) [https://man7.org/linux/man-pages/man1/nsenter.1.html](https://man7.org/linux/man-pages/man1/nsenter.1.html)
 
-[17] Kubernetes SIG-Node. KEP-127: Support User Namespaces (2026) [https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/127-user-namespaces](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/127-user-namespaces)
+[17] Canonical & Linux Containers. LXCFS — FUSE Filesystem for Containerized /proc Virtualization (GitHub, 2024) [https://github.com/lxc/lxcfs](https://github.com/lxc/lxcfs)
 
-[18] Christian Brauner & Linux Kernel Organization. Idmappings Documentation (Documentation/filesystems/idmappings.rst, 2024) [https://docs.kernel.org/filesystems/idmappings.html](https://docs.kernel.org/filesystems/idmappings.html)
+[18] Michael Kerrisk. Namespaces in Operation, Part 3: PID Namespaces (LWN.net, 2013) [https://lwn.net/Articles/531419/](https://lwn.net/Articles/531419/)
 
-[19] Aleksa Sarai. CVE-2019-5736: runc container breakout (all versions) (oss-security, 2019) [https://www.openwall.com/lists/oss-security/2019/02/11/2](https://www.openwall.com/lists/oss-security/2019/02/11/2)
+[19] Linux man-pages Project. chroot(2) — change root directory (2026) [https://man7.org/linux/man-pages/man2/chroot.2.html](https://man7.org/linux/man-pages/man2/chroot.2.html)
 
-[20] Kubernetes Documentation. Volumes — Mount propagation (2026) [https://kubernetes.io/docs/concepts/storage/volumes/#mount-propagation](https://kubernetes.io/docs/concepts/storage/volumes/#mount-propagation)
+[20] Linux man-pages Project. pivot_root(2) — Change the Root Mount in a Mount Namespace (2024) [https://man7.org/linux/man-pages/man2/pivot_root.2.html](https://man7.org/linux/man-pages/man2/pivot_root.2.html)
 
-[21] Linux man-pages Project. chroot(2) — change root directory (2026) [https://man7.org/linux/man-pages/man2/chroot.2.html](https://man7.org/linux/man-pages/man2/chroot.2.html)
+[21] Linux Kernel Organization. Shared Subtrees Documentation (Documentation/filesystems/sharedsubtree.rst, 2024) [https://docs.kernel.org/filesystems/sharedsubtree.html](https://docs.kernel.org/filesystems/sharedsubtree.html)
 
-[22] Linux man-pages Project. mount_namespaces(7) — overview of Linux mount namespaces (2026) [https://man7.org/linux/man-pages/man7/mount_namespaces.7.html](https://man7.org/linux/man-pages/man7/mount_namespaces.7.html)
+[22] Michael Kerrisk. Namespaces in Operation, Part 5: User Namespaces (LWN.net, 2013) [https://lwn.net/Articles/532593/](https://lwn.net/Articles/532593/)
 
 ---
 

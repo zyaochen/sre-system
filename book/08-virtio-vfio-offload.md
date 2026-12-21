@@ -5,11 +5,11 @@
 
 ## 核心结论
 
-- **纯软件全模拟每次 MMIO/PIO 寄存器访问均触发同步重型 `VM-Exit`，单次 4 KiB I/O 耗费 35–50 μs（均值 45 μs）；Virtio 借共享环与异步通知将其压入微秒级**。QEMU 模拟 `e1000` 或 `IDE` 时，客户机每读写一次寄存器，物理核须从 `VMX Non-Root` 陷入宿主机 KVM 再退回 QEMU 用户态 [[1]](https://doi.org/10.1145/1400097.1400108)。OASIS Virtio 改用无锁环形队列批量提交 `16 B` 描述符，配合 `ioeventfd`（门铃旁路 QEMU）、`irqfd`（`APICv` 虚拟中断注入）与 `EVENT_IDX` 中断抑制，把内核态转发延迟压至 10–15 μs，轮询态更降至 3–5 μs [[2]](https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html) [[5]](https://docs.kernel.org/virt/kvm/api.html)。
+- **纯软件全模拟每次 MMIO/PIO 寄存器访问均触发同步重型 `VM-Exit`，单次 4 KiB I/O 耗费 35–50 μs（均值 45 μs）；Virtio 借共享环与异步通知将其压入微秒级**。QEMU 模拟 `e1000` 或 `IDE` 时，客户机每读写一次寄存器，物理核须从 `VMX Non-Root` 陷入宿主机 KVM 再退回 QEMU 用户态 [[1]](https://doi.org/10.1145/1400097.1400108)。OASIS Virtio 改用无锁环形队列批量提交 `16 B` 描述符，配合 `ioeventfd`（门铃旁路 QEMU）、`irqfd`（`APICv` 虚拟中断注入）与 `EVENT_IDX` 中断抑制，把内核态转发延迟压至 10–15 μs，轮询态更降至 3–5 μs [[2]](https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html) [[3]](https://docs.kernel.org/virt/kvm/api.html)。
 - **Virtio 1.1+ `Packed Virtqueue` 合 `3 张独立表` 为 `1 张描述符环`，将每次收发跨越的 `64 B` 缓存行从 `3–4 条` 减至 `1–2 条`**。Virtio 1.0 `Split` 环将 `16 B + 2 B + 8 B` 元数据分置三处，诱发跨核缓存失效并迫使卸载网卡发起 2–3 次 离散 PCIe 读；紧凑环原地翻转 `AVAIL/USED` 位，减少离散 PCIe 事务与缓存行失效，提升单核小包转发效率 [[2]](https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html) [[4]](https://www.redhat.com/en/blog/packed-virtqueue-how-reduce-overhead-virtio)。
-- **数据面经四次下沉，4 KiB 随机读吞吐从 `180k IOPS` 跃升逾 27 倍 达 `5.0M IOPS`**。内核 `vhost` 省去 QEMU 切换（示意路径开销 12 μs、`600k IOPS`）[[3]](https://www.redhat.com/en/blog/deep-dive-virtio-networking-and-vhost-net)。`vhost-user` 经 `AF_UNIX` 传递 `memfd` / 大页描述符，令 SPDK / OVS-DPDK 直读客户机 `2 MiB / 1 GiB` 大页实现 `0 次拷贝`（示意 3.5 μs、`2.4M IOPS`），但轮询核常驻 100%，且须配 `reconnect=3` 与 `inflight` 防后端重启挂死虚机 [[7]](https://www.qemu.org/docs/master/interop/vhost-user.html) [[8]](https://spdk.io/doc/vhost.html) [[20]](https://www.qemu.org/docs/master/interop/vhost-user.html#inflight-i-o-tracking)。
-- **SR-IOV + VFIO 直通达 1.5–2.0 μs 延迟与 `0 核` 转发开销，但受制于 `IOMMU Group` 原子隔离与热迁移盲区；`vDPA` 解耦控制面与硬件数据面解决这一矛盾**。`VFIO` 强制同一 `IOMMU Group` 内所有非桥设备整体解绑宿主机驱动并锁死客户机内存 [[11]](https://docs.kernel.org/driver-api/vfio.html)。传统 `VF` 直通耦合厂商驱动且硬件 DMA 绕过 EPT 脏页追踪；Linux `vDPA` 让网卡硬件直跑标准 `Virtqueue`，控制面由内核拦截辅助热迁移 [[15]](https://www.redhat.com/en/blog/introduction-vdpa-kernel-framework)。
-- **定制 PCIe DPU（AWS Nitro / CIPU）剥离网络与存储栈，免除宿主机 `8%–16%` 物理核开销并统一虚拟机与裸金属架构**。DPU 向主板直接呈递硬件模拟的 NVMe 与 Virtio/ENA 设备，免去宿主机轮询物理核占用，零 Hypervisor 即可交付弹性裸金属 [[16]](https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/security-design-of-aws-nitro-system.html)。按本文示意路径开销模型，其均值 1.8 μs、`p99` 3.6 μs，较内核 `vhost-scsi` 的 20.0 μs 压低 82%。
+- **数据面经四次下沉，4 KiB 随机读吞吐从 `180k IOPS` 跃升逾 27 倍 达 `5.0M IOPS`**。内核 `vhost` 省去 QEMU 切换（示意路径开销 12 μs、`600k IOPS`）[[5]](https://www.redhat.com/en/blog/deep-dive-virtio-networking-and-vhost-net)。`vhost-user` 经 `AF_UNIX` 传递 `memfd` / 大页描述符，令 SPDK / OVS-DPDK 直读客户机 `2 MiB / 1 GiB` 大页实现 `0 次拷贝`（示意 3.5 μs、`2.4M IOPS`），但轮询核常驻 100%，且须配 `reconnect=3` 与 `inflight` 防后端重启挂死虚机 [[6]](https://www.qemu.org/docs/master/interop/vhost-user.html) [[7]](https://spdk.io/doc/vhost.html) [[8]](https://www.qemu.org/docs/master/interop/vhost-user.html#inflight-i-o-tracking)。
+- **SR-IOV + VFIO 直通达 1.5–2.0 μs 延迟与 `0 核` 转发开销，但受制于 `IOMMU Group` 原子隔离与热迁移盲区；`vDPA` 解耦控制面与硬件数据面解决这一矛盾**。`VFIO` 强制同一 `IOMMU Group` 内所有非桥设备整体解绑宿主机驱动并锁死客户机内存 [[9]](https://docs.kernel.org/driver-api/vfio.html)。传统 `VF` 直通耦合厂商驱动且硬件 DMA 绕过 EPT 脏页追踪；Linux `vDPA` 让网卡硬件直跑标准 `Virtqueue`，控制面由内核拦截辅助热迁移 [[10]](https://www.redhat.com/en/blog/introduction-vdpa-kernel-framework)。
+- **定制 PCIe DPU（AWS Nitro / CIPU）剥离网络与存储栈，免除宿主机 `8%–16%` 物理核开销并统一虚拟机与裸金属架构**。DPU 向主板直接呈递硬件模拟的 NVMe 与 Virtio/ENA 设备，免去宿主机轮询物理核占用，零 Hypervisor 即可交付弹性裸金属 [[11]](https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/security-design-of-aws-nitro-system.html)。按本文示意路径开销模型，其均值 1.8 μs、`p99` 3.6 μs，较内核 `vhost-scsi` 的 20.0 μs 压低 82%。
 
 本篇从虚拟化 I/O 栈展开四个工程维度。执行与调度侧核算重型/轻量级 `VM-Exit`、内核 `vhost` 抢占与 `vhost-user` 100% 专核轮询隔离；地址与容量侧贯通 `GPA → HVA` 共享大页映射、`VFIO` 全量 `memlock` 锁页与 IOMMU 页表固定。持久化与吞吐侧对比五档路径的 4 KiB 均值/`p99` 延迟、队列深度与微突发丢包；隔离与防护侧审视 `IOMMU Group`、PCIe ACS、`vhost-user` 重连自愈与 DPU 固件安全芯片。文中容量用二进制 `B / KiB / MiB / GiB`，吞吐用十进制 `GB/s`（$`10^9\text{ B/s}`$）与 `Gbps`。跨机隧道封装（VXLAN / Geneve / EVPN）详见 [`SRE-Network` NET-08](https://zyaochen.github.io/sre-network/08-overlay-evpn-dpu/)，本篇聚焦宿主机内存共享、轮询核开销与 PCIe/DPU 硬件边界。
 
@@ -32,7 +32,7 @@
 为兼容未装半虚拟化驱动的旧镜像，QEMU 提供 Intel `82540EM (e1000)` 网卡、`RTL8139` 或 `PIIX4 IDE / AHCI` 控制器等纯软件全模拟（Full Emulation）设备 [[1]](https://doi.org/10.1145/1400097.1400108)。客户机原生驱动按物理芯片手册操作硬件寄存器，每一步都付出高昂代价：
 
 1. **MMIO / PIO 缺页陷出**：虚拟设备的 PCI `BAR` 区间在宿主机 EPT 页表中不建有效映射（触发 `EPT Misconfiguration`）或拦截 `IN / OUT` 指令。客户机每写一次发送尾指针（`TDT`）或读一次中断状态寄存器（`ICR`），CPU 立即打断 `vCPU` 流水线、保存 `VMCS` 现场并陷入宿主机 `kvm.ko`（`VMX Root`）。
-2. **退回 QEMU 用户态（Heavyweight VM-Exit）**：KVM 内核不含 `e1000` 状态机，要结束 `ioctl(KVM_RUN)` 退回宿主机 `qemu-system-x86_64` 用户态进程（常伴随争抢全局锁 `BQL`）。QEMU 更新模拟寄存器后调用 `writev() / preadv()` 重新陷入宿主机内核读写 `TAP` 口或镜像文件，返回后再调 `KVM_RUN` 执行 `VMRESUME` 切回客户机 [[5]](https://docs.kernel.org/virt/kvm/api.html)。收包中断确认期间，客户机 ISR 连续读写 `ICR` 与掩码寄存器，更使单包叠加 4–12 次 同步重型退出。
+2. **退回 QEMU 用户态（Heavyweight VM-Exit）**：KVM 内核不含 `e1000` 状态机，要结束 `ioctl(KVM_RUN)` 退回宿主机 `qemu-system-x86_64` 用户态进程（常伴随争抢全局锁 `BQL`）。QEMU 更新模拟寄存器后调用 `writev() / preadv()` 重新陷入宿主机内核读写 `TAP` 口或镜像文件，返回后再调 `KVM_RUN` 执行 `VMRESUME` 切回客户机 [[3]](https://docs.kernel.org/virt/kvm/api.html)。收包中断确认期间，客户机 ISR 连续读写 `ICR` 与掩码寄存器，更使单包叠加 4–12 次 同步重型退出。
 
 以双路 3.0 GHz Xeon 实测均值核算（示意）：单次重型 `VM-Exit` 往返耗时 4.5–6.5 μs；一笔 4 KiB I/O 经历 6–8 次 寄存器交互与内核拷贝后，端到端延迟膨胀至 35–50 μs（均值 45 μs）。按队列深度 `QD=8` 复算（`python3 tools/arith.py iops 180000 4 8`），即便烧满宿主机 `4–6 核`，单实例峰值也卡在 `80k–180k` IOPS 上限（`180k IOPS` 对应 703.1 MiB/s、均值延迟 44.4 μs）。宿主机上跑 `perf kvm stat live` 可直观捕获这一病灶：
 
@@ -50,7 +50,7 @@ $ sudo perf kvm stat live -p $(pidof qemu-system-x86_64) -- sleep 5
 
 2008 年 Rusty Russell 提出 Virtio 半虚拟化抽象 [[1]](https://doi.org/10.1145/1400097.1400108)，后演进为 OASIS VIRTIO v1.0–v1.2 标准（第 2.7 与 2.8 节分别定义分离环与紧凑环）[[2]](https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html)。客户机安装知晓虚拟化的前端驱动（`virtio_net`、`virtio_blk`），与宿主机后端围绕客户机物理内存中的无锁环形结构 `Virtqueue` 批量传递缓冲区指针。
 
-Virtio 1.0 `Split Virtqueue`（槽位数 $`N`$ 常取 256 或 1024）将每条队列拆成 `3 张独立表`，单槽位元数据合计 `16 B + 2 B + 8 B` [[2]](https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html) [[3]](https://www.redhat.com/en/blog/deep-dive-virtio-networking-and-vhost-net)：
+Virtio 1.0 `Split Virtqueue`（槽位数 $`N`$ 常取 256 或 1024）将每条队列拆成 `3 张独立表`，单槽位元数据合计 `16 B + 2 B + 8 B` [[2]](https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html) [[5]](https://www.redhat.com/en/blog/deep-dive-virtio-networking-and-vhost-net)：
 
 1. **`Descriptor Table`（单槽位 `16 B`）**：存放缓冲区客户机物理地址 `le64 addr`（`8 B`，`GPA`）、长度 `le32 len`（`4 B`）、标志 `le16 flags`（`2 B`）及下一跳下标 `le16 next`（`2 B`）。其中 `flags` 包含链接分片的 `NEXT`、标记设备只写回填的 `WRITE` 与指向外部子表的 `INDIRECT`。
 2. **`Available Ring`（单槽位 `2 B`，客户机只写、后端只读）**：含 `flags`、`idx` 与 `ring[N]`（每项 `2 B` 存描述符链头下标），尾部附 `used_event`。前端写妥描述符后执行写内存屏障 `virt_wmb()`，再递增 `avail->idx`。
@@ -77,10 +77,10 @@ struct vring_packed_desc { /* OASIS Virtio v1.2 §2.8, 16 Bytes */
 
 ### 1.4 异步批量通知：`ioeventfd`、`irqfd` 与 `EVENT_IDX` 中断抑制
 
-为避免敲门铃（Kick）和中断回执（Call）重蹈同步等待覆辙，KVM 与 Virtio 组合三项机制将单次通知压入亚微秒并实现高负载零中断批处理 [[2]](https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html) [[5]](https://docs.kernel.org/virt/kvm/api.html)：
+为避免敲门铃（Kick）和中断回执（Call）重蹈同步等待覆辙，KVM 与 Virtio 组合三项机制将单次通知压入亚微秒并实现高负载零中断批处理 [[2]](https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html) [[3]](https://docs.kernel.org/virt/kvm/api.html)：
 
 1. **`ioeventfd` 旁路 QEMU**：QEMU 经 `ioctl(KVM_IOEVENTFD)` 将 Virtio 门铃 `MMIO` 地址绑定内核 `eventfd`。客户机写门铃陷入 `kvm.ko` 后，内核直接累加 `eventfd` 唤醒后端线程并立刻 `VMRESUME` 返回客户机（轻量级退出仅 0.8–1.2 μs，全程不进 QEMU 用户态）。
-2. **`irqfd` + `APICv` 无陷出中断注入**：后端经 `ioctl(KVM_IRQFD)` 绑定客户机 MSI-X 向量；写 `irqfd` 后 KVM 借 CPU APICv / AVIC 硬件投递中断（Posted Interrupts）直注运行中的 `vCPU`，免除中断 `VM-Exit` [[6]](https://www.usenix.org/conference/atc13/technical-sessions/presentation/har%E2%80%99el)。
+2. **`irqfd` + `APICv` 无陷出中断注入**：后端经 `ioctl(KVM_IRQFD)` 绑定客户机 MSI-X 向量；写 `irqfd` 后 KVM 借 CPU APICv / AVIC 硬件投递中断（Posted Interrupts）直注运行中的 `vCPU`，免除中断 `VM-Exit` [[12]](https://www.usenix.org/conference/atc13/technical-sessions/presentation/har%E2%80%99el)。
 3. **`VIRTIO_RING_F_EVENT_IDX` 双向抑制**：前后端利用 `avail_event` 与 `used_event` 游标约定唤醒阈值。后端持续忙消费时不推进 `avail_event`，客户机填环后见未越界便跳过写门铃；客户机处于 `NAPI poll` 收包期同样抑制后端 `irqfd`，使高吞吐下自动退化为纯内存流水线，半虚拟化单笔延迟稳定在 3–5 μs。
 
 ![ioeventfd 与 EVENT_IDX 消除同步陷出与冗余中断](assets/08-virtio-vfio-offload/fig-02.svg)
@@ -93,13 +93,13 @@ struct vring_packed_desc { /* OASIS Virtio v1.2 §2.8, 16 Bytes */
 
 ### 2.1 内核态 `vhost-net` / `vhost-scsi`：省去宿主机用户态中转
 
-未开 `vhost` 时，监听 `ioeventfd` 的仍是用户态 QEMU `iothread`，每次唤醒须切入 QEMU 再调 `sendmsg() / io_submit()` 下探宿主机内核。Linux `vhost` 框架涵盖 `/dev/vhost-net` 与 `/dev/vhost-scsi`，主线内核未合入内核态 `vhost-blk`，`virtio-blk` 常规走 QEMU `iothread` + `io_uring`/AIO；该框架将控制面留在 QEMU，数据面下沉进宿主机内核专属线程 `vhost-<qemu_pid>` [[3]](https://www.redhat.com/en/blog/deep-dive-virtio-networking-and-vhost-net)。初始化时 QEMU 通过 `VHOST_SET_MEM_TABLE` 与 `VHOST_SET_VRING_*` 将客户机 `GPA → HVA` 映射表及 `ioeventfd / irqfd` 移交内核；热路径上 KVM 收到门铃直接唤醒 `vhost-<pid>` 线程读写客户机共享环并对接内核 `TAP` 或块层。
+未开 `vhost` 时，监听 `ioeventfd` 的仍是用户态 QEMU `iothread`，每次唤醒须切入 QEMU 再调 `sendmsg() / io_submit()` 下探宿主机内核。Linux `vhost` 框架涵盖 `/dev/vhost-net` 与 `/dev/vhost-scsi`，主线内核未合入内核态 `vhost-blk`，`virtio-blk` 常规走 QEMU `iothread` + `io_uring`/AIO；该框架将控制面留在 QEMU，数据面下沉进宿主机内核专属线程 `vhost-<qemu_pid>` [[5]](https://www.redhat.com/en/blog/deep-dive-virtio-networking-and-vhost-net)。初始化时 QEMU 通过 `VHOST_SET_MEM_TABLE` 与 `VHOST_SET_VRING_*` 将客户机 `GPA → HVA` 映射表及 `ioeventfd / irqfd` 移交内核；热路径上 KVM 收到门铃直接唤醒 `vhost-<pid>` 线程读写客户机共享环并对接内核 `TAP` 或块层。
 
-省去 QEMU 用户态往返后，`QD=8`、4 KiB 平均延迟从 45 μs 降至 10–15 μs（典型 12 μs），单实例峰值从 `180k IOPS` 升至 `400k–600k` IOPS。调用 `python3 tools/arith.py iops 600000 4 8` 复算：`600k IOPS` 对应 2343.8 MiB/s、均值延迟 13.3 μs。空闲时内核线程休眠占 0% CPU，至今仍是常规通用云主机的默认基线 [[22]](https://www.redhat.com/en/blog/hands-vhost-net-do-or-do-not-there-no-try)。
+省去 QEMU 用户态往返后，`QD=8`、4 KiB 平均延迟从 45 μs 降至 10–15 μs（典型 12 μs），单实例峰值从 `180k IOPS` 升至 `400k–600k` IOPS。调用 `python3 tools/arith.py iops 600000 4 8` 复算：`600k IOPS` 对应 2343.8 MiB/s、均值延迟 13.3 μs。空闲时内核线程休眠占 0% CPU，至今仍是常规通用云主机的默认基线 [[13]](https://www.redhat.com/en/blog/hands-vhost-net-do-or-do-not-there-no-try)。
 
 ### 2.2 用户态 `vhost-user`：`SCM_RIGHTS` 传 `memfd` 与大页零拷贝
 
-面对 `100G/200G` 网卡与百万 IOPS 企业级 NVMe 盘，宿主机内核协议栈（`sk_buff` 分配、Netfilter）与通用块层中断开销成为新瓶颈；若宿主机改跑用户态 OVS-DPDK 或 SPDK，内核 `vhost` 反而引入多余的内核到用户态拷贝 [[8]](https://spdk.io/doc/vhost.html) [[9]](https://doi.org/10.1109/CloudCom.2017.14)。`vhost-user` 协议将控制消息搬上宿主机本地 Unix Domain Socket（`AF_UNIX`），借 POSIX 辅助消息 `SCM_RIGHTS` 让独立进程 `spdk_tgt` / `ovs-vswitchd` 以 `0 次拷贝` 直读客户机物理页 [[7]](https://www.qemu.org/docs/master/interop/vhost-user.html)：
+面对 `100G/200G` 网卡与百万 IOPS 企业级 NVMe 盘，宿主机内核协议栈（`sk_buff` 分配、Netfilter）与通用块层中断开销成为新瓶颈；若宿主机改跑用户态 OVS-DPDK 或 SPDK，内核 `vhost` 反而引入多余的内核到用户态拷贝 [[7]](https://spdk.io/doc/vhost.html) [[14]](https://doi.org/10.1109/CloudCom.2017.14)。`vhost-user` 协议将控制消息搬上宿主机本地 Unix Domain Socket（`AF_UNIX`），借 POSIX 辅助消息 `SCM_RIGHTS` 让独立进程 `spdk_tgt` / `ovs-vswitchd` 以 `0 次拷贝` 直读客户机物理页 [[6]](https://www.qemu.org/docs/master/interop/vhost-user.html)：
 
 ![vhost-user 借 Unix 套接字传 memfd 直读客户机大页](assets/08-virtio-vfio-offload/fig-05.svg)
 
@@ -110,15 +110,15 @@ struct vring_packed_desc { /* OASIS Virtio v1.2 §2.8, 16 Bytes */
      -numa node,memdev=mem0 -chardev socket,id=s0,path=/var/tmp/vhost.0,reconnect=3 \
      -device vhost-user-blk-pci,chardev=s0,num-queues=4,queue-size=1024,packed=on
    ```
-2. **跨进程投递大页 `fd`**：QEMU 经 `AF_UNIX` 发送 `VHOST_USER_SET_MEM_TABLE` 消息，消息体携带各内存段 `GPA`、长度与偏移，并在 `msg_control` 中以 `SCM_RIGHTS` 附带底层大页文件的 `fd`。内核自动在 SPDK 进程描述符表中安装指向同一共享大页 `inode` 的新文件描述符 [[7]](https://www.qemu.org/docs/master/interop/vhost-user.html)。
-3. **死循环轮询与端到端零拷贝 DMA**：SPDK 对该 `fd` 执行 `mmap(MAP_SHARED)` 将整片客户机内存映射进自身地址空间。绑在物理核上的 SPDK Reactor（或 OVS PMD）线程以 100% 占核率忙轮询共享环，扫到新描述符后做一次指针加法 `spdk_hva = mmap_base + (gpa - region_gpa)`，直接把该大页预固定的物理总线地址填入物理 NVMe 队列的 `PRP / SGL` 槽位。NVMe 盘经 PCIe DMA 原地写入客户机内存，全程宿主机 CPU `0 次拷贝`、零系统调用、零中断 [[8]](https://spdk.io/doc/vhost.html)。
+2. **跨进程投递大页 `fd`**：QEMU 经 `AF_UNIX` 发送 `VHOST_USER_SET_MEM_TABLE` 消息，消息体携带各内存段 `GPA`、长度与偏移，并在 `msg_control` 中以 `SCM_RIGHTS` 附带底层大页文件的 `fd`。内核自动在 SPDK 进程描述符表中安装指向同一共享大页 `inode` 的新文件描述符 [[6]](https://www.qemu.org/docs/master/interop/vhost-user.html)。
+3. **死循环轮询与端到端零拷贝 DMA**：SPDK 对该 `fd` 执行 `mmap(MAP_SHARED)` 将整片客户机内存映射进自身地址空间。绑在物理核上的 SPDK Reactor（或 OVS PMD）线程以 100% 占核率忙轮询共享环，扫到新描述符后做一次指针加法 `spdk_hva = mmap_base + (gpa - region_gpa)`，直接把该大页预固定的物理总线地址填入物理 NVMe 队列的 `PRP / SGL` 槽位。NVMe 盘经 PCIe DMA 原地写入客户机内存，全程宿主机 CPU `0 次拷贝`、零系统调用、零中断 [[7]](https://spdk.io/doc/vhost.html)。
 
 ### 2.3 轮询核排队算术与 `reconnect / inflight` 断连自愈
 
 `vhost-user` 将 4 KiB 随机读均值延迟压至 3.0–4.0 μs（典型 3.5 μs），单守护进程峰值达 `2.0M–2.4M` IOPS。按 `python3 tools/arith.py iops 2400000 4 8` 复算，`2.4M IOPS` 对应 9375.0 MiB/s、均值 3.3 μs。生产落地须严控两项风险：
 
 - **100% 忙轮询核的真实水位与排队发散**：`2–8 核` 轮询专核在 `top` 中恒为 100%，要改查 OVS `pmd-rxq-show` 的 `processing cycles` 或 SPDK `framework_get_reactors` 的 `busy` 占比。一旦有效繁忙度达 80%，按 `M/M/1` 算术（`python3 tools/arith.py mm1 3.5 80`），3.5 μs 服务时间会叠加 14.0 μs 排队等待，驻留延迟升至 17.5 μs。
-- **守护进程升级断连自愈（`reconnect=3` + `inflight`）**：用户态 `spdk_tgt` / `ovs-vswitchd` 热升级或崩溃重启会关闭 `AF_UNIX` 连接。若 QEMU 未配自动重连，队列永久停摆，客户机 `virtio-blk` 因未实现块层 `.timeout` 回调会使读写进程无限期卡入 `D` 状态（触发 `hung_task` 告警），而 `virtio-scsi` 设备则会在默认 30 s 超时后返回错误并使文件系统保护性只读。生产环境必须双管齐下 [[10]](https://docs.openvswitch.org/en/latest/topics/dpdk/vhost-user/) [[20]](https://www.qemu.org/docs/master/interop/vhost-user.html#inflight-i-o-tracking)：一是配 `-chardev socket,...,reconnect=3`（或 OVS `dpdkvhostuserclient` 模式）自动重握手；二是启用 `VHOST_USER_PROTOCOL_F_INFLIGHT_SHMFD` 共享内存区，标记已取走未完成的在途块请求，供新进程在 4 s 内扫描重放。
+- **守护进程升级断连自愈（`reconnect=3` + `inflight`）**：用户态 `spdk_tgt` / `ovs-vswitchd` 热升级或崩溃重启会关闭 `AF_UNIX` 连接。若 QEMU 未配自动重连，队列永久停摆，客户机 `virtio-blk` 因未实现块层 `.timeout` 回调会使读写进程无限期卡入 `D` 状态（触发 `hung_task` 告警），而 `virtio-scsi` 设备则会在默认 30 s 超时后返回错误并使文件系统保护性只读。生产环境必须双管齐下 [[15]](https://docs.openvswitch.org/en/latest/topics/dpdk/vhost-user/) [[8]](https://www.qemu.org/docs/master/interop/vhost-user.html#inflight-i-o-tracking)：一是配 `-chardev socket,...,reconnect=3`（或 OVS `dpdkvhostuserclient` 模式）自动重握手；二是启用 `VHOST_USER_PROTOCOL_F_INFLIGHT_SHMFD` 共享内存区，标记已取走未完成的在途块请求，供新进程在 4 s 内扫描重放。
 
 ## 第 3 章 · 硬件直通与可组合切分：VFIO、SR-IOV 到 vDPA
 
@@ -126,20 +126,20 @@ struct vring_packed_desc { /* OASIS Virtio v1.2 §2.8, 16 Bytes */
 
 ### 3.1 Linux `VFIO` 安全用户态驱动与 `IOMMU Group` 原子边界
 
-Linux `VFIO`（Virtual Function I/O）通过 `Container → Group → Device` 三层模型依托硬件 IOMMU（VT-d / AMD-Vi / SMMU，详见 [SYS-06](./06-numa-pcie-iommu.md)）兑现多租户安全直通 [[11]](https://docs.kernel.org/driver-api/vfio.html)：
+Linux `VFIO`（Virtual Function I/O）通过 `Container → Group → Device` 三层模型依托硬件 IOMMU（VT-d / AMD-Vi / SMMU，详见 [SYS-06](./06-numa-pcie-iommu.md)）兑现多租户安全直通 [[9]](https://docs.kernel.org/driver-api/vfio.html)：
 
-1. **`IOMMU Group` 不可拆分约束**：若多功能网卡各端口之间或未开启 PCIe ACS 的桥下游设备之间可内部直接发起 P2P 读写而绕过根复合体 IOMMU，留给宿主机的兄弟设备便可能沦为恶意虚机的 DMA 跳板。内核扫描拓扑时将缺乏 ACS 隔离的功能归入同一 `/sys/kernel/iommu_groups/<N>/`；`VFIO` 强制要求同组内所有非桥设备全部解绑宿主机原生驱动并绑定 `vfio-pci`，否则直通必报 `group is not viable` 或 `EBUSY` [[11]](https://docs.kernel.org/driver-api/vfio.html) [[21]](https://libvirt.org/formatdomain.html)。
+1. **`IOMMU Group` 不可拆分约束**：若多功能网卡各端口之间或未开启 PCIe ACS 的桥下游设备之间可内部直接发起 P2P 读写而绕过根复合体 IOMMU，留给宿主机的兄弟设备便可能沦为恶意虚机的 DMA 跳板。内核扫描拓扑时将缺乏 ACS 隔离的功能归入同一 `/sys/kernel/iommu_groups/<N>/`；`VFIO` 强制要求同组内所有非桥设备全部解绑宿主机原生驱动并绑定 `vfio-pci`，否则直通必报 `group is not viable` 或 `EBUSY` [[9]](https://docs.kernel.org/driver-api/vfio.html) [[16]](https://libvirt.org/formatdomain.html)。
 2. **全量 `pin_user_pages` 锁死内存**：QEMU 调用 `ioctl(VFIO_IOMMU_MAP_DMA)` 将客户机全部 `GPA → HPA` 静态写入硬件 IOMMU 页表，并将所有客户机物理页永久锁在 RAM 中（禁用宿主机 Swap 换出与透明迁移）。因此含 `VFIO` 直通的虚机不要内存超卖，且 QEMU `RLIMIT_MEMLOCK` 必须大于客户机 RAM 加 PCI BAR 空间，否则立报 `-ENOMEM`。
 
 ### 3.2 PCIe `SR-IOV`（`PF / VF`）硬件切分与 `Scalable IOV`
 
-PCI-SIG `SR-IOV` 在单张物理网卡或 NVMe 芯片内用硬件切分出单个管理态物理功能（`PF`）与 64–256 个轻量级虚拟功能（`VF`） [[12]](https://pcisig.com/specifications/iov/single_root/)。每个 `VF` 拥有独立 `BDF` Requester ID、硬件队列 BAR 与 MSI-X 表，天然独占独立 `IOMMU Group`。将 `VF` 经 `vfio-pci` 直通虚机后，客户机原生 VF 驱动（如 `mlx5_core`、`iavf`）直接敲硬件门铃，经片上 eSwitch 转发并由 IOMMU 翻译 DMA。此时宿主机转发耗核降为 `0 核`，4 KiB 均值延迟压至 1.5–2.0 μs，单卡峰值达 `4.5M–5.5M` IOPS。面向千级微虚机高密切分场景，`Scalable IOV`（结合 Linux `VFIO mdev` 等中介设备框架）进一步省去静态 `VF` 配置空间：高频数据面留在硬件，低频控制面交给软件模拟，并以轻量级可分配设备接口（`ADI`）配合 `20-bit PASID` 实现亚功能级 IOMMU 隔离 [[13]](https://www.intel.com/content/www/us/en/developer/articles/technical/introducing-intel-scalable-io-virtualization.html) [[14]](https://docs.kernel.org/driver-api/vfio-mediated-device.html)。
+PCI-SIG `SR-IOV` 在单张物理网卡或 NVMe 芯片内用硬件切分出单个管理态物理功能（`PF`）与 64–256 个轻量级虚拟功能（`VF`） [[17]](https://pcisig.com/specifications/iov/single_root/)。每个 `VF` 拥有独立 `BDF` Requester ID、硬件队列 BAR 与 MSI-X 表，天然独占独立 `IOMMU Group`。将 `VF` 经 `vfio-pci` 直通虚机后，客户机原生 VF 驱动（如 `mlx5_core`、`iavf`）直接敲硬件门铃，经片上 eSwitch 转发并由 IOMMU 翻译 DMA。此时宿主机转发耗核降为 `0 核`，4 KiB 均值延迟压至 1.5–2.0 μs，单卡峰值达 `4.5M–5.5M` IOPS。面向千级微虚机高密切分场景，`Scalable IOV`（结合 Linux `VFIO mdev` 等中介设备框架）进一步省去静态 `VF` 配置空间：高频数据面留在硬件，低频控制面交给软件模拟，并以轻量级可分配设备接口（`ADI`）配合 `20-bit PASID` 实现亚功能级 IOMMU 隔离 [[18]](https://www.intel.com/content/www/us/en/developer/articles/technical/introducing-intel-scalable-io-virtualization.html) [[19]](https://docs.kernel.org/driver-api/vfio-mediated-device.html)。
 
 ### 3.3 直通热迁移障碍与 Linux `vDPA` 框架解耦
 
-传统 `SR-IOV VF` 直通长期受困于两大短板 [[15]](https://www.redhat.com/en/blog/introduction-vdpa-kernel-framework)。一是客户机镜像强耦合特定厂商驱动（`iavf` / `mlx5_core`），跨代异构宿主机无法通用。二是热迁移存在脏页与状态盲区：网卡硬件 DMA 写客户机内存直接走 IOMMU 页表而绕过 CPU EPT 写保护，强行热迁移会丢失迁移窗口期间由网卡写入的数据造成静默损坏，且 ASIC 内部队列状态难以跨卡恢复。按 `python3 tools/arith.py livemig 128 8 25 300` 核算，128 GiB 虚机在 25 Gbps 专网下首轮拷贝需 44.0 s。当网卡以 8 Gbps 持续 DMA 写脏内存（占带宽 32.0%）且停机窗口限 300 ms（最多传 894.1 MiB）时，缺失硬件脏页位图必致迁移失败或写坏内存。
+传统 `SR-IOV VF` 直通长期受困于两大短板 [[10]](https://www.redhat.com/en/blog/introduction-vdpa-kernel-framework)。一是客户机镜像强耦合特定厂商驱动（`iavf` / `mlx5_core`），跨代异构宿主机无法通用。二是热迁移存在脏页与状态盲区：网卡硬件 DMA 写客户机内存直接走 IOMMU 页表而绕过 CPU EPT 写保护，强行热迁移会丢失迁移窗口期间由网卡写入的数据造成静默损坏，且 ASIC 内部队列状态难以跨卡恢复。按 `python3 tools/arith.py livemig 128 8 25 300` 核算，128 GiB 虚机在 25 Gbps 专网下首轮拷贝需 44.0 s。当网卡以 8 Gbps 持续 DMA 写脏内存（占带宽 32.0%）且停机窗口限 300 ms（最多传 894.1 MiB）时，缺失硬件脏页位图必致迁移失败或写坏内存。
 
-Linux 内核 `vDPA`（Virtio Data Path Acceleration）解决了这一裂痕 [[15]](https://www.redhat.com/en/blog/introduction-vdpa-kernel-framework)。智能网卡/DPU 在硬件层原生解析 OASIS 标准 `Split / Packed Virtqueue`（客户机仅装通用 `virtio` 驱动，稳态 `0 核` 宿主机开销），慢速控制面则由宿主机内核 `drivers/vdpa/` 拦截。热迁移时通过扩展的 vhost 接口保存恢复设备状态，并配合硬件或用户态辅助脏页追踪（后续社区演进出 Shadow Virtqueue 方案），兼得直通性能与无感热迁移。
+Linux 内核 `vDPA`（Virtio Data Path Acceleration）解决了这一裂痕 [[10]](https://www.redhat.com/en/blog/introduction-vdpa-kernel-framework)。智能网卡/DPU 在硬件层原生解析 OASIS 标准 `Split / Packed Virtqueue`（客户机仅装通用 `virtio` 驱动，稳态 `0 核` 宿主机开销），慢速控制面则由宿主机内核 `drivers/vdpa/` 拦截。热迁移时通过扩展的 vhost 接口保存恢复设备状态，并配合硬件或用户态辅助脏页追踪（后续社区演进出 Shadow Virtqueue 方案），兼得直通性能与无感热迁移。
 
 ![五类虚拟化 I/O 路径在延迟、核开销与热迁移上的取舍](assets/08-virtio-vfio-offload/fig-06.svg)
 
@@ -149,7 +149,7 @@ Linux 内核 `vDPA`（Virtio Data Path Acceleration）解决了这一裂痕 [[15
 
 ### 4.1 宿主机 `8%–16%`「虚拟化税」拆解与裸金属交付困局
 
-以一台双路 128 核、512 GiB 内存的传统软件定义虚拟化宿主机为例（示意核算），平台侧往往需扣留可观的物理算力与内存无法售卖 [[16]](https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/security-design-of-aws-nitro-system.html)：
+以一台双路 128 核、512 GiB 内存的传统软件定义虚拟化宿主机为例（示意核算），平台侧往往需扣留可观的物理算力与内存无法售卖 [[11]](https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/security-design-of-aws-nitro-system.html)：
 
 1. **虚拟交换与存储轮询专核**：支撑 VPC 隧道、有状态安全组流表的 OVS-DPDK 常驻独占 4–8 颗物理核；完成条带切分、CRC32C 校验与 AES-XTS 落盘加密的 SPDK `vhost-user-blk` 再独占 4–8 颗核。
 2. **Hypervisor 与管理栈内存预留**：宿主机内核、QEMU 进程、DPDK/SPDK 缓冲大页池及巡检 Agent 合计吃掉整机 `8%–16%` 的物理核心（如 128 核机器预留 12 颗物理核，折合 24 个 `vCPU` 无法售卖）与 24–48 GiB 内存。
@@ -157,11 +157,11 @@ Linux 内核 `vDPA`（Virtio Data Path Acceleration）解决了这一裂痕 [[15
 
 ### 4.2 定制 PCIe DPU 卸载：硬件硬化 NVMe / Virtio 与统一裸金属架构
 
-AWS Nitro System [[16]](https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/security-design-of-aws-nitro-system.html) [[17]](https://old.hotchips.org/hc31/HC31_T1_AWS_Nitro_Hot_Chips_20190818-2.pdf) 给出了系统化硬件卸载方案，把网络转发、分布式存储客户端、加密校验、设备模拟与带外管控完全剥离主板 CPU，下沉进专用 PCIe 卸载卡。同类演进还包括专注 FPGA 网络卸载的 Azure SmartNIC/AccelNet [[18]](https://www.usenix.org/conference/nsdi18/presentation/firestone)，以及采用硬件辅助混合 virtio I/O 交付高密度多租户裸金属的阿里云 BM-Hive 架构 [[19]](https://doi.org/10.1145/3373376.3378507)。其硬件架构由三大核心支点构成：
+AWS Nitro System [[11]](https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/security-design-of-aws-nitro-system.html) [[20]](https://old.hotchips.org/hc31/HC31_T1_AWS_Nitro_Hot_Chips_20190818-2.pdf) 给出了系统化硬件卸载方案，把网络转发、分布式存储客户端、加密校验、设备模拟与带外管控完全剥离主板 CPU，下沉进专用 PCIe 卸载卡。同类演进还包括专注 FPGA 网络卸载的 Azure SmartNIC/AccelNet [[21]](https://www.usenix.org/conference/nsdi18/presentation/firestone)，以及采用硬件辅助混合 virtio I/O 交付高密度多租户裸金属的阿里云 BM-Hive 架构 [[22]](https://doi.org/10.1145/3373376.3378507)。其硬件架构由三大核心支点构成：
 
 1. **PCIe 硬件模拟标准 NVMe 与 Virtio/ENA 外设**：DPU 插在主板 PCIe Gen5 `x16` 根复合体槽位上。按 `python3 tools/arith.py pcie 5 16` 复算，单向有效带宽 63.015 GB/s、双向 126.031 GB/s。在 PCIe 总线枚举时，DPU 硬件状态机直接向主板切分出数十个标准 `PF / VF` 外设：存储侧暴露为标准硬件 NVMe 控制器，主板 OS 用内核自带 `nvme.ko` 写提交队列门铃，DPU 片上 DMA 拉取 4 KiB 块并在硬件流水线内透明完成加密压缩发往远端存储网；网络侧暴露为兼容 `Packed Virtqueue` 的硬件 `vDPA` 或 ENA 队列，流表与隧道由片上 eSwitch 线速卸载。
-2. **独立固件安全芯片（如 Nitro Security Chip）**：主板上串联焊接独立安全微控制器，物理拦截通往本地非易失存储与固件的低速管理总线（SPI、I2C），并串联在 BMC 与主板 CPU 的 PCI 连接之间实现逻辑隔离 [[16]](https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/security-design-of-aws-nitro-system.html)。即便租户在裸金属 `Ring 0` 尝试刷写固件也会被硬件总线阻断；退租回收时 DPU 拉低主板复位线，由安全芯片度量校验固件哈希并擦除本地密钥，快速交付洁净裸机。
-3. **极简 Hypervisor 与弹性裸金属合一**：剥离庞杂的 QEMU 设备模拟与 OVS/SPDK 后，Nitro Hypervisor 缩减为基于 KVM、仅负责 CPU/内存隔离且平时静默的轻量固件化层（宿主机 I/O 转发占 `0 核`）。通过 SR-IOV 将卸载卡呈现的虚拟 NVMe/网卡 `VF` 直通虚机，把原本用于软件转发的物理核归还业务 [[17]](https://old.hotchips.org/hc31/HC31_T1_AWS_Nitro_Hot_Chips_20190818-2.pdf)。交付裸金属实例时，卸载卡或混合 virtio 硬件直接向物理主板呈现标准 PCIe 云盘与网络接口，使裸金属无须 Hypervisor 即可接入云网络与云存储 [[19]](https://doi.org/10.1145/3373376.3378507)。
+2. **独立固件安全芯片（如 Nitro Security Chip）**：主板上串联焊接独立安全微控制器，物理拦截通往本地非易失存储与固件的低速管理总线（SPI、I2C），并串联在 BMC 与主板 CPU 的 PCI 连接之间实现逻辑隔离 [[11]](https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/security-design-of-aws-nitro-system.html)。即便租户在裸金属 `Ring 0` 尝试刷写固件也会被硬件总线阻断；退租回收时 DPU 拉低主板复位线，由安全芯片度量校验固件哈希并擦除本地密钥，快速交付洁净裸机。
+3. **极简 Hypervisor 与弹性裸金属合一**：剥离庞杂的 QEMU 设备模拟与 OVS/SPDK 后，Nitro Hypervisor 缩减为基于 KVM、仅负责 CPU/内存隔离且平时静默的轻量固件化层（宿主机 I/O 转发占 `0 核`）。通过 SR-IOV 将卸载卡呈现的虚拟 NVMe/网卡 `VF` 直通虚机，把原本用于软件转发的物理核归还业务 [[20]](https://old.hotchips.org/hc31/HC31_T1_AWS_Nitro_Hot_Chips_20190818-2.pdf)。交付裸金属实例时，卸载卡或混合 virtio 硬件直接向物理主板呈现标准 PCIe 云盘与网络接口，使裸金属无须 Hypervisor 即可接入云网络与云存储 [[22]](https://doi.org/10.1145/3373376.3378507)。
 
 ### 4.3 五档路径均值与 `p99` 尾延迟基准对比
 
@@ -181,7 +181,7 @@ AWS Nitro System [[16]](https://docs.aws.amazon.com/whitepapers/latest/security-
 
 ### 5.1 【示意】事故一：`vhost-user` 块存储热升级漏配 `reconnect` 与 `inflight` 致整机虚机挂死或只读
 
-故障现象：某集群采用 QEMU + SPDK `vhost-user-scsi`（部分实例采用 `vhost-user-blk`）承载数据库云盘。变更窗口内工程师热重启宿主机 `spdk_tgt` 进程：SPDK 在 0 s 收到信号、2 s 退出停机、5 s 重扫大页恢复监听，宿主机监控显示 5 s 恢复正常。然而第 30 s 起，宿主机上采用 `vhost-user-scsi` 的虚机集中报 `blk_update_request: I/O error, dev sdb`，并在第 35 s 触发 `Remounting filesystem read-only`。采用 `vhost-user-blk` 的虚机则因 `virtio_blk` 无超时回调而持续卡死在 `D` 状态，最终被迫硬重启虚机恢复 [[20]](https://www.qemu.org/docs/master/interop/vhost-user.html#inflight-i-o-tracking)。
+故障现象：某集群采用 QEMU + SPDK `vhost-user-scsi`（部分实例采用 `vhost-user-blk`）承载数据库云盘。变更窗口内工程师热重启宿主机 `spdk_tgt` 进程：SPDK 在 0 s 收到信号、2 s 退出停机、5 s 重扫大页恢复监听，宿主机监控显示 5 s 恢复正常。然而第 30 s 起，宿主机上采用 `vhost-user-scsi` 的虚机集中报 `blk_update_request: I/O error, dev sdb`，并在第 35 s 触发 `Remounting filesystem read-only`。采用 `vhost-user-blk` 的虚机则因 `virtio_blk` 无超时回调而持续卡死在 `D` 状态，最终被迫硬重启虚机恢复 [[8]](https://www.qemu.org/docs/master/interop/vhost-user.html#inflight-i-o-tracking)。
 
 ![未配 reconnect 致 vhost-user 重启后虚机超过 30 s 永久只读](assets/08-virtio-vfio-offload/fig-08.svg)
 
@@ -191,11 +191,11 @@ AWS Nitro System [[16]](https://docs.aws.amazon.com/whitepapers/latest/security-
 
 ### 5.2 【示意】事故二：SR-IOV / VFIO 直通撞上 `IOMMU Group` 混绑与 `memlock` 溢出
 
-故障现象：交付双口 100G 网卡宿主机时，拟保留 `0000:65:00.0` 跑宿主机管理网，将 `0000:65:00.1` 与本地 NVMe 经 `VFIO` 直通给 256 GiB 内存虚机。首次拉起报 `group 31 is not viable`（或 `EBUSY`）；开 BIOS 隔离后二次拉起又报 `VFIO_IOMMU_MAP_DMA failed: Cannot allocate memory (-12)` 并立即退出 [[11]](https://docs.kernel.org/driver-api/vfio.html) [[21]](https://libvirt.org/formatdomain.html)。
+故障现象：交付双口 100G 网卡宿主机时，拟保留 `0000:65:00.0` 跑宿主机管理网，将 `0000:65:00.1` 与本地 NVMe 经 `VFIO` 直通给 256 GiB 内存虚机。首次拉起报 `group 31 is not viable`（或 `EBUSY`）；开 BIOS 隔离后二次拉起又报 `VFIO_IOMMU_MAP_DMA failed: Cannot allocate memory (-12)` 并立即退出 [[9]](https://docs.kernel.org/driver-api/vfio.html) [[16]](https://libvirt.org/formatdomain.html)。
 
 根因与修复：
 1. **未开 PCIe ACS 致同组混绑**：主板出厂关闭了 Root Port `ACS`，内核因无法拦截两网口间内部 P2P 转发而将其归入同一 `Group 31`；`0000:65:00.0` 仍绑着宿主机 `mlx5_core` 驱动，触发 `VFIO` 同组纯净度校验拦截。
-2. **`memlock` 漏算 PCI BAR 空间**：开启 BIOS `ACS`（或改用自带隔离的 SR-IOV `VF`）后，`VFIO_IOMMU_MAP_DMA` 需锁死整机 256 GiB RAM 外加 1–4 GiB 的 `64-bit MMIO BAR` 与固件映射区。管控层将 `RLIMIT_MEMLOCK` 固定在恰好 256 GiB，导致最后一笔 DMA 映射触发 `-ENOMEM`。统一按 `Guest_RAM + 4 GiB`（或受控 Slice `LimitMEMLOCK=infinity`）放宽 `<memtune><hard_limit>`（避免过紧限制覆盖 libvirt 自动计算的 VFIO 锁页额度）后可根治 [[21]](https://libvirt.org/formatdomain.html)。
+2. **`memlock` 漏算 PCI BAR 空间**：开启 BIOS `ACS`（或改用自带隔离的 SR-IOV `VF`）后，`VFIO_IOMMU_MAP_DMA` 需锁死整机 256 GiB RAM 外加 1–4 GiB 的 `64-bit MMIO BAR` 与固件映射区。管控层将 `RLIMIT_MEMLOCK` 固定在恰好 256 GiB，导致最后一笔 DMA 映射触发 `-ENOMEM`。统一按 `Guest_RAM + 4 GiB`（或受控 Slice `LimitMEMLOCK=infinity`）放宽 `<memtune><hard_limit>`（避免过紧限制覆盖 libvirt 自动计算的 VFIO 锁页额度）后可根治 [[16]](https://libvirt.org/formatdomain.html)。
 
 ### 5.3 【公开事件·审计报告】事故三：Cloudflare（2023）剖析 Linux TAP / `virtio_net_hdr` 卸载落差与多队列流表偏斜
 
@@ -244,45 +244,45 @@ AWS Nitro System [[16]](https://docs.aws.amazon.com/whitepapers/latest/security-
 
 [2] OASIS Open. Virtual I/O Device (VIRTIO) Version 1.2 Committee Specification 01 (OASIS Standard, 2022) [https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html](https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html)
 
-[3] Eugenio Pérez Martín. Deep dive into Virtio-networking and vhost-net (Red Hat Blog, 2019) [https://www.redhat.com/en/blog/deep-dive-virtio-networking-and-vhost-net](https://www.redhat.com/en/blog/deep-dive-virtio-networking-and-vhost-net)
+[3] Linux Kernel Organization. The Definitive KVM (Kernel-based Virtual Machine) API Documentation: ioeventfd & irqfd (2024) [https://docs.kernel.org/virt/kvm/api.html](https://docs.kernel.org/virt/kvm/api.html)
 
 [4] Eugenio Pérez Martín. Packed virtqueue: How to reduce overhead with virtio (Red Hat Blog, 2020) [https://www.redhat.com/en/blog/packed-virtqueue-how-reduce-overhead-virtio](https://www.redhat.com/en/blog/packed-virtqueue-how-reduce-overhead-virtio)
 
-[5] Linux Kernel Organization. The Definitive KVM (Kernel-based Virtual Machine) API Documentation: ioeventfd & irqfd (2024) [https://docs.kernel.org/virt/kvm/api.html](https://docs.kernel.org/virt/kvm/api.html)
+[5] Eugenio Pérez Martín. Deep dive into Virtio-networking and vhost-net (Red Hat Blog, 2019) [https://www.redhat.com/en/blog/deep-dive-virtio-networking-and-vhost-net](https://www.redhat.com/en/blog/deep-dive-virtio-networking-and-vhost-net)
 
-[6] Nadav Har'El, Abel Gordon, Alex Landau, Muli Ben-Yehuda, Avishay Traeger & Razya Ladelsky. Efficient and Scalable Paravirtual I/O System (USENIX ATC, 2013) [https://www.usenix.org/conference/atc13/technical-sessions/presentation/har%E2%80%99el](https://www.usenix.org/conference/atc13/technical-sessions/presentation/har%E2%80%99el)
+[6] QEMU Project. Vhost-user Protocol Specification (QEMU Interoperability Documentation, 2024) [https://www.qemu.org/docs/master/interop/vhost-user.html](https://www.qemu.org/docs/master/interop/vhost-user.html)
 
-[7] QEMU Project. Vhost-user Protocol Specification (QEMU Interoperability Documentation, 2024) [https://www.qemu.org/docs/master/interop/vhost-user.html](https://www.qemu.org/docs/master/interop/vhost-user.html)
+[7] Storage Performance Development Kit (SPDK). vhost Target (SPDK Documentation) [https://spdk.io/doc/vhost.html](https://spdk.io/doc/vhost.html)
 
-[8] Storage Performance Development Kit (SPDK). vhost Target (SPDK Documentation) [https://spdk.io/doc/vhost.html](https://spdk.io/doc/vhost.html)
+[8] QEMU Project. Vhost-user Protocol — Inflight I/O tracking (QEMU Documentation) [https://www.qemu.org/docs/master/interop/vhost-user.html#inflight-i-o-tracking](https://www.qemu.org/docs/master/interop/vhost-user.html#inflight-i-o-tracking)
 
-[9] Ziye Yang et al. SPDK: A Development Kit to Build High Performance Storage Applications (IEEE CloudCom, 2017) [https://doi.org/10.1109/CloudCom.2017.14](https://doi.org/10.1109/CloudCom.2017.14)
+[9] Linux Kernel Organization. VFIO - "Virtual Function I/O" User-Level Driver Framework Documentation (2024) [https://docs.kernel.org/driver-api/vfio.html](https://docs.kernel.org/driver-api/vfio.html)
 
-[10] Open vSwitch Project. DPDK vHost User Ports (Open vSwitch Documentation) [https://docs.openvswitch.org/en/latest/topics/dpdk/vhost-user/](https://docs.openvswitch.org/en/latest/topics/dpdk/vhost-user/)
+[10] Jason Wang & Ariel Adam. Introduction to vDPA kernel framework (Red Hat Blog, 2020) [https://www.redhat.com/en/blog/introduction-vdpa-kernel-framework](https://www.redhat.com/en/blog/introduction-vdpa-kernel-framework)
 
-[11] Linux Kernel Organization. VFIO - "Virtual Function I/O" User-Level Driver Framework Documentation (2024) [https://docs.kernel.org/driver-api/vfio.html](https://docs.kernel.org/driver-api/vfio.html)
+[11] Amazon Web Services. The Security Design of the AWS Nitro System (AWS Architecture & Security Whitepaper, 2022) [https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/security-design-of-aws-nitro-system.html](https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/security-design-of-aws-nitro-system.html)
 
-[12] PCI-SIG. Single Root I/O Virtualization and Sharing Specification Revision 1.1 (PCI-SIG Consortium, 2010) [https://pcisig.com/specifications/iov/single_root/](https://pcisig.com/specifications/iov/single_root/)
+[12] Nadav Har'El, Abel Gordon, Alex Landau, Muli Ben-Yehuda, Avishay Traeger & Razya Ladelsky. Efficient and Scalable Paravirtual I/O System (USENIX ATC, 2013) [https://www.usenix.org/conference/atc13/technical-sessions/presentation/har%E2%80%99el](https://www.usenix.org/conference/atc13/technical-sessions/presentation/har%E2%80%99el)
 
-[13] Rajesh Madukkarumukumana Sankaran, Sanjay Kumar & Scott R Diaz. Introducing Intel Scalable I/O Virtualization (Intel Developer Article ID 659732, 2018) [https://www.intel.com/content/www/us/en/developer/articles/technical/introducing-intel-scalable-io-virtualization.html](https://www.intel.com/content/www/us/en/developer/articles/technical/introducing-intel-scalable-io-virtualization.html)
+[13] Eugenio Pérez Martín & Adrian Moreno Zapata. Hands on vhost-net: Do. Or do not. There is no try (Red Hat Blog, 2019) [https://www.redhat.com/en/blog/hands-vhost-net-do-or-do-not-there-no-try](https://www.redhat.com/en/blog/hands-vhost-net-do-or-do-not-there-no-try)
 
-[14] Linux Kernel Organization. VFIO Mediated Device (mdev) Framework Documentation (2024) [https://docs.kernel.org/driver-api/vfio-mediated-device.html](https://docs.kernel.org/driver-api/vfio-mediated-device.html)
+[14] Ziye Yang et al. SPDK: A Development Kit to Build High Performance Storage Applications (IEEE CloudCom, 2017) [https://doi.org/10.1109/CloudCom.2017.14](https://doi.org/10.1109/CloudCom.2017.14)
 
-[15] Jason Wang & Ariel Adam. Introduction to vDPA kernel framework (Red Hat Blog, 2020) [https://www.redhat.com/en/blog/introduction-vdpa-kernel-framework](https://www.redhat.com/en/blog/introduction-vdpa-kernel-framework)
+[15] Open vSwitch Project. DPDK vHost User Ports (Open vSwitch Documentation) [https://docs.openvswitch.org/en/latest/topics/dpdk/vhost-user/](https://docs.openvswitch.org/en/latest/topics/dpdk/vhost-user/)
 
-[16] Amazon Web Services. The Security Design of the AWS Nitro System (AWS Architecture & Security Whitepaper, 2022) [https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/security-design-of-aws-nitro-system.html](https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/security-design-of-aws-nitro-system.html)
+[16] Libvirt Project. Domain XML format: Host device assignment & Memory Tuning (Libvirt Documentation) [https://libvirt.org/formatdomain.html](https://libvirt.org/formatdomain.html)
 
-[17] Anthony Liguori. The Nitro Project – Next Generation AWS Infrastructure (Hot Chips 31 Tutorial, 2019) [https://old.hotchips.org/hc31/HC31_T1_AWS_Nitro_Hot_Chips_20190818-2.pdf](https://old.hotchips.org/hc31/HC31_T1_AWS_Nitro_Hot_Chips_20190818-2.pdf)
+[17] PCI-SIG. Single Root I/O Virtualization and Sharing Specification Revision 1.1 (PCI-SIG Consortium, 2010) [https://pcisig.com/specifications/iov/single_root/](https://pcisig.com/specifications/iov/single_root/)
 
-[18] Daniel Firestone et al. Azure Accelerated Networking: SmartNICs in the Public Cloud (USENIX NSDI, 2018) [https://www.usenix.org/conference/nsdi18/presentation/firestone](https://www.usenix.org/conference/nsdi18/presentation/firestone)
+[18] Rajesh Madukkarumukumana Sankaran, Sanjay Kumar & Scott R Diaz. Introducing Intel Scalable I/O Virtualization (Intel Developer Article ID 659732, 2018) [https://www.intel.com/content/www/us/en/developer/articles/technical/introducing-intel-scalable-io-virtualization.html](https://www.intel.com/content/www/us/en/developer/articles/technical/introducing-intel-scalable-io-virtualization.html)
 
-[19] Xiantao Zhang, Xiao Zheng, Zhi Wang, Hang Yang, Yibin Shen & Xin Long. High-Density Multi-Tenant Bare-Metal Cloud (ACM ASPLOS, 2020) [https://doi.org/10.1145/3373376.3378507](https://doi.org/10.1145/3373376.3378507)
+[19] Linux Kernel Organization. VFIO Mediated Device (mdev) Framework Documentation (2024) [https://docs.kernel.org/driver-api/vfio-mediated-device.html](https://docs.kernel.org/driver-api/vfio-mediated-device.html)
 
-[20] QEMU Project. Vhost-user Protocol — Inflight I/O tracking (QEMU Documentation) [https://www.qemu.org/docs/master/interop/vhost-user.html#inflight-i-o-tracking](https://www.qemu.org/docs/master/interop/vhost-user.html#inflight-i-o-tracking)
+[20] Anthony Liguori. The Nitro Project – Next Generation AWS Infrastructure (Hot Chips 31 Tutorial, 2019) [https://old.hotchips.org/hc31/HC31_T1_AWS_Nitro_Hot_Chips_20190818-2.pdf](https://old.hotchips.org/hc31/HC31_T1_AWS_Nitro_Hot_Chips_20190818-2.pdf)
 
-[21] Libvirt Project. Domain XML format: Host device assignment & Memory Tuning (Libvirt Documentation) [https://libvirt.org/formatdomain.html](https://libvirt.org/formatdomain.html)
+[21] Daniel Firestone et al. Azure Accelerated Networking: SmartNICs in the Public Cloud (USENIX NSDI, 2018) [https://www.usenix.org/conference/nsdi18/presentation/firestone](https://www.usenix.org/conference/nsdi18/presentation/firestone)
 
-[22] Eugenio Pérez Martín & Adrian Moreno Zapata. Hands on vhost-net: Do. Or do not. There is no try (Red Hat Blog, 2019) [https://www.redhat.com/en/blog/hands-vhost-net-do-or-do-not-there-no-try](https://www.redhat.com/en/blog/hands-vhost-net-do-or-do-not-there-no-try)
+[22] Xiantao Zhang, Xiao Zheng, Zhi Wang, Hang Yang, Yibin Shen & Xin Long. High-Density Multi-Tenant Bare-Metal Cloud (ACM ASPLOS, 2020) [https://doi.org/10.1145/3373376.3378507](https://doi.org/10.1145/3373376.3378507)
 
 [23] Marek Majkowski. Virtual networking 101: bridging the gap to understanding TAP (Cloudflare Blog, October 6, 2023) [https://blog.cloudflare.com/virtual-networking-101-understanding-tap/](https://blog.cloudflare.com/virtual-networking-101-understanding-tap/)
 
