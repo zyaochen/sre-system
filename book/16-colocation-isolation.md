@@ -6,9 +6,9 @@
 ## 核心结论
 
 - **`cpuset` 绑核与 `cgroups v2` 配额防不住微架构「噪声邻居」，共享 L3 缓存与内存带宽导致在线 P99 翻 2–4 倍**。Google Borg 追踪研究（EuroSys 2020）显示生产（prod）级作业的 CPU 实际用量仅约其分配额度的 30%（内存约 65%），纯在线集群常见「CPU 声明达 75%、内存达 80%，全天实跑均值仅 18% 与 40%」的资源剪刀差 [[1]](https://doi.org/10.1145/3342195.3387517) [[2]](https://doi.org/10.1145/2741948.2741964)；直接填入流式离线任务后，即便物理核隔离，离线也会冲刷单 Socket 共享 L3 缓存（如 64 MiB）并推高 IMC 带宽排队（如越过 75% 拐点），导致在线 `CPI` 明显劣化（后文算例从 0.80 升至 2.50）[[3]](https://doi.org/10.1145/2749469.2749475) [[4]](https://dl.acm.org/doi/abs/10.1145/2465351.2465388)。
-- **Intel RDT（及 AMD PQoS / ARM MPAM）经 `/sys/fs/resctrl` 在硅片层硬切缓存与带宽，但整机 `CLOSID` 仅 8–16 个，严禁「一容器一目录」**。用 CAT 位掩码为在线 LS 分配 12 路 L3 中的 11 路（`0x7ff`）、将离线 BE 锁在低 2 路（`0x003`），再配 MBA（离线限流 `10%–20%`），可把在线本地 DRAM 读延迟锁在 `≤ 90 ns` [[7]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) [[8]](https://docs.kernel.org/filesystems/resctrl.html)；因硬件 `CLOSID` 稀缺，顶层目录须按 QoS 聚合至 ≤8 组，单容器建组必报 `ENOSPC`。
-- **`SCHED_IDLE` 无法消除同物理核 SMT 争抢，Linux 6.12 主线 `sched_ext` 让内核调度进化为微秒级 BPF 策略**。CFS/EEVDF 下 `SCHED_IDLE` 仅压低权重，遇唤醒批处理或姊妹超线程争抢 ALU/L1d 仍出 1–4 ms 毛刺；Core Scheduling（`PR_SCHED_CORE`）虽能用 Cookie 驱逐异类同核线程，却因 `force_idle` 折损超线程算力 [[12]](https://docs.kernel.org/admin-guide/hw-vuln/core-scheduling.html) [[13]](https://lwn.net/Articles/861251/)。Linux 6.12 合入 `sched_ext`，支持以 eBPF 编写拓扑感知调度器（`scx_layered`、`scx_lavd`），可借 `scx_bpf_kick_cpu()` 快速触发核间抢占踢出离线（微秒级，典型 5–20 μs 量级），且配默认 30 s 内核看门狗自动卸载并回退原生调度器 [[14]](https://docs.kernel.org/scheduler/sched-ext.html) [[15]](https://lwn.net/Articles/922405/) [[16]](https://github.com/sched-ext/scx)。
-- **混部算力回收严禁篡改原生 `requests`，须以独立扩展资源发券并配齐「1 s 级 CPI/PSI 探测 → 毫秒级压制 → 秒级驱逐」控制环**。Koordinator 与 Volcano 按在线历史用量包络（可配高分位如 `P95`）扣减节点安全缓冲，签发 `kubernetes.io/batch-cpu` 与 `kubernetes.io/batch-memory`，防止污染 `requests` 令 HPA 失真 [[17]](https://koordinator.sh/) [[18]](https://volcano.sh/en/docs/)。其中 Koordinator 默认回收上限为 CPU 60% / 内存 65%（预留 40% / 35% 缓冲），成熟集群可按需收紧至 15%；节点代理每 1 s 巡检 PMU `CPI` 与 PSI，检出在线 `CPI > 1.5x` 基线或内存 `some avg10 > 10%` 即毫秒级压降离线 `cpu.max` 与 `MBA`，越过底线则秒级本地驱逐保住在线 SLO（参见 [`SRE-RunBook` SLO 数学规范](https://zyaochen.github.io/sre-runbook/02-slo-math/)）。
+- **Intel RDT（及 AMD PQoS / ARM MPAM）经 `/sys/fs/resctrl` 在硅片层硬切缓存与带宽，但整机 `CLOSID` 仅 8–16 个，严禁「一容器一目录」**。用 CAT 位掩码为在线 LS 分配 12 路 L3 中的 11 路（`0x7ff`）、将离线 BE 锁在低 2 路（`0x003`），再配 MBA（离线限流 `10%–20%`），可把在线本地 DRAM 读延迟锁在 `≤ 90 ns` [[5]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) [[6]](https://docs.kernel.org/filesystems/resctrl.html)；因硬件 `CLOSID` 稀缺，顶层目录须按 QoS 聚合至 ≤8 组，单容器建组必报 `ENOSPC`。
+- **`SCHED_IDLE` 无法消除同物理核 SMT 争抢，Linux 6.12 主线 `sched_ext` 让内核调度进化为微秒级 BPF 策略**。CFS/EEVDF 下 `SCHED_IDLE` 仅压低权重，遇唤醒批处理或姊妹超线程争抢 ALU/L1d 仍出 1–4 ms 毛刺；Core Scheduling（`PR_SCHED_CORE`）虽能用 Cookie 驱逐异类同核线程，却因 `force_idle` 折损超线程算力 [[7]](https://docs.kernel.org/admin-guide/hw-vuln/core-scheduling.html) [[8]](https://lwn.net/Articles/861251/)。Linux 6.12 合入 `sched_ext`，支持以 eBPF 编写拓扑感知调度器（`scx_layered`、`scx_lavd`），可借 `scx_bpf_kick_cpu()` 快速触发核间抢占踢出离线（微秒级，典型 5–20 μs 量级），且配默认 30 s 内核看门狗自动卸载并回退原生调度器 [[9]](https://docs.kernel.org/scheduler/sched-ext.html) [[10]](https://lwn.net/Articles/922405/) [[11]](https://github.com/sched-ext/scx)。
+- **混部算力回收严禁篡改原生 `requests`，须以独立扩展资源发券并配齐「1 s 级 CPI/PSI 探测 → 毫秒级压制 → 秒级驱逐」控制环**。Koordinator 与 Volcano 按在线历史用量包络（可配高分位如 `P95`）扣减节点安全缓冲，签发 `kubernetes.io/batch-cpu` 与 `kubernetes.io/batch-memory`，防止污染 `requests` 令 HPA 失真 [[12]](https://koordinator.sh/) [[13]](https://volcano.sh/en/docs/)。其中 Koordinator 默认回收上限为 CPU 60% / 内存 65%（预留 40% / 35% 缓冲），成熟集群可按需收紧至 15%；节点代理每 1 s 巡检 PMU `CPI` 与 PSI，检出在线 `CPI > 1.5x` 基线或内存 `some avg10 > 10%` 即毫秒级压降离线 `cpu.max` 与 `MBA`，越过底线则秒级本地驱逐保住在线 SLO（参见 [`SRE-RunBook` SLO 数学规范](https://zyaochen.github.io/sre-runbook/02-slo-math/)）。
 
 本篇将全书四个维度贯通至混部单机底层：执行与调度解决跨 SMT 干扰与 5–20 μs 绝对抢占；地址与容量切分 64 MiB L3 缓存路数与可回收 WorkingSet；持久化与吞吐管控 IMC 带宽排队与 20% 脏页同步墙；隔离与防护将 `resctrl`、`sched_ext` 看门狗与 `CPI2` 驱逐编织成确定性防线。
 
@@ -32,11 +32,11 @@
 
 把容忍分钟级延迟的离线尽力型（`BE`）任务（如 C++/Rust 分布式编译、H.265 视频转码、Spark 洗数与特征工程）填入在线波谷，即可把整机 CPU 实跑水位从 18% 拉升至 55%、内存拉升至 65%。这类在离线混部实践（Heracles 实验在守住延迟 SLO 下可将平均整机利用率推至 90%）是提升算力密度的标准路径 [[1]](https://doi.org/10.1145/3342195.3387517) [[3]](https://doi.org/10.1145/2749469.2749475)。
 
-然而迈出混部第一步时，多数团队都会撞上反直觉现场：开启 Kubelet `CPU Manager` `static` 策略（见 [SYS-14](./14-k8s-scheduler-numa.md)），用 `cpuset.cpus` 把在线 `LS` 容器钉在 Socket 0 独立物理核 0–15、把离线 `BE` 容器分在同 Socket 独立物理核 16–31，连超线程姊妹核都不重叠。但一旦离线转码或特征归并在物理核 16–31 拉满吞吐，物理核 0–15 上在线微服务的 CPU 利用率远未触顶，P99 响应延迟却会翻上 2–4 倍 [[3]](https://doi.org/10.1145/2749469.2749475) [[5]](https://doi.org/10.1145/2451116.2451125)。
+然而迈出混部第一步时，多数团队都会撞上反直觉现场：开启 Kubelet `CPU Manager` `static` 策略（见 [SYS-14](./14-k8s-scheduler-numa.md)），用 `cpuset.cpus` 把在线 `LS` 容器钉在 Socket 0 独立物理核 0–15、把离线 `BE` 容器分在同 Socket 独立物理核 16–31，连超线程姊妹核都不重叠。但一旦离线转码或特征归并在物理核 16–31 拉满吞吐，物理核 0–15 上在线微服务的 CPU 利用率远未触顶，P99 响应延迟却会翻上 2–4 倍 [[3]](https://doi.org/10.1145/2749469.2749475) [[14]](https://doi.org/10.1145/2451116.2451125)。
 
 ![cpuset 仅隔离核心，离线仍经共享缓存与内存带宽拖垮在线 P99](assets/16-colocation-isolation/fig-02.svg)
 
-`cpuset` 与 `cgroups v2` 仅隔离逻辑核时间片与虚拟页上限，而在多核芯片 Uncore 互连层与单体 Linux 内核内部，独立物理核仍共享五条关键物理通路与同步点 [[3]](https://doi.org/10.1145/2749469.2749475) [[6]](https://doi.org/10.1145/3297858.3304005)：
+`cpuset` 与 `cgroups v2` 仅隔离逻辑核时间片与虚拟页上限，而在多核芯片 Uncore 互连层与单体 Linux 内核内部，独立物理核仍共享五条关键物理通路与同步点 [[3]](https://doi.org/10.1145/2749469.2749475) [[15]](https://doi.org/10.1145/3297858.3304005)：
 
 1. **共享末级缓存（L3 LLC）冲刷**：单 Socket 共享 64 MiB L3 的 Intel Xeon（或单 CCD 共享 32 MiB L3 的 AMD EPYC）上，同缓存域全核共用一套 L3 数据池。在线 RPC 依赖常驻 L3 的十几兆路由表与字典维持低延迟；而离线流式扫描每秒横扫数十 `GB/s` 冷数据，几毫秒就将 64 MiB L3 热线洗空，迫使在线指针解引用全部坠入 80 ns 本地 DRAM。
 2. **集成内存控制器（IMC）带宽排队饱和**：同 Socket 全核共享 DDR4/DDR5 通道与 IMC 读写队列（RPQ/WPQ）。离线向量流式读写将单 Socket 带宽打至 > 85% 时，IMC 队列指数级膨胀，在线访存请求在控制器门口排起数百纳秒长队 [[3]](https://doi.org/10.1145/2749469.2749475)。
@@ -76,20 +76,20 @@ bg wakeup 25.60 GiB, sync wall 51.20 GiB, drain 34.95 s
 
 ## 第 2 章 · 微架构硬件隔离：Intel RDT / AMD PQoS / ARM MPAM 与 `resctrl`
 
-既然 `cgroups` 管不到硅片 L3 替换策略与内存控制器速率，现代处理器直接把微架构级阀门做进了硬件：Intel 引入资源导向技术（RDT） [[7]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html)，AMD EPYC 实现寄存器兼容的 PQoS [[10]](https://docs.amd.com/v/u/en-US/56375_1.03)，ARM Neoverse 定义了 MPAM 规范 [[11]](https://developer.arm.com/documentation/ddi0598/latest/)。Linux 将其统一挂载于 `/sys/fs/resctrl` [[8]](https://docs.kernel.org/filesystems/resctrl.html)。
+既然 `cgroups` 管不到硅片 L3 替换策略与内存控制器速率，现代处理器直接把微架构级阀门做进了硬件：Intel 引入资源导向技术（RDT） [[5]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html)，AMD EPYC 实现寄存器兼容的 PQoS [[16]](https://docs.amd.com/v/u/en-US/56375_1.03)，ARM Neoverse 定义了 MPAM 规范 [[17]](https://developer.arm.com/documentation/ddi0598/latest/)。Linux 将其统一挂载于 `/sys/fs/resctrl` [[6]](https://docs.kernel.org/filesystems/resctrl.html)。
 
 ### 2.1 `RMID` 与 `CLOSID`：硅片怎样认出当前指令属于哪个容器？
 
-当 `MOV` 指令穿透私有 `L2` 抵达共享 `L3` 与 `IMC` 时，硅片看不见 `task_struct`，全靠逻辑核私有寄存器 `IA32_PQR_ASSOC`（MSR `0x0c8f`）随路染色 [[7]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html)：
+当 `MOV` 指令穿透私有 `L2` 抵达共享 `L3` 与 `IMC` 时，硅片看不见 `task_struct`，全靠逻辑核私有寄存器 `IA32_PQR_ASSOC`（MSR `0x0c8f`）随路染色 [[5]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html)：
 
 ![resctrl 将 QoS 映射为 CLOSID，在硅片层硬隔离缓存与带宽](assets/16-colocation-isolation/fig-03.svg)
 
-- **双标号绑定**：`IA32_PQR_ASSOC` 高 32 位存控制组标号 `CLOSID`，低 32 位中的低位字段存监控标号 `RMID`（Intel 规范占低 10 位 `9:0`，其余位保留）。将线程 TID 写入 `/sys/fs/resctrl/<group>/tasks` 后，内核在上下文切换热路径 `__resctrl_sched_in()` 中维护每核缓存 `pqr_state`，仅当新旧线程的 `CLOSID` 或 `RMID` 发生变化时才执行一条 `WRMSR` 更新该寄存器 [[7]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) [[8]](https://docs.kernel.org/filesystems/resctrl.html)。
-- **硬件计量与门控**：出核访存包自动携带双标号。CMT / MBM 按 `RMID` 统计实时 L3 占用（`llc_occupancy`）及本地/总内存带宽（`mbm_local_bytes` / `mbm_total_bytes`）[[7]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) [[9]](https://github.com/intel/intel-cmt-cat)；CAT / MBA 按 `CLOSID` 查掩码表与节流表，执行缓存路隔离与访存延迟注入。
+- **双标号绑定**：`IA32_PQR_ASSOC` 高 32 位存控制组标号 `CLOSID`，低 32 位中的低位字段存监控标号 `RMID`（Intel 规范占低 10 位 `9:0`，其余位保留）。将线程 TID 写入 `/sys/fs/resctrl/<group>/tasks` 后，内核在上下文切换热路径 `__resctrl_sched_in()` 中维护每核缓存 `pqr_state`，仅当新旧线程的 `CLOSID` 或 `RMID` 发生变化时才执行一条 `WRMSR` 更新该寄存器 [[5]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) [[6]](https://docs.kernel.org/filesystems/resctrl.html)。
+- **硬件计量与门控**：出核访存包自动携带双标号。CMT / MBM 按 `RMID` 统计实时 L3 占用（`llc_occupancy`）及本地/总内存带宽（`mbm_local_bytes` / `mbm_total_bytes`）[[5]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) [[18]](https://github.com/intel/intel-cmt-cat)；CAT / MBA 按 `CLOSID` 查掩码表与节流表，执行缓存路隔离与访存延迟注入。
 
 ### 2.2 CAT（缓存分配技术）位掩码算术与 L3 路隔离实战
 
-服务器 L3 采用组相联结构（如 12 路、64 MiB）。开启 CAT 后，每个 `CLOSID` 对应一段容量位掩码（CBM），每比特映射「1 路（Way）」容量 [[7]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) [[8]](https://docs.kernel.org/filesystems/resctrl.html)。以单 Socket 12 路 L3（全掩码 `0xfff`，连续置 1）为例：默认根组为 `0xfff`；经 `resctrl` 切分后，给在线组 `ls_online` 配 `0x7ff`（第 0–10 共 11 路，最高路留给系统组；也可配零交集的 `0xffc`），将离线组 `be_batch` 锁死在最低 2 路 `0x003`（16.7% 容量）。离线每秒扫 50 GB 冷帧也只能在低 2 路自我覆盖，在线高 9 路热数据完全免疫 [[3]](https://doi.org/10.1145/2749469.2749475) [[8]](https://docs.kernel.org/filesystems/resctrl.html)。
+服务器 L3 采用组相联结构（如 12 路、64 MiB）。开启 CAT 后，每个 `CLOSID` 对应一段容量位掩码（CBM），每比特映射「1 路（Way）」容量 [[5]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) [[6]](https://docs.kernel.org/filesystems/resctrl.html)。以单 Socket 12 路 L3（全掩码 `0xfff`，连续置 1）为例：默认根组为 `0xfff`；经 `resctrl` 切分后，给在线组 `ls_online` 配 `0x7ff`（第 0–10 共 11 路，最高路留给系统组；也可配零交集的 `0xffc`），将离线组 `be_batch` 锁死在最低 2 路 `0x003`（16.7% 容量）。离线每秒扫 50 GB 冷帧也只能在低 2 路自我覆盖，在线高 9 路热数据完全免疫 [[3]](https://doi.org/10.1145/2749469.2749475) [[6]](https://docs.kernel.org/filesystems/resctrl.html)。
 
 在生产 Linux 节点上挂载并检视 `/sys/fs/resctrl` 硬件能力的完整排障与配置命令如下：
 
@@ -142,7 +142,7 @@ $$
 参照 Intel Memory Latency Checker（MLC）带宽-延迟曲线形态与上述 M/M/1 排队模型构造示意算例，同 Socket 离线扫描核数扩展时两组配置的在线本地 DRAM 读延迟趋势如下：
 
 - **无 MBA 限流**：离线 `4 核` 时在线读延迟约 88 ns，`8 核` 升至 112 ns，`16 核` 爬升至 185 ns；扩到 `24 核` 冲破 75% 拐点时按模型跳变至 320 ns，`32 核` 打满至 85% 时升至 533 ns。
-- **开启 `MBA=10%` 节流**：Intel MBA 在每个核心私有 `L2` 出口与共享互连网格（Mesh/Ring）入口之间串联了硬件可编程请求速率控制器（Programmable Request Rate Controller） [[7]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html)。AMD PQoS MBA 与 ARM MPAM `MBW_MAX` 则直接按带宽配额限流，其中 AMD 在 `resctrl` 中以 `1/8 GB/s` 为步长设定上限，而不采用延迟节流模型 [[10]](https://docs.amd.com/v/u/en-US/56375_1.03) [[11]](https://developer.arm.com/documentation/ddi0598/latest/)。为离线 `CLOSID` 写入 `MB:0=10;1=10`（限制在最高 10% 带宽配额，常规混部按敏感度设在 `10%–20%`）后，硬件自动对离线核心的 L2 Miss 请求注入背压延迟，将整颗 Socket 的总带宽压在 55% 以下线性区。即便离线开满 `4 核`、`8 核`、`16 核`、`24 核` 直至 `32 核`，该示意算例下在线核心 DRAM 读延迟仍可控制在 82 ns、84 ns、86 ns、88 ns、90 ns，全程守在 `≤ 90 ns` 安全红线内。
+- **开启 `MBA=10%` 节流**：Intel MBA 在每个核心私有 `L2` 出口与共享互连网格（Mesh/Ring）入口之间串联了硬件可编程请求速率控制器（Programmable Request Rate Controller） [[5]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html)。AMD PQoS MBA 与 ARM MPAM `MBW_MAX` 则直接按带宽配额限流，其中 AMD 在 `resctrl` 中以 `1/8 GB/s` 为步长设定上限，而不采用延迟节流模型 [[16]](https://docs.amd.com/v/u/en-US/56375_1.03) [[17]](https://developer.arm.com/documentation/ddi0598/latest/)。为离线 `CLOSID` 写入 `MB:0=10;1=10`（限制在最高 10% 带宽配额，常规混部按敏感度设在 `10%–20%`）后，硬件自动对离线核心的 L2 Miss 请求注入背压延迟，将整颗 Socket 的总带宽压在 55% 以下线性区。即便离线开满 `4 核`、`8 核`、`16 核`、`24 核` 直至 `32 核`，该示意算例下在线核心 DRAM 读延迟仍可控制在 82 ns、84 ns、86 ns、88 ns、90 ns，全程守在 `≤ 90 ns` 安全红线内。
 
 ```bash
 # 3. 创建聚合 QoS 控制组（严禁每 Pod 建目录！全机按 LS / BE 聚合收敛至 ≤8 组）
@@ -166,7 +166,7 @@ TIME 2026-12-03 02:15:04
   16-31     0.38       4910k     9216.0      6140.2        85.4
 ```
 
-生产红线警示（`CLOSID` 槽位耗尽 `ENOSPC`）：在 `/sys/fs/resctrl` 顶层每执行一次 `mkdir`，内核就会消耗 1 个稀缺硬件 `CLOSID`；而在 `mon_groups/` 子目录下创建监控组则只消耗数量充裕得多的 `RMID`（通常有 128–512 个）[[8]](https://docs.kernel.org/filesystems/resctrl.html)。一旦自研容器运行时 Hook 错误地「每启动一个 Pod 就 `mkdir /sys/fs/resctrl/pod-<uid>`」，第 16 个（或在 8 槽位机器上第 8 个）Pod 启动时内核将直接返回 `ENOSPC`（No space left on device），导致后续上线的所有离线容器落回根组 `0xfff / MB=100%` 裸奔。正确架构必须只建 `ls_guaranteed`、`ls_burstable`、`be_batch` 等 3–5 个静态控制组（严格 ≤8 组），若需按单容器统计 `llc_occupancy` 与 `mbm_local_bytes`，只允许在对应控制组的 `mon_groups/` 下创建纯 `RMID` 监控子目录。
+生产红线警示（`CLOSID` 槽位耗尽 `ENOSPC`）：在 `/sys/fs/resctrl` 顶层每执行一次 `mkdir`，内核就会消耗 1 个稀缺硬件 `CLOSID`；而在 `mon_groups/` 子目录下创建监控组则只消耗数量充裕得多的 `RMID`（通常有 128–512 个）[[6]](https://docs.kernel.org/filesystems/resctrl.html)。一旦自研容器运行时 Hook 错误地「每启动一个 Pod 就 `mkdir /sys/fs/resctrl/pod-<uid>`」，第 16 个（或在 8 槽位机器上第 8 个）Pod 启动时内核将直接返回 `ENOSPC`（No space left on device），导致后续上线的所有离线容器落回根组 `0xfff / MB=100%` 裸奔。正确架构必须只建 `ls_guaranteed`、`ls_burstable`、`be_batch` 等 3–5 个静态控制组（严格 ≤8 组），若需按单容器统计 `llc_occupancy` 与 `mbm_local_bytes`，只允许在对应控制组的 `mon_groups/` 下创建纯 `RMID` 监控子目录。
 
 ---
 
@@ -181,12 +181,12 @@ Kubernetes 默认给 `BestEffort` Pod 赋最低权重（cgroups v2 `cpu.weight =
 ![sched_ext 将离线抢占延迟压至 5–20 μs，并支持 BPF 秒级热加载](assets/16-colocation-isolation/fig-05.svg)
 
 1. **`SCHED_IDLE` 仍参与公平类调度计算**：在 `sched_fair` 内，`SCHED_IDLE` 权重为 3（`nice 0` 为 1024）。在 `wakeup_preempt` 唤醒判定、跨核迁移或离线处于内核不可抢占临界区（未开全抢占等 `cond_resched()`）时，在线唤醒仍会遭遇毫秒级等待。
-2. **同物理核超线程（SMT）端口争抢无视调度权重**：物理核开启超线程暴露两个逻辑核（如 `cpu0` 与 `cpu32`）。当在线跑在 `cpu0`、`SCHED_IDLE` 离线 AVX 线程跑在姊妹核 `cpu32` 时，两者在硅片内逐周期争抢同一套译码器、保留站、8–12 个执行端口、48 KiB `L1d` 与一级 `dTLB` [[3]](https://doi.org/10.1145/2749469.2749475) [[12]](https://docs.kernel.org/admin-guide/hw-vuln/core-scheduling.html)，把同核在线线程 `CPI` 顶高 1.5x–2.2x。
+2. **同物理核超线程（SMT）端口争抢无视调度权重**：物理核开启超线程暴露两个逻辑核（如 `cpu0` 与 `cpu32`）。当在线跑在 `cpu0`、`SCHED_IDLE` 离线 AVX 线程跑在姊妹核 `cpu32` 时，两者在硅片内逐周期争抢同一套译码器、保留站、8–12 个执行端口、48 KiB `L1d` 与一级 `dTLB` [[3]](https://doi.org/10.1145/2749469.2749475) [[7]](https://docs.kernel.org/admin-guide/hw-vuln/core-scheduling.html)，把同核在线线程 `CPI` 顶高 1.5x–2.2x。
 3. **内核锁优先级反转**：若 `SCHED_IDLE` 线程持有 ext4 `jbd2` 句柄或内存锁后被踢下核且迟迟拿不到时间片释放锁，会反向阻塞等锁的高优在线线程。
 
 ### 3.2 内核 Core Scheduling（`PR_SCHED_CORE`）：同核 SMT 驱逐与算力折损
 
-为根治同物理核 SMT 侧信道与微架构强干扰，Linux 5.14 合入了 Core Scheduling [[12]](https://docs.kernel.org/admin-guide/hw-vuln/core-scheduling.html) [[13]](https://lwn.net/Articles/861251/)。进程组通过 `prctl(PR_SCHED_CORE, ...)` 绑定 64 位 Core Cookie，调度器跨姊妹核选任务时强制核级仲裁：仅相同 Cookie 的线程允许同物理核并发。默认 Cookie 为 0 的线程彼此互信、可同核并发，但不能与任意非零 Cookie 线程同核；当在线线程登上 `cpu0` 而就绪队列仅有离线线程时，内核发 IPI 驱逐 `cpu32` 上的离线任务并令 `cpu32` 运行 `force_idle`，把整颗物理核流水线与 `L1/L2` 独享交给 `cpu0` [[12]](https://docs.kernel.org/admin-guide/hw-vuln/core-scheduling.html)。
+为根治同物理核 SMT 侧信道与微架构强干扰，Linux 5.14 合入了 Core Scheduling [[7]](https://docs.kernel.org/admin-guide/hw-vuln/core-scheduling.html) [[8]](https://lwn.net/Articles/861251/)。进程组通过 `prctl(PR_SCHED_CORE, ...)` 绑定 64 位 Core Cookie，调度器跨姊妹核选任务时强制核级仲裁：仅相同 Cookie 的线程允许同物理核并发。默认 Cookie 为 0 的线程彼此互信、可同核并发，但不能与任意非零 Cookie 线程同核；当在线线程登上 `cpu0` 而就绪队列仅有离线线程时，内核发 IPI 驱逐 `cpu32` 上的离线任务并令 `cpu32` 运行 `force_idle`，把整颗物理核流水线与 `L1/L2` 独享交给 `cpu0` [[7]](https://docs.kernel.org/admin-guide/hw-vuln/core-scheduling.html)。
 
 ```bash
 # 查看物理核超线程姊妹配对并为在线服务创建独立 Core Cookie
@@ -201,13 +201,13 @@ Core Scheduling 借助跨核 IPI 驱动同核互斥（工程实测抢占开销�
 
 ### 3.3 Linux 6.12 主线里程碑：`sched_ext`（`CONFIG_SCHED_CLASS_EXT`）可编程调度器
 
-Linux 6.12 主线内核正式并入可扩展调度类 `sched_ext`（`CONFIG_SCHED_CLASS_EXT`） [[14]](https://docs.kernel.org/scheduler/sched-ext.html) [[15]](https://lwn.net/Articles/922405/)，支持全量接管非实时任务或部分接管（`SCX_OPS_SWITCH_PARTIAL`）。借助 eBPF `struct_ops`，团队无需重编内核即可用 C/Rust 热加载拓扑感知混部调度器，例如开源 `sched-ext/scx` 的 `scx_layered`、`scx_lavd` 与 `scx_rusty` [[16]](https://github.com/sched-ext/scx)：
+Linux 6.12 主线内核正式并入可扩展调度类 `sched_ext`（`CONFIG_SCHED_CLASS_EXT`） [[9]](https://docs.kernel.org/scheduler/sched-ext.html) [[10]](https://lwn.net/Articles/922405/)，支持全量接管非实时任务或部分接管（`SCX_OPS_SWITCH_PARTIAL`）。借助 eBPF `struct_ops`，团队无需重编内核即可用 C/Rust 热加载拓扑感知混部调度器，例如开源 `sched-ext/scx` 的 `scx_layered`、`scx_lavd` 与 `scx_rusty` [[11]](https://github.com/sched-ext/scx)：
 
 ![sched_ext 经 kick_cpu 微秒级踢出离线，看门狗 30 s 超时自动回退](assets/16-colocation-isolation/fig-06.svg)
 
-1. **分层派发队列（DSQ）**：除每核 `SCX_DSQ_LOCAL` 与 `SCX_DSQ_GLOBAL` 外，可按每个 LLC 域和 QoS 层级调用 `scx_bpf_create_dsq()` 建独立队列 [[14]](https://docs.kernel.org/scheduler/sched-ext.html)，在线 DSQ 恒先于离线消费，摆脱 `vruntime` 纠缠。
-2. **微秒级选核与 `scx_bpf_kick_cpu`**：在线唤醒触发 `ops.select_cpu()` 时，优先命中有全空物理核（`scx_bpf_get_idle_smtmask()`）的同 LLC 核心；若无全空核，立即锁定跑离线的核心调用 `scx_bpf_kick_cpu(cpu, SCX_KICK_PREEMPT)` 发射重调度 IPI，在微秒级（典型 5–20 μs 量级）踢走离线切入在线 [[14]](https://docs.kernel.org/scheduler/sched-ext.html) [[16]](https://github.com/sched-ext/scx)。
-3. **30 s 看门狗无损回退**：除 eBPF Verifier 静态校验外，内核软件看门狗（`scx_watchdog_work`）持续巡检。任何可运行线程饥饿超默认 30 s 或触发 `scx_bpf_error()`，内核即自动原子卸载 BPF 调度器并将全部任务无损迁回原生 EEVDF [[14]](https://docs.kernel.org/scheduler/sched-ext.html) [[15]](https://lwn.net/Articles/922405/)。
+1. **分层派发队列（DSQ）**：除每核 `SCX_DSQ_LOCAL` 与 `SCX_DSQ_GLOBAL` 外，可按每个 LLC 域和 QoS 层级调用 `scx_bpf_create_dsq()` 建独立队列 [[9]](https://docs.kernel.org/scheduler/sched-ext.html)，在线 DSQ 恒先于离线消费，摆脱 `vruntime` 纠缠。
+2. **微秒级选核与 `scx_bpf_kick_cpu`**：在线唤醒触发 `ops.select_cpu()` 时，优先命中有全空物理核（`scx_bpf_get_idle_smtmask()`）的同 LLC 核心；若无全空核，立即锁定跑离线的核心调用 `scx_bpf_kick_cpu(cpu, SCX_KICK_PREEMPT)` 发射重调度 IPI，在微秒级（典型 5–20 μs 量级）踢走离线切入在线 [[9]](https://docs.kernel.org/scheduler/sched-ext.html) [[11]](https://github.com/sched-ext/scx)。
+3. **30 s 看门狗无损回退**：除 eBPF Verifier 静态校验外，内核软件看门狗（`scx_watchdog_work`）持续巡检。任何可运行线程饥饿超默认 30 s 或触发 `scx_bpf_error()`，内核即自动原子卸载 BPF 调度器并将全部任务无损迁回原生 EEVDF [[9]](https://docs.kernel.org/scheduler/sched-ext.html) [[10]](https://lwn.net/Articles/922405/)。
 
 在搭载 Linux 6.12+ 内核的混部节点上，使用开源 `scx_layered` 为在线与离线 cgroup 配置两层硬抢占调度的实战操作如下：
 
@@ -256,13 +256,13 @@ $ bpftool struct_ops show
 
 ## 第 4 章 · 开源混部控制环（Koordinator / Volcano / Katalyst）与 CPI 异常驱逐
 
-配齐单机 `resctrl` 与 `sched_ext` 后，千节点集群规模化回收算力还需控制面动态发券加节点本地止损。CNCF Koordinator [[17]](https://koordinator.sh/)、Volcano [[18]](https://volcano.sh/en/docs/) 与开源 Katalyst [[21]](https://gokatalyst.io/) 沉淀了标准两级架构。
+配齐单机 `resctrl` 与 `sched_ext` 后，千节点集群规模化回收算力还需控制面动态发券加节点本地止损。CNCF Koordinator [[12]](https://koordinator.sh/)、Volcano [[13]](https://volcano.sh/en/docs/) 与开源 Katalyst [[19]](https://gokatalyst.io/) 沉淀了标准两级架构。
 
 ### 4.1 动态超卖容量算术：双轨扩展资源发券与 HPA 防污染设计
 
 若直接用 Webhook 把在线 Pod 原生 `requests.cpu` 从 16 核改小为实跑 4 核，会立即引发两类事故：一是原生 HPA 失真触发误扩容，因为 HPA 按 `实跑 / requests` 计算利用率，缩减分母会让利用率从 25% 虚高至 100%；二是破坏 `Guaranteed` 等级（`requests == limits`，见 [SYS-15](./15-kubelet-qos-eviction.md)）导致失去静态绑核。
 
-开源混部引擎采用双轨扩展资源模型化解该矛盾 [[17]](https://koordinator.sh/) [[18]](https://volcano.sh/en/docs/) [[21]](https://gokatalyst.io/)：保持在线原生 `requests` 不变，节点代理按滑动窗口统计整机在线真实用量包络（可配高分位如 `P95`），再扣减整机容量安全缓冲。成熟集群缓冲可按经验设为 15%，Koordinator 默认则留 40% CPU 与 35% 内存余量。差值封装为独立扩展资源上报调度面。Koordinator 与 Volcano 使用 `kubernetes.io/batch-cpu` 和 `kubernetes.io/batch-memory`，Katalyst 则上报至 CNR 的 `katalyst.kubewharf.io/reclaimed_millicpu` 与 `reclaimed_memory`：
+开源混部引擎采用双轨扩展资源模型化解该矛盾 [[12]](https://koordinator.sh/) [[13]](https://volcano.sh/en/docs/) [[19]](https://gokatalyst.io/)：保持在线原生 `requests` 不变，节点代理按滑动窗口统计整机在线真实用量包络（可配高分位如 `P95`），再扣减整机容量安全缓冲。成熟集群缓冲可按经验设为 15%，Koordinator 默认则留 40% CPU 与 35% 内存余量。差值封装为独立扩展资源上报调度面。Koordinator 与 Volcano 使用 `kubernetes.io/batch-cpu` 和 `kubernetes.io/batch-memory`，Katalyst 则上报至 CNR 的 `katalyst.kubewharf.io/reclaimed_millicpu` 与 `reclaimed_memory`：
 
 $$
 C_{\text{batch}} = \max\!\Big(0,\; C_{\text{allocatable}} \times (1 - \beta_{\text{safety}}) - U_{\text{online, P95}} - C_{\text{system}}\Big)
@@ -280,18 +280,18 @@ WorkingSet 180.0 GiB, available 76.0 GiB, margin +68.0 GiB
 
 ### 4.2 基于 `CPI2` 与 PSI 的毫秒级动态压制及秒级分级驱逐
 
-静态 `P95` 发券无法抵御突发流量洪峰或恶意离线带宽冲刷。从 Google Heracles（Lo et al., ISCA 2015）[[3]](https://doi.org/10.1145/2749469.2749475)、PARTIES（ASPLOS 2019）[[6]](https://doi.org/10.1145/3297858.3304005)、`CPI2`（Zhang et al., EuroSys 2013）[[4]](https://dl.acm.org/doi/abs/10.1145/2465351.2465388) 到 Koordinator / Volcano，单节点内部均设有不依赖 API Server 的本地硬实时控制环。
+静态 `P95` 发券无法抵御突发流量洪峰或恶意离线带宽冲刷。从 Google Heracles（Lo et al., ISCA 2015）[[3]](https://doi.org/10.1145/2749469.2749475)、PARTIES（ASPLOS 2019）[[15]](https://doi.org/10.1145/3297858.3304005)、`CPI2`（Zhang et al., EuroSys 2013）[[4]](https://dl.acm.org/doi/abs/10.1145/2465351.2465388) 到 Koordinator / Volcano，单节点内部均设有不依赖 API Server 的本地硬实时控制环。
 
 ![混部引擎按 P95 水位动态发券，借 CPI 与 PSI 完整链路秒级止损](assets/16-colocation-isolation/fig-07.svg)
 
-守护进程以 1 s 周期轮询两路信号。一是经 `perf_event_open` 采在线 cgroup 实时 `CPI`，对比纯净基线均值 $`\mu_{\text{CPI}}`$ 与标准差 $`\sigma_{\text{CPI}}`$ 求 Z-score [[4]](https://dl.acm.org/doi/abs/10.1145/2465351.2465388)。若在线 `CPI > 1.5x` 基线且伴随 `LLC-load-misses` 突增 > 2x 或单路内存带宽 > 75%，即锁定微架构干扰；二是读取 cgroups v2 PSI 水线（见 [SYS-11](./11-cgroups-v2-psi.md)）[[19]](https://docs.kernel.org/accounting/psi.html) [[20]](https://docs.kernel.org/admin-guide/cgroup-v2.html)，监控 `some avg10 > 10%` 实质停顿。
+守护进程以 1 s 周期轮询两路信号。一是经 `perf_event_open` 采在线 cgroup 实时 `CPI`，对比纯净基线均值 $`\mu_{\text{CPI}}`$ 与标准差 $`\sigma_{\text{CPI}}`$ 求 Z-score [[4]](https://dl.acm.org/doi/abs/10.1145/2465351.2465388)。若在线 `CPI > 1.5x` 基线且伴随 `LLC-load-misses` 突增 > 2x 或单路内存带宽 > 75%，即锁定微架构干扰；二是读取 cgroups v2 PSI 水线（见 [SYS-11](./11-cgroups-v2-psi.md)）[[20]](https://docs.kernel.org/accounting/psi.html) [[21]](https://docs.kernel.org/admin-guide/cgroup-v2.html)，监控 `some avg10 > 10%` 实质停顿。
 
 ![五维共享通路须配齐硬件与内核保护机制，单靠 cgroups 无法防干扰](assets/16-colocation-isolation/fig-08.svg)
 
 本地控制环按严重度执行三级止损：
 
 - **第一级（`100 ms–1 s` 微架构软压制）**：在线 `CPI > 1.5x` 基线、LLC 未命中突增 > 2x 或单路带宽 > 75% 时，毫秒级收窄离线 `cpu.max`，并将 `be_batch` 的 MBA 从 `10%–20%` 压至最低 10%、CAT 锁死低 `2 路`（`0x003`）。
-- **第二级（1–3 s 异步回收与 I/O 限流）**：内存 `PSI some avg10 > 10%`、脏页逼近 20% 或内核共享内存锁（`zone->lock`、`lru_lock`）等待 > 5 ms 时，下调离线 `memory.high` 与 `io.max` [[20]](https://docs.kernel.org/admin-guide/cgroup-v2.html)。这可迫使离线自回收页缓存，免于触发波及在线的全局 Direct Reclaim（见 [SYS-03](./03-virtual-memory-oom.md)）。
+- **第二级（1–3 s 异步回收与 I/O 限流）**：内存 `PSI some avg10 > 10%`、脏页逼近 20% 或内核共享内存锁（`zone->lock`、`lru_lock`）等待 > 5 ms 时，下调离线 `memory.high` 与 `io.max` [[21]](https://docs.kernel.org/admin-guide/cgroup-v2.html)。这可迫使离线自回收页缓存，免于触发波及在线的全局 Direct Reclaim（见 [SYS-03](./03-virtual-memory-oom.md)）。
 - **第三级（3–5 s 本地分级驱逐）**：压制 3 s 后若在线 SLO 错误预算仍快速消耗（见 [`SRE-RunBook` SLO 数学规范](https://zyaochen.github.io/sre-runbook/02-slo-math/)）或跌破内存硬水线，守护进程直接按低优先级与高带宽/高 WorkingSet 排序本地 `SIGKILL` 离线 `BE` 容器，秒级腾空内存与总线带宽。
 
 在生产 Kubernetes 集群中申领 Koordinator 离线扩展算力并联动 `resctrl` / 动态压制的标准工作负载声明如下：
@@ -327,20 +327,20 @@ spec:
 ### 5.1 【示意】离线视频转码打满单 Socket 内存带宽（> 85%），独立绑核的在线 Redis P99 上升 3.5x
 
 - **故障现场**：双路 64 核（单路 32 核、64 MiB 12 路 L3、DDR4 峰值 115 GB/s）节点上，在线 Redis 分片经 Kubelet `static` 策略独占 Socket 0 物理核 0–15。凌晨批处理调度两个 4K H.265 转码与 C++ 编译 Pod 至同 Socket 物理核 16–31。随后 Redis CPU 仅 42%、`runqlat` p99 `< 35 μs`，但 `GET/MGET` P99 延迟从 1.2 ms 上涨 3.5x 至 4.2 ms。
-- **根因定位**：`perf stat -C 0-15 -d -- sleep 5` 抓出在线核 `IPC` 从 1.25 跌至 0.40（`CPI` 从 0.80 升至 2.50），`LLC-load-misses` 翻 4.6 倍。按 Intel SDM Vol. 3B 规范执行 `pqos -m "all:[0-15],[16-31]"` [[7]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) [[9]](https://github.com/intel/intel-cmt-cat)，证实核 16–31 上的 `ffmpeg` 以 98.5 GB/s 扫过主存。单 Socket IMC 带宽冲过 > 85%，洗空 64 MiB L3 热键并将本地 DRAM 读延迟从 82 ns 顶到 533 ns 以上。
+- **根因定位**：`perf stat -C 0-15 -d -- sleep 5` 抓出在线核 `IPC` 从 1.25 跌至 0.40（`CPI` 从 0.80 升至 2.50），`LLC-load-misses` 翻 4.6 倍。按 Intel SDM Vol. 3B 规范执行 `pqos -m "all:[0-15],[16-31]"` [[5]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) [[18]](https://github.com/intel/intel-cmt-cat)，证实核 16–31 上的 `ffmpeg` 以 98.5 GB/s 扫过主存。单 Socket IMC 带宽冲过 > 85%，洗空 64 MiB L3 热键并将本地 DRAM 读延迟从 82 ns 顶到 533 ns 以上。
 - **止血与根治**：挂载 `/sys/fs/resctrl`，在线迁入 `ls_online`（`L3:0=7ff` 占 11 路，`MB:0=100`），离线锁入 `be_batch`（`L3:0=003` 低 2 路，`MB:0=10` 限流 10%）。3 s 内 Socket 0 总带宽回落至 46 GB/s（40%），在线 DRAM 延迟回到 86 ns，Redis P99 恢复 1.25 ms。
 
 ### 5.2 【厂商公告】Meta TMO（2022）：基于 Linux PSI 完整链路的透明内存卸载在数百万服务器节省 20%–32% 内存
 
 - **工程背景与痛点**：2022 年 6 月，Meta 工程师 Johannes Weiner 与 Dan Schatzberg 公开了自 2021 年起在数百万台数据中心服务器上投产的透明内存卸载系统 TMO（同步发表于 ACM ASPLOS 2022）[[22]](https://engineering.fb.com/2022/06/20/data-infrastructure/transparent-memory-offloading-more-memory-at-a-fraction-of-the-cost-and-power/)。在超大规模混部机群中，DRAM 预计占到服务器基础设施支出的 33% 与功耗的 38%，但机群统计显示过去 5 分钟内未被访问的「冷内存」平均约占总内存的 35%。然而传统按阈值强行换页在延迟敏感的混部负载上极易引发尾延迟失控。
-- **核心机制**：TMO 由内核与用户态两部分组成完整链路 [[19]](https://docs.kernel.org/accounting/psi.html) [[22]](https://engineering.fb.com/2022/06/20/data-infrastructure/transparent-memory-offloading-more-memory-at-a-fraction-of-the-cost-and-power/)。内核侧采用 Meta 上游合入的 PSI（Pressure Stall Information）直接度量 CPU、内存与 I/O 短缺造成的实时工作停顿；用户态代理 `Senpai` 依据 PSI 反馈，在无需预先剖析应用的前提下对业务容器与基础设施 Sidecar 容器施加温和的阈下内存压力，把冷匿名页与文件缓存按与文件缓存周转率成比例的节奏卸载到压缩内存（生产平均约 3x 压缩比）或 NVMe SSD（同容量单位字节成本较压缩内存低约 10x）。
-- **生产成效**：通过以实时停顿率而非静态利用率作为负反馈边界，TMO 在保障在线延迟敏感服务不受损的前提下，在数百万台生产服务器上实现了每机 20%–32% 的总内存节省，并将核心操作系统组件全部合入 Linux 主线内核 [[20]](https://docs.kernel.org/admin-guide/cgroup-v2.html) [[22]](https://engineering.fb.com/2022/06/20/data-infrastructure/transparent-memory-offloading-more-memory-at-a-fraction-of-the-cost-and-power/)。
+- **核心机制**：TMO 由内核与用户态两部分组成完整链路 [[20]](https://docs.kernel.org/accounting/psi.html) [[22]](https://engineering.fb.com/2022/06/20/data-infrastructure/transparent-memory-offloading-more-memory-at-a-fraction-of-the-cost-and-power/)。内核侧采用 Meta 上游合入的 PSI（Pressure Stall Information）直接度量 CPU、内存与 I/O 短缺造成的实时工作停顿；用户态代理 `Senpai` 依据 PSI 反馈，在无需预先剖析应用的前提下对业务容器与基础设施 Sidecar 容器施加温和的阈下内存压力，把冷匿名页与文件缓存按与文件缓存周转率成比例的节奏卸载到压缩内存（生产平均约 3x 压缩比）或 NVMe SSD（同容量单位字节成本较压缩内存低约 10x）。
+- **生产成效**：通过以实时停顿率而非静态利用率作为负反馈边界，TMO 在保障在线延迟敏感服务不受损的前提下，在数百万台生产服务器上实现了每机 20%–32% 的总内存节省，并将核心操作系统组件全部合入 Linux 主线内核 [[21]](https://docs.kernel.org/admin-guide/cgroup-v2.html) [[22]](https://engineering.fb.com/2022/06/20/data-infrastructure/transparent-memory-offloading-more-memory-at-a-fraction-of-the-cost-and-power/)。
 
 ### 5.3 【示意】运行时插件「一 Pod 一目录」耗尽 `CLOSID` 报 `ENOSPC`，新离线 Pod 裸奔
 
 - **故障现场**：新上线自研 NRI 隔离插件的混部集群两周后多节点在线检索 P99 翻倍，而 `/sys/fs/resctrl/be_batch/schemata` 配置显示正常。
 - **根因定位**：核查发现新调度的 6 个离线特征 Pod 的线程全部留在根组 `/sys/fs/resctrl/tasks`（`0xfff` / 100%），插件日志充满被忽略的 `mkdir /sys/fs/resctrl/pod-...: ENOSPC`。该机型 `num_closids` 仅 16（老机型仅 8），插件按 Pod 建顶层目录且异常退出未 `rmdir`，耗尽 16 个 `CLOSID` 后新离线 Pod 全部落回根组裸奔。
-- **止血与根治**：清除散装目录，固化 `ls_guaranteed`、`ls_burstable`、`be_batch`、`system_reserved` 四个全局静态组（严守 ≤8 组），单容器观测迁入 `mon_groups/` 走 `RMID` [[8]](https://docs.kernel.org/filesystems/resctrl.html)，并对根组残留离线 PID 设巡检告警。
+- **止血与根治**：清除散装目录，固化 `ls_guaranteed`、`ls_burstable`、`be_batch`、`system_reserved` 四个全局静态组（严守 ≤8 组），单容器观测迁入 `mon_groups/` 走 `RMID` [[6]](https://docs.kernel.org/filesystems/resctrl.html)，并对根组残留离线 PID 设巡检告警。
 
 ![混部后在线 P99 劣化，先看调度排队再按 CPI 拆微架构瓶颈](assets/16-colocation-isolation/fig-09.svg)
 
@@ -387,39 +387,39 @@ spec:
 
 [4] Xiao Zhang, Eric Tune, Robert Hagmann, Rohit Jnagal, Vrigo Gokhale & John Wilkes. CPI2: CPU performance isolation for shared compute clusters (Proceedings of the 8th ACM European Conference on Computer Systems / EuroSys, 2013) [https://dl.acm.org/doi/abs/10.1145/2465351.2465388](https://dl.acm.org/doi/abs/10.1145/2465351.2465388)
 
-[5] Christina Delimitrou & Christos Kozyrakis. Paragon: QoS-Aware Scheduling for Heterogeneous Datacenters (ACM ASPLOS, 2013) [https://doi.org/10.1145/2451116.2451125](https://doi.org/10.1145/2451116.2451125)
+[5] Intel Corporation. Intel 64 and IA-32 Architectures Software Developer's Manual, Volume 3B: Resource Director Technology (RDT) Monitoring and Allocation (2024) [https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html)
 
-[6] Shuang Chen, Christina Delimitrou & José F. Martínez. PARTIES: QoS-Aware Resource Partitioning for Multiple Interactive Services (ACM ASPLOS, 2019) [https://doi.org/10.1145/3297858.3304005](https://doi.org/10.1145/3297858.3304005)
+[6] Linux Kernel Organization. User Interface for Resource Control feature (resctrl) Documentation (2024) [https://docs.kernel.org/filesystems/resctrl.html](https://docs.kernel.org/filesystems/resctrl.html)
 
-[7] Intel Corporation. Intel 64 and IA-32 Architectures Software Developer's Manual, Volume 3B: Resource Director Technology (RDT) Monitoring and Allocation (2024) [https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html)
+[7] Linux Kernel Organization. Core Scheduling (PR_SCHED_CORE) Kernel Documentation (2024) [https://docs.kernel.org/admin-guide/hw-vuln/core-scheduling.html](https://docs.kernel.org/admin-guide/hw-vuln/core-scheduling.html)
 
-[8] Linux Kernel Organization. User Interface for Resource Control feature (resctrl) Documentation (2024) [https://docs.kernel.org/filesystems/resctrl.html](https://docs.kernel.org/filesystems/resctrl.html)
+[8] Jonathan Corbet. Core scheduling lands in 5.14 (LWN.net, 2021) [https://lwn.net/Articles/861251/](https://lwn.net/Articles/861251/)
 
-[9] Intel Corporation. intel-cmt-cat: User Space Software for Intel Resource Director Technology (pqos) (GitHub Repository, 2024) [https://github.com/intel/intel-cmt-cat](https://github.com/intel/intel-cmt-cat)
+[9] Linux Kernel Organization. Extensible Scheduler Class (sched_ext) Documentation (Linux 6.12, 2024) [https://docs.kernel.org/scheduler/sched-ext.html](https://docs.kernel.org/scheduler/sched-ext.html)
 
-[10] AMD Corporation. AMD64 Technology Platform Quality of Service Extensions (Pub. #56375) [https://docs.amd.com/v/u/en-US/56375_1.03](https://docs.amd.com/v/u/en-US/56375_1.03)
+[10] Jonathan Corbet. The extensible scheduler class (LWN.net, 2023) [https://lwn.net/Articles/922405/](https://lwn.net/Articles/922405/)
 
-[11] Arm Limited. Arm Architecture Reference Manual Supplement: Memory System Resource Partitioning and Monitoring (MPAM) for A-profile architecture (2024) [https://developer.arm.com/documentation/ddi0598/latest/](https://developer.arm.com/documentation/ddi0598/latest/)
+[11] sched-ext Community & Meta Kernel Team. scx: sched_ext BPF Schedulers Collection (scx_layered, scx_lavd, scx_rusty) (GitHub Repository, 2024) [https://github.com/sched-ext/scx](https://github.com/sched-ext/scx)
 
-[12] Linux Kernel Organization. Core Scheduling (PR_SCHED_CORE) Kernel Documentation (2024) [https://docs.kernel.org/admin-guide/hw-vuln/core-scheduling.html](https://docs.kernel.org/admin-guide/hw-vuln/core-scheduling.html)
+[12] CNCF Koordinator Authors. Koordinator: QoS-based Scheduling System for Hybrid Orchestration Workloads on Kubernetes (CNCF Project Documentation, 2024) [https://koordinator.sh/](https://koordinator.sh/)
 
-[13] Jonathan Corbet. Core scheduling lands in 5.14 (LWN.net, 2021) [https://lwn.net/Articles/861251/](https://lwn.net/Articles/861251/)
+[13] CNCF Volcano Authors. Volcano: Cloud Native Batch & Colocation Scheduling System (CNCF Incubating Documentation, 2024) [https://volcano.sh/en/docs/](https://volcano.sh/en/docs/)
 
-[14] Linux Kernel Organization. Extensible Scheduler Class (sched_ext) Documentation (Linux 6.12, 2024) [https://docs.kernel.org/scheduler/sched-ext.html](https://docs.kernel.org/scheduler/sched-ext.html)
+[14] Christina Delimitrou & Christos Kozyrakis. Paragon: QoS-Aware Scheduling for Heterogeneous Datacenters (ACM ASPLOS, 2013) [https://doi.org/10.1145/2451116.2451125](https://doi.org/10.1145/2451116.2451125)
 
-[15] Jonathan Corbet. The extensible scheduler class (LWN.net, 2023) [https://lwn.net/Articles/922405/](https://lwn.net/Articles/922405/)
+[15] Shuang Chen, Christina Delimitrou & José F. Martínez. PARTIES: QoS-Aware Resource Partitioning for Multiple Interactive Services (ACM ASPLOS, 2019) [https://doi.org/10.1145/3297858.3304005](https://doi.org/10.1145/3297858.3304005)
 
-[16] sched-ext Community & Meta Kernel Team. scx: sched_ext BPF Schedulers Collection (scx_layered, scx_lavd, scx_rusty) (GitHub Repository, 2024) [https://github.com/sched-ext/scx](https://github.com/sched-ext/scx)
+[16] AMD Corporation. AMD64 Technology Platform Quality of Service Extensions (Pub. #56375) [https://docs.amd.com/v/u/en-US/56375_1.03](https://docs.amd.com/v/u/en-US/56375_1.03)
 
-[17] CNCF Koordinator Authors. Koordinator: QoS-based Scheduling System for Hybrid Orchestration Workloads on Kubernetes (CNCF Project Documentation, 2024) [https://koordinator.sh/](https://koordinator.sh/)
+[17] Arm Limited. Arm Architecture Reference Manual Supplement: Memory System Resource Partitioning and Monitoring (MPAM) for A-profile architecture (2024) [https://developer.arm.com/documentation/ddi0598/latest/](https://developer.arm.com/documentation/ddi0598/latest/)
 
-[18] CNCF Volcano Authors. Volcano: Cloud Native Batch & Colocation Scheduling System (CNCF Incubating Documentation, 2024) [https://volcano.sh/en/docs/](https://volcano.sh/en/docs/)
+[18] Intel Corporation. intel-cmt-cat: User Space Software for Intel Resource Director Technology (pqos) (GitHub Repository, 2024) [https://github.com/intel/intel-cmt-cat](https://github.com/intel/intel-cmt-cat)
 
-[19] Johannes Weiner & Linux Kernel Organization. PSI — Pressure Stall Information Documentation (2024) [https://docs.kernel.org/accounting/psi.html](https://docs.kernel.org/accounting/psi.html)
+[19] Katalyst Authors. Katalyst: QoS-based Resource Management System for Colocation Workloads on Kubernetes (Open Source Documentation, 2024) [https://gokatalyst.io/](https://gokatalyst.io/)
 
-[20] Linux Kernel Organization. Control Group v2 (cgroups v2) Unified Hierarchy Documentation (2024) [https://docs.kernel.org/admin-guide/cgroup-v2.html](https://docs.kernel.org/admin-guide/cgroup-v2.html)
+[20] Johannes Weiner & Linux Kernel Organization. PSI — Pressure Stall Information Documentation (2024) [https://docs.kernel.org/accounting/psi.html](https://docs.kernel.org/accounting/psi.html)
 
-[21] Katalyst Authors. Katalyst: QoS-based Resource Management System for Colocation Workloads on Kubernetes (Open Source Documentation, 2024) [https://gokatalyst.io/](https://gokatalyst.io/)
+[21] Linux Kernel Organization. Control Group v2 (cgroups v2) Unified Hierarchy Documentation (2024) [https://docs.kernel.org/admin-guide/cgroup-v2.html](https://docs.kernel.org/admin-guide/cgroup-v2.html)
 
 [22] Johannes Weiner & Dan Schatzberg (Meta Engineering). Transparent memory offloading: more memory at a fraction of the cost and power (Engineering at Meta, June 20, 2022) [https://engineering.fb.com/2022/06/20/data-infrastructure/transparent-memory-offloading-more-memory-at-a-fraction-of-the-cost-and-power/](https://engineering.fb.com/2022/06/20/data-infrastructure/transparent-memory-offloading-more-memory-at-a-fraction-of-the-cost-and-power/)
 

@@ -5,11 +5,11 @@
 
 ## 核心结论
 
-- **共享内核逃逸集中在边缘系统调用，首道防线须同时收紧 41 项 Capabilities 与 `seccomp-bpf` 白名单**。Linux 6.6（`x86_64`）定义了 365 个系统调用（最大编号 453），仅 `io_uring` 便在 Google kCTF 复盘的过去一年内占内核漏洞提交的 60% [[4]](https://security.googleblog.com/2023/06/learnings-from-kctf-vrps-42-linux.html)。生产容器须剥离全部高危能力（严禁 `--privileged` 或高度重载的 `CAP_SYS_ADMIN`）[[1]](https://man7.org/linux/man-pages/man7/capabilities.7.html)，开启默认封禁约 44 个高危调用的 `RuntimeDefault` `seccomp-bpf` [[2]](https://docs.kernel.org/userspace-api/seccomp_filter.html) [[3]](https://docs.docker.com/engine/security/seccomp/)（BPF JIT 下单次过滤为数十纳秒量级）。对指针解引用盲区，则叠加 Linux 5.13+ Landlock 或 Tetragon eBPF LSM 补齐 [[6]](https://docs.kernel.org/userspace-api/landlock.html) [[8]](https://tetragon.io/docs/concepts/enforcement/)。
-- **gVisor（`runsc`）以 Go 用户态内核 Sentry 切掉宿主攻击面，`Systrap` 免除了嵌套虚拟化，但冷小文件打开仍是性能边界**。Sentry 在用户态实现 270+ 个 Linux 系统调用与 Netstack 协议栈，并借宿主机 `seccomp-bpf` 缩减宿主系统调用面 [[9]](https://gvisor.dev/docs/architecture_guide/intro/)：旧版纯 Gofer 模式禁用 `openat`，2023 年起默认启用的 Directfs 则允许受限 `openat` 以绕过 Gofer 往返 [[11]](https://gvisor.dev/blog/2023/06/27/directfs/)。`Systrap` 将 `5 B` `mov` 加 `2 B` `syscall`（共 `7 B`）原地替换为 `jmp *%gs:offset`，在官方 `getpid()` 基准中把延迟从 `ptrace` 的 15,400 ns 压至 1,017 ns [[12]](https://gvisor.dev/blog/2023/04/28/systrap-release/)；但在非 Directfs 或共享挂载下走 Gofer 跨进程代理时，密集冷小文件打开仍会比原生容器慢一个量级 [[10]](https://www.usenix.org/conference/hotcloud19/presentation/young)。
-- **Firecracker 凭极简设备模型与按需快照克隆，将硬件虚机压进 `< 5 MiB` 底噪与 < 125 ms 冷启动**。Rust 编写的 Firecracker 砍掉 BIOS 与传统外设枚举，NSDI 2020 论文实测单实例 VMM 内存底噪 `< 5 MB`（实测约 3 MB，现行规范为 `<= 5 MiB`），冷启动 < 125 ms [[13]](https://www.usenix.org/conference/nsdi20/presentation/agache)。AI Coding Agent 沙箱（如 E2B [[15]](https://github.com/e2b-dev/E2B)）结合预热快照 `mmap(MAP_PRIVATE)` 按需映射与熵重播机制 [[14]](https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/random-for-clones.md)，可省去冷引导耗时，并在第 4.2 节 1,000 并发沙箱算例中把整机占用压至 128.98 GiB，逼平 `runc` 的 128.97 GiB。
-- **Kata Containers 3.x 兼容多容器 Pod 与 GPU 直通，但漏开 `virtio-fs` DAX 或漏配 `PodOverhead` 会触发外层 OOM**。漏开 DAX（直映宿主页缓存、绕过客户机页缓存）会使客户机文件缓存退化为宿主不可回收匿名页 [[16]](https://github.com/kata-containers/kata-containers/blob/main/docs/design/architecture/README.md) [[17]](https://virtio-fs.gitlab.io/)（如第 5.3 节示意场景中的 820 MiB 翻倍占用）；未在 `RuntimeClass` 中配置 `PodOverhead` 则会让父级 cgroup 提前强杀 VMM [[19]](https://kubernetes.io/docs/concepts/containers/runtime-class/)。
-- **集群应借 `RuntimeClass` 分级混跑，敏感多租户 GPU 负载需演进至 TDX + H100 CC 机密容器**。可信服务跑 `runc`，无 `/dev/kvm` 云主机跑 `gVisor`，瞬时代码沙箱跑 Firecracker 快照，多租户 GPU 推理/微调采用 `Kata 3.x + VFIO` 叠加 Intel TDX / AMD SEV-SNP 与 NVIDIA H100 CC 实现端到端加密 [[20]](https://confidentialcontainers.org/docs/overview/) [[21]](https://developer.nvidia.com/blog/confidential-computing-on-h100-gpus-for-secure-and-trustworthy-ai/)。
+- **共享内核逃逸集中在边缘系统调用，首道防线须同时收紧 41 项 Capabilities 与 `seccomp-bpf` 白名单**。Linux 6.6（`x86_64`）定义了 365 个系统调用（最大编号 453），仅 `io_uring` 便在 Google kCTF 复盘的过去一年内占内核漏洞提交的 60% [[1]](https://security.googleblog.com/2023/06/learnings-from-kctf-vrps-42-linux.html)。生产容器须剥离全部高危能力（严禁 `--privileged` 或高度重载的 `CAP_SYS_ADMIN`）[[2]](https://man7.org/linux/man-pages/man7/capabilities.7.html)，开启默认封禁约 44 个高危调用的 `RuntimeDefault` `seccomp-bpf` [[3]](https://docs.kernel.org/userspace-api/seccomp_filter.html) [[4]](https://docs.docker.com/engine/security/seccomp/)（BPF JIT 下单次过滤为数十纳秒量级）。对指针解引用盲区，则叠加 Linux 5.13+ Landlock 或 Tetragon eBPF LSM 补齐 [[5]](https://docs.kernel.org/userspace-api/landlock.html) [[6]](https://tetragon.io/docs/concepts/enforcement/)。
+- **gVisor（`runsc`）以 Go 用户态内核 Sentry 切掉宿主攻击面，`Systrap` 免除了嵌套虚拟化，但冷小文件打开仍是性能边界**。Sentry 在用户态实现 270+ 个 Linux 系统调用与 Netstack 协议栈，并借宿主机 `seccomp-bpf` 缩减宿主系统调用面 [[7]](https://gvisor.dev/docs/architecture_guide/intro/)：旧版纯 Gofer 模式禁用 `openat`，2023 年起默认启用的 Directfs 则允许受限 `openat` 以绕过 Gofer 往返 [[8]](https://gvisor.dev/blog/2023/06/27/directfs/)。`Systrap` 将 `5 B` `mov` 加 `2 B` `syscall`（共 `7 B`）原地替换为 `jmp *%gs:offset`，在官方 `getpid()` 基准中把延迟从 `ptrace` 的 15,400 ns 压至 1,017 ns [[9]](https://gvisor.dev/blog/2023/04/28/systrap-release/)；但在非 Directfs 或共享挂载下走 Gofer 跨进程代理时，密集冷小文件打开仍会比原生容器慢一个量级 [[10]](https://www.usenix.org/conference/hotcloud19/presentation/young)。
+- **Firecracker 凭极简设备模型与按需快照克隆，将硬件虚机压进 `< 5 MiB` 底噪与 < 125 ms 冷启动**。Rust 编写的 Firecracker 砍掉 BIOS 与传统外设枚举，NSDI 2020 论文实测单实例 VMM 内存底噪 `< 5 MB`（实测约 3 MB，现行规范为 `<= 5 MiB`），冷启动 < 125 ms [[11]](https://www.usenix.org/conference/nsdi20/presentation/agache)。AI Coding Agent 沙箱（如 E2B [[12]](https://github.com/e2b-dev/E2B)）结合预热快照 `mmap(MAP_PRIVATE)` 按需映射与熵重播机制 [[13]](https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/random-for-clones.md)，可省去冷引导耗时，并在第 4.2 节 1,000 并发沙箱算例中把整机占用压至 128.98 GiB，逼平 `runc` 的 128.97 GiB。
+- **Kata Containers 3.x 兼容多容器 Pod 与 GPU 直通，但漏开 `virtio-fs` DAX 或漏配 `PodOverhead` 会触发外层 OOM**。漏开 DAX（直映宿主页缓存、绕过客户机页缓存）会使客户机文件缓存退化为宿主不可回收匿名页 [[14]](https://github.com/kata-containers/kata-containers/blob/main/docs/design/architecture/README.md) [[15]](https://virtio-fs.gitlab.io/)（如第 5.3 节示意场景中的 820 MiB 翻倍占用）；未在 `RuntimeClass` 中配置 `PodOverhead` 则会让父级 cgroup 提前强杀 VMM [[16]](https://kubernetes.io/docs/concepts/containers/runtime-class/)。
+- **集群应借 `RuntimeClass` 分级混跑，敏感多租户 GPU 负载需演进至 TDX + H100 CC 机密容器**。可信服务跑 `runc`，无 `/dev/kvm` 云主机跑 `gVisor`，瞬时代码沙箱跑 Firecracker 快照，多租户 GPU 推理/微调采用 `Kata 3.x + VFIO` 叠加 Intel TDX / AMD SEV-SNP 与 NVIDIA H100 CC 实现端到端加密 [[17]](https://confidentialcontainers.org/docs/overview/) [[18]](https://developer.nvidia.com/blog/confidential-computing-on-h100-gpus-for-secure-and-trustworthy-ai/)。
 
 围绕四个核心维度：隔离与防护贯穿四层沙箱与硬件 TEE 边界；执行与调度量化 BPF JIT、`Systrap` 跳板与 `VM-Exit` 时延；地址与容量复算 VMM 底噪、快照 CoW 共享、`virtio-fs` DAX 与 `PodOverhead`；持久化与吞吐拆解 Gofer `LISAFS` 代理与 GPU 机密计算弹跳缓冲区损耗。EPT 与 VFIO 底层机制见 `SYS-07`、`SYS-08`。
 
@@ -29,15 +29,15 @@
 
 ### 1.1 365 个系统调用攻击面与 41 项 Linux Capabilities 拆解
 
-Linux 6.6 LTS 的 `arch/x86/entry/syscalls/syscall_64.tbl` 实际定义了 365 个 `x86_64`（`common`+64）系统调用。最大调用号为 453，其中 335～423 号段共 89 个编号留空以对齐 32 位架构，另含 36 个 `x32` 条目。常规微服务仅依赖 40～70 个核心调用，其余约 300 个入口指向复杂内核子系统。历年逃逸统计表明，高危提权 CVE 高度集中在边缘调用与新型异步子系统。Google 2023 年 kCTF 悬赏复盘显示，在过去一年内仅 `io_uring` 一个子系统就占 Linux 内核漏洞利用提交的 60%，促使其在 ChromeOS 与 Android 应用中禁用 `io_uring`、在生产服务器禁用，并在 GKE AutoPilot 中评估默认禁用 [[4]](https://security.googleblog.com/2023/06/learnings-from-kctf-vrps-42-linux.html)。此外，`nf_tables` 状态机漏洞（如 `CVE-2024-1086`）常借 User Namespace 内的 `CAP_NET_ADMIN` 提权，而 `userfaultfd` 则被普遍用于挂起内核缺页路径、人为拉长条件竞争窗口。
+Linux 6.6 LTS 的 `arch/x86/entry/syscalls/syscall_64.tbl` 实际定义了 365 个 `x86_64`（`common`+64）系统调用。最大调用号为 453，其中 335～423 号段共 89 个编号留空以对齐 32 位架构，另含 36 个 `x32` 条目。常规微服务仅依赖 40～70 个核心调用，其余约 300 个入口指向复杂内核子系统。历年逃逸统计表明，高危提权 CVE 高度集中在边缘调用与新型异步子系统。Google 2023 年 kCTF 悬赏复盘显示，在过去一年内仅 `io_uring` 一个子系统就占 Linux 内核漏洞利用提交的 60%，促使其在 ChromeOS 与 Android 应用中禁用 `io_uring`、在生产服务器禁用，并在 GKE AutoPilot 中评估默认禁用 [[1]](https://security.googleblog.com/2023/06/learnings-from-kctf-vrps-42-linux.html)。此外，`nf_tables` 状态机漏洞（如 `CVE-2024-1086`）常借 User Namespace 内的 `CAP_NET_ADMIN` 提权，而 `userfaultfd` 则被普遍用于挂起内核缺页路径、人为拉长条件竞争窗口。
 
-收敛攻击面的第一步是拆分 `root` 特权。至 Linux 5.9 引入 `CAP_CHECKPOINT_RESTORE`（编号 40）后，Linux 6.x 共定义 41 项 Capabilities（编号 0～40），以 64 位掩码存于 `task_struct->cred` 的五组集合 [[1]](https://man7.org/linux/man-pages/man7/capabilities.7.html)。其中 `CapEff` 是内核 `capable()` 的实际鉴权位，`CapPrm` 为可激活上限池，`CapInh` 与 `CapAmb` 允许 `uid 1000` 非特权进程跨 `execve` 仅保留单项 `CAP_NET_BIND_SERVICE` 绑定低端口。`CapBnd` 为边界封顶集，一旦剥离，即便容器内有 `SUID` 程序也无法重获该能力。
+收敛攻击面的第一步是拆分 `root` 特权。至 Linux 5.9 引入 `CAP_CHECKPOINT_RESTORE`（编号 40）后，Linux 6.x 共定义 41 项 Capabilities（编号 0～40），以 64 位掩码存于 `task_struct->cred` 的五组集合 [[2]](https://man7.org/linux/man-pages/man7/capabilities.7.html)。其中 `CapEff` 是内核 `capable()` 的实际鉴权位，`CapPrm` 为可激活上限池，`CapInh` 与 `CapAmb` 允许 `uid 1000` 非特权进程跨 `execve` 仅保留单项 `CAP_NET_BIND_SERVICE` 绑定低端口。`CapBnd` 为边界封顶集，一旦剥离，即便容器内有 `SUID` 程序也无法重获该能力。
 
-Docker 与 `containerd` 默认仅保留 14 项基础能力并剥离 27 项。线上最危险的反模式有二：一是开启 `privileged: true`（`--privileged`），将 41 位全开（`/proc/<pid>/status` 呈 `000001ffffffffff`）、透传宿主 `/dev` 块设备并关停 `seccomp` 与 AppArmor；二是滥授 `CAP_SYS_ADMIN`。它是内核中最重载的能力位，覆盖大量 `capable()` 特权分支，包括 `mount`、`swapon`、`setns`、`bpf` 与 `perf_event_open`，等同准 `root` 跳板 [[1]](https://man7.org/linux/man-pages/man7/capabilities.7.html)。遵循 Kubernetes Restricted PSS 标准，生产容器应声明 `drop: ["ALL"]` 与 `allowPrivilegeEscalation: false`（置位 `PR_SET_NO_NEW_PRIVS`）。
+Docker 与 `containerd` 默认仅保留 14 项基础能力并剥离 27 项。线上最危险的反模式有二：一是开启 `privileged: true`（`--privileged`），将 41 位全开（`/proc/<pid>/status` 呈 `000001ffffffffff`）、透传宿主 `/dev` 块设备并关停 `seccomp` 与 AppArmor；二是滥授 `CAP_SYS_ADMIN`。它是内核中最重载的能力位，覆盖大量 `capable()` 特权分支，包括 `mount`、`swapon`、`setns`、`bpf` 与 `perf_event_open`，等同准 `root` 跳板 [[2]](https://man7.org/linux/man-pages/man7/capabilities.7.html)。遵循 Kubernetes Restricted PSS 标准，生产容器应声明 `drop: ["ALL"]` 与 `allowPrivilegeEscalation: false`（置位 `PR_SET_NO_NEW_PRIVS`）。
 
 ### 1.2 `seccomp-bpf` 过滤链、封禁 44+ 个高危调用与 50 ns JIT 开销
 
-剥离特权位后，非特权进程仍能触发免特权调用（如 `userfaultfd`、`io_uring_setup`、`keyctl`），需由 `seccomp-bpf`（Linux 3.5+）在系统调用入口处拦截 [[2]](https://docs.kernel.org/userspace-api/seccomp_filter.html)。线程置位 `TIF_SECCOMP` 后，`do_syscall_64()` 在查 `sys_call_table` 前先进入 `__secure_computing()`，向 `task_struct->seccomp.filter` 链表上的 cBPF 程序传入 `64 B` 只读上下文：
+剥离特权位后，非特权进程仍能触发免特权调用（如 `userfaultfd`、`io_uring_setup`、`keyctl`），需由 `seccomp-bpf`（Linux 3.5+）在系统调用入口处拦截 [[3]](https://docs.kernel.org/userspace-api/seccomp_filter.html)。线程置位 `TIF_SECCOMP` 后，`do_syscall_64()` 在查 `sys_call_table` 前先进入 `__secure_computing()`，向 `task_struct->seccomp.filter` 链表上的 cBPF 程序传入 `64 B` 只读上下文：
 
 ```c
 /* Linux 6.6: include/uapi/linux/seccomp.h */
@@ -49,17 +49,17 @@ struct seccomp_data {
 };
 ```
 
-内核会遍历链表上所有过滤器并取最严动作，优先级依次为 `KILL_PROCESS` > `KILL_THREAD` > `TRAP` > `ERRNO` > `USER_NOTIF` > `TRACE` > `LOG` > `ALLOW`，子进程追加规则无法放宽父进程限制 [[2]](https://docs.kernel.org/userspace-api/seccomp_filter.html)。Moby 与 `containerd` 的 `RuntimeDefault` 采用白名单机制，显式放行 300+ 个常规调用，默认封禁 44+ 个高危系统调用 [[3]](https://docs.docker.com/engine/security/seccomp/)。核心拦截项分为三类：内核与字节码注入类包括 `kexec_load`、`kexec_file_load`、`init_module`、`finit_module`、`delete_module`、`bpf`；竞争放大与高频漏洞类包括 `userfaultfd`、`io_uring_setup`、`io_uring_enter`、`io_uring_register`、`keyctl`、`add_key`、`request_key`、`perf_event_open`；宿主状态篡改类包括 `mount`、`umount2`、`pivot_root`、`swapon`、`clock_settime`、`acct`、`ioperm`、`iopl`、`open_by_handle_at`。
+内核会遍历链表上所有过滤器并取最严动作，优先级依次为 `KILL_PROCESS` > `KILL_THREAD` > `TRAP` > `ERRNO` > `USER_NOTIF` > `TRACE` > `LOG` > `ALLOW`，子进程追加规则无法放宽父进程限制 [[3]](https://docs.kernel.org/userspace-api/seccomp_filter.html)。Moby 与 `containerd` 的 `RuntimeDefault` 采用白名单机制，显式放行 300+ 个常规调用，默认封禁 44+ 个高危系统调用 [[4]](https://docs.docker.com/engine/security/seccomp/)。核心拦截项分为三类：内核与字节码注入类包括 `kexec_load`、`kexec_file_load`、`init_module`、`finit_module`、`delete_module`、`bpf`；竞争放大与高频漏洞类包括 `userfaultfd`、`io_uring_setup`、`io_uring_enter`、`io_uring_register`、`keyctl`、`add_key`、`request_key`、`perf_event_open`；宿主状态篡改类包括 `mount`、`umount2`、`pivot_root`、`swapon`、`clock_settime`、`acct`、`ioperm`、`iopl`、`open_by_handle_at`。
 
 ![seccomp-bpf 在分发前过滤调用，错返 EPERM 会阻断 glibc 降级](assets/13-sandbox-microvm/fig-02.svg)
 
-开启 BPF JIT（`net.core.bpf_jit_enable = 1`）后，单次 `seccomp-bpf` 过滤仅耗时 30～80 ns（均值约 50 ns）。复算高并发网关损耗（示意）：单核每秒执行 100,000 次系统调用，每秒过滤开销仅为 $`100,000 \times 50\text{ ns} = 5\text{ ms}`$，仅占单核 CPU 的 0.5%。但如上图右侧所示，当新镜像 `glibc` 尝试调用 `clone3`（调用号 435）而旧节点白名单未收录时，若默认返回 `EPERM`（错误码 1）会直接导致 `pthread_create` 崩溃；需借助 OCI Runtime Spec PR `#1087` 引入的可选字段 `defaultErrnoRet`（未指定时规范默认仍为 `EPERM`）[[5]](https://github.com/opencontainers/runtime-spec/pull/1087) 或单条规则的 `errnoRet`，将 `clone3` 或未知调用返回码设为 `ENOSYS`（错误码 38），以触发 `glibc` 平滑降级至 `clone`（调用号 56）。Kubernetes 1.27+ 已将 `SeccompDefault` 推至 GA，建议节点级全局启用。
+开启 BPF JIT（`net.core.bpf_jit_enable = 1`）后，单次 `seccomp-bpf` 过滤仅耗时 30～80 ns（均值约 50 ns）。复算高并发网关损耗（示意）：单核每秒执行 100,000 次系统调用，每秒过滤开销仅为 $`100,000 \times 50\text{ ns} = 5\text{ ms}`$，仅占单核 CPU 的 0.5%。但如上图右侧所示，当新镜像 `glibc` 尝试调用 `clone3`（调用号 435）而旧节点白名单未收录时，若默认返回 `EPERM`（错误码 1）会直接导致 `pthread_create` 崩溃；需借助 OCI Runtime Spec PR `#1087` 引入的可选字段 `defaultErrnoRet`（未指定时规范默认仍为 `EPERM`）[[19]](https://github.com/opencontainers/runtime-spec/pull/1087) 或单条规则的 `errnoRet`，将 `clone3` 或未知调用返回码设为 `ENOSYS`（错误码 38），以触发 `glibc` 平滑降级至 `clone`（调用号 56）。Kubernetes 1.27+ 已将 `SeccompDefault` 推至 GA，建议节点级全局启用。
 
 ### 1.3 AppArmor / SELinux 与 Linux 5.13+ Landlock 无特权自沙箱
 
 `seccomp` 无法判断打开的具体路径，文件与网络对象级访问控制由 LSM 承担：Ubuntu 默认用 AppArmor `container-default` 禁写 `/proc/sys/` 与 `/sys/firmware/`；RHEL / Fedora CoreOS 用 SELinux `svirt_lxc_net_t` 配合随机 MCS 类别标签（如 `s0:c123,c456`）阻断跨容器文件访问。但二者均依赖宿主机 `root` 预置静态策略。
 
-Linux 5.13 引入、经 6.7（ABI v4 网络 TCP `bind`/`connect` 控制）演进的 Landlock LSM 允许容器内无特权进程（置位 `PR_SET_NO_NEW_PRIVS` 后）在初始化完成后动态自缚手脚，最多叠加 16 层规则集 [[6]](https://docs.kernel.org/userspace-api/landlock.html)：
+Linux 5.13 引入、经 6.7（ABI v4 网络 TCP `bind`/`connect` 控制）演进的 Landlock LSM 允许容器内无特权进程（置位 `PR_SET_NO_NEW_PRIVS` 后）在初始化完成后动态自缚手脚，最多叠加 16 层规则集 [[5]](https://docs.kernel.org/userspace-api/landlock.html)：
 
 ```c
 /* Linux 6.7+ Landlock：无特权进程锁定只读库目录与网络端口 */
@@ -82,9 +82,9 @@ Landlock 将规则直接锚定在内核 VFS `inode` 层级上，天然免疫符�
 
 ### 1.4 `seccomp` 的 TOCTOU 盲区与 eBPF LSM（Tetragon）内核态同步阻断
 
-为何 `seccomp-bpf` 不能读取 `openat` 参数里的文件名指针？因为刚进系统调用时字符串仍在用户态内存中，过滤器检查完 `/tmp/ok` 放行后，攻击者的并发线程可在内核执行 `getname_flags()` 前的百纳秒窗口内原地篡改为 `/etc/shadow`。这会形成经典的 TOCTOU（Time-of-Check to Time-of-Use）双重取指竞争 [[2]](https://docs.kernel.org/userspace-api/seccomp_filter.html) [[7]](https://docs.kernel.org/bpf/prog_lsm.html)。
+为何 `seccomp-bpf` 不能读取 `openat` 参数里的文件名指针？因为刚进系统调用时字符串仍在用户态内存中，过滤器检查完 `/tmp/ok` 放行后，攻击者的并发线程可在内核执行 `getname_flags()` 前的百纳秒窗口内原地篡改为 `/etc/shadow`。这会形成经典的 TOCTOU（Time-of-Check to Time-of-Use）双重取指竞争 [[3]](https://docs.kernel.org/userspace-api/seccomp_filter.html) [[20]](https://docs.kernel.org/bpf/prog_lsm.html)。
 
-Linux 5.7+ 的 eBPF LSM 将拦截点下沉至参数已拷入内核结构体（`struct file *`、`struct linux_binprm *`）之后的 200+ 个 `security_*` 钩子上 [[7]](https://docs.kernel.org/bpf/prog_lsm.html)。借助 Cilium Tetragon（或 Aqua Tracee），SRE 可下发 `TracingPolicy` 实时监控非宿主根空间进程。策略既可通过 `spec.lsmhooks` 挂载 eBPF LSM 钩子，也可如下例经 `spec.kprobes` 挂载在 `security_file_permission` 上，一旦触碰 `/proc/sys/kernel/core_pattern` 等逃逸跳板便在内核态投递 `SIGKILL` 同步阻断 [[8]](https://tetragon.io/docs/concepts/enforcement/)：
+Linux 5.7+ 的 eBPF LSM 将拦截点下沉至参数已拷入内核结构体（`struct file *`、`struct linux_binprm *`）之后的 200+ 个 `security_*` 钩子上 [[20]](https://docs.kernel.org/bpf/prog_lsm.html)。借助 Cilium Tetragon（或 Aqua Tracee），SRE 可下发 `TracingPolicy` 实时监控非宿主根空间进程。策略既可通过 `spec.lsmhooks` 挂载 eBPF LSM 钩子，也可如下例经 `spec.kprobes` 挂载在 `security_file_permission` 上，一旦触碰 `/proc/sys/kernel/core_pattern` 等逃逸跳板便在内核态投递 `SIGKILL` 同步阻断 [[6]](https://tetragon.io/docs/concepts/enforcement/)：
 
 ```yaml
 apiVersion: cilium.io/v1alpha1
@@ -108,26 +108,26 @@ spec:
 
 ## 第 2 章 · 用户态内核拦截路线：Google gVisor（`runsc`）架构与性能边界
 
-gVisor（OCI 运行时 `runsc`）的核心思路是：用具备内存安全与边界检查的 Go 语言在用户态重写一层「应用内核」，当场消化不可信容器的系统调用，避免其直触宿主机 Ring 0 代码 [[9]](https://gvisor.dev/docs/architecture_guide/intro/)。
+gVisor（OCI 运行时 `runsc`）的核心思路是：用具备内存安全与边界检查的 Go 语言在用户态重写一层「应用内核」，当场消化不可信容器的系统调用，避免其直触宿主机 Ring 0 代码 [[7]](https://gvisor.dev/docs/architecture_guide/intro/)。
 
 ### 2.1 Sentry 应用内核、Netstack 与 Gofer `LISAFS` 隔离模型
 
-`containerd-shim-runsc-v1` 为每个沙箱拉起两个权限严苛分离的用户态进程 [[9]](https://gvisor.dev/docs/architecture_guide/intro/)：
+`containerd-shim-runsc-v1` 为每个沙箱拉起两个权限严苛分离的用户态进程 [[7]](https://gvisor.dev/docs/architecture_guide/intro/)：
 
 ![gVisor 用 Sentry 拦截系统调用，借 Gofer 隔离宿主文件访问](assets/13-sandbox-microvm/fig-03.svg)
 
-1. **Sentry 与 Netstack**：Sentry 在用户态实现了 270+ 个 Linux 系统调用，`amd64` 兼容表为 295/385 个完整或部分实现，涵盖进程表、虚拟内存管理、信号及纯 Go 编写的用户态 TCP/IP 协议栈 Netstack。应用收发网络包在 Sentry 堆内完成协议解析，宿主机仅见 `AF_PACKET` 原始以太网帧；即便畸形报文触发解析缺陷，也只会引发单沙箱 Go `panic` 退出。同时，Sentry 启动后用宿主机 `seccomp-bpf` 缩减宿主系统调用面 [[9]](https://gvisor.dev/docs/architecture_guide/intro/)。传统纯 Gofer 模式下禁用 `openat` 等文件打开调用，而 2023 年起默认启用的 Directfs 模式会在 `O_NOFOLLOW`、无 procfs 与无宿主目录 FD 等约束下放行受限 `openat(2)`，以换取本地文件系统性能 [[11]](https://gvisor.dev/blog/2023/06/27/directfs/)。
-2. **Gofer 文件代理、`LISAFS` 与默认 Directfs**：传统 Gofer 模式下，容器访问镜像或卷文件时，Sentry 通过 `AF_UNIX` 经 `LISAFS` 协议向独立 Gofer 代理进程发起请求，再由 Gofer 经 `SCM_RIGHTS` 传回宿主文件描述符。2023 年起 `runsc` 默认启用 Directfs [[11]](https://gvisor.dev/blog/2023/06/27/directfs/)：Gofer 仅在独立 mount namespace 中准备挂载点并通过 `SCM_RIGHTS` 传递挂载点 FD，后续常规文件操作由 Sentry 直接调用相对 FD 的 `openat`/`fstatat` 完成。这省去了逐次 Gofer RPC 往返，仅在禁用 Directfs 或特殊挂载路径下仍走 Gofer 代理。
+1. **Sentry 与 Netstack**：Sentry 在用户态实现了 270+ 个 Linux 系统调用，`amd64` 兼容表为 295/385 个完整或部分实现，涵盖进程表、虚拟内存管理、信号及纯 Go 编写的用户态 TCP/IP 协议栈 Netstack。应用收发网络包在 Sentry 堆内完成协议解析，宿主机仅见 `AF_PACKET` 原始以太网帧；即便畸形报文触发解析缺陷，也只会引发单沙箱 Go `panic` 退出。同时，Sentry 启动后用宿主机 `seccomp-bpf` 缩减宿主系统调用面 [[7]](https://gvisor.dev/docs/architecture_guide/intro/)。传统纯 Gofer 模式下禁用 `openat` 等文件打开调用，而 2023 年起默认启用的 Directfs 模式会在 `O_NOFOLLOW`、无 procfs 与无宿主目录 FD 等约束下放行受限 `openat(2)`，以换取本地文件系统性能 [[8]](https://gvisor.dev/blog/2023/06/27/directfs/)。
+2. **Gofer 文件代理、`LISAFS` 与默认 Directfs**：传统 Gofer 模式下，容器访问镜像或卷文件时，Sentry 通过 `AF_UNIX` 经 `LISAFS` 协议向独立 Gofer 代理进程发起请求，再由 Gofer 经 `SCM_RIGHTS` 传回宿主文件描述符。2023 年起 `runsc` 默认启用 Directfs [[8]](https://gvisor.dev/blog/2023/06/27/directfs/)：Gofer 仅在独立 mount namespace 中准备挂载点并通过 `SCM_RIGHTS` 传递挂载点 FD，后续常规文件操作由 Sentry 直接调用相对 FD 的 `openat`/`fstatat` 完成。这省去了逐次 Gofer RPC 往返，仅在禁用 Directfs 或特殊挂载路径下仍走 Gofer 代理。
 
 ### 2.2 三代平台拦截后端：`ptrace` → `KVM` → `Systrap`（`7 B` 跳转补丁）
 
-未修改的容器二进制执行 `syscall` 时如何被劫持进 Sentry？gVisor 的 Platform 抽象经历了三代演进 [[10]](https://www.usenix.org/conference/hotcloud19/presentation/young) [[12]](https://gvisor.dev/blog/2023/04/28/systrap-release/)：
+未修改的容器二进制执行 `syscall` 时如何被劫持进 Sentry？gVisor 的 Platform 抽象经历了三代演进 [[10]](https://www.usenix.org/conference/hotcloud19/presentation/young) [[9]](https://gvisor.dev/blog/2023/04/28/systrap-release/)：
 
 ![Systrap 用 7 B 跳转补丁省掉陷入开销，getpid 压至 1,017 ns](assets/13-sandbox-microvm/fig-04.svg)
 
-1. **初代 `ptrace` 平台**：借 `PTRACE_SYSEMU` 跟踪线程，单次调用需陷入宿主内核并经历跨进程上下文切换；gVisor 官方 `getpid()` 基准（GCE `n2-standard-4`）测得 `ptrace` 平均耗时 15,400 ns（原生 Linux 为 239 ns）[[12]](https://gvisor.dev/blog/2023/04/28/systrap-release/)。USENIX HotCloud 2019 论文测得 `ptrace` 下 `gettimeofday` 延迟为 9.23–51.1 μs，较原生 0.22 μs 退化 42–232 倍 [[10]](https://www.usenix.org/conference/hotcloud19/presentation/young)。
+1. **初代 `ptrace` 平台**：借 `PTRACE_SYSEMU` 跟踪线程，单次调用需陷入宿主内核并经历跨进程上下文切换；gVisor 官方 `getpid()` 基准（GCE `n2-standard-4`）测得 `ptrace` 平均耗时 15,400 ns（原生 Linux 为 239 ns）[[9]](https://gvisor.dev/blog/2023/04/28/systrap-release/)。USENIX HotCloud 2019 论文测得 `ptrace` 下 `gettimeofday` 延迟为 9.23–51.1 μs，较原生 0.22 μs 退化 42–232 倍 [[10]](https://www.usenix.org/conference/hotcloud19/presentation/young)。
 2. **二代 `KVM` 平台**：将 Sentry 放入虚机 Guest Ring 0、应用放入 Guest Ring 3，利用环级切入省掉宿主进程切换。HotCloud 2019 测得仅由 Sentry 处理的 `gettimeofday` 降至 0.63 μs，而涉及宿主调用时升至 5.96 μs [[10]](https://www.usenix.org/conference/hotcloud19/presentation/young)。但 Sentry 调宿主接口会触发 `VM-Exit`，且强依赖 `/dev/kvm`，无法在默认关闭嵌套虚拟化的普通公有云虚拟机上运行。
-3. **三代 `Systrap` 平台（2023 年起默认主力）**：不再依赖 `/dev/kvm` [[12]](https://gvisor.dev/blog/2023/04/28/systrap-release/)。应用首次执行 `x86_64` 常见的 `mov sysno, %eax; syscall`（`5 B` + `2 B` = `7 B`）指令序列时，由 `seccomp` 触发 1 次 `SIGSYS` 信号；信号处理函数识别该模式后通知 Sentry 将这 `7 B` 原地热替换为一条 `jmp *%gs:offset` 间接跳转指令（系统调用号编码在 `offset` 中），直跳用户态跳板代码。后续调用在用户态经共享内存交接给 Sentry，省去 `seccomp` 与信号栈开销；官方 `getpid()` 基准将其从 `ptrace` 的 15,400 ns 压至未优化时的 2,376 ns、热替换优化后的 1,017 ns，较 `ptrace` 快约 15 倍 [[12]](https://gvisor.dev/blog/2023/04/28/systrap-release/)。
+3. **三代 `Systrap` 平台（2023 年起默认主力）**：不再依赖 `/dev/kvm` [[9]](https://gvisor.dev/blog/2023/04/28/systrap-release/)。应用首次执行 `x86_64` 常见的 `mov sysno, %eax; syscall`（`5 B` + `2 B` = `7 B`）指令序列时，由 `seccomp` 触发 1 次 `SIGSYS` 信号；信号处理函数识别该模式后通知 Sentry 将这 `7 B` 原地热替换为一条 `jmp *%gs:offset` 间接跳转指令（系统调用号编码在 `offset` 中），直跳用户态跳板代码。后续调用在用户态经共享内存交接给 Sentry，省去 `seccomp` 与信号栈开销；官方 `getpid()` 基准将其从 `ptrace` 的 15,400 ns 压至未优化时的 2,376 ns、热替换优化后的 1,017 ns，较 `ptrace` 快约 15 倍 [[9]](https://gvisor.dev/blog/2023/04/28/systrap-release/)。
 
 ### 2.3 性能边界复算：为何纯计算近原生，而 50,000 次冷文件打开慢 14 倍？
 
@@ -144,33 +144,33 @@ gVisor（OCI 运行时 `runsc`）的核心思路是：用具备内存安全与�
 
 ### 3.1 AWS Firecracker：极简设备模型、< 125 ms 冷启动与快照克隆
 
-传统 QEMU 累积了超 140 万行 C 代码，模拟 BIOS/UEFI、PCI 总线、软驱与显卡等繁杂外设，不仅冷启动需 1～3 s、单实例底噪 30～130 MiB，模拟层更曾爆出 Venom（`CVE-2015-3456`）逃逸漏洞。AWS 在 USENIX NSDI 2020 发布的 Firecracker（支撑 Lambda 与 Fargate）用约 50,000 行 Rust 代码重写了专用 KVM VMM [[13]](https://www.usenix.org/conference/nsdi20/presentation/agache)：
+传统 QEMU 累积了超 140 万行 C 代码，模拟 BIOS/UEFI、PCI 总线、软驱与显卡等繁杂外设，不仅冷启动需 1～3 s、单实例底噪 30～130 MiB，模拟层更曾爆出 Venom（`CVE-2015-3456`）逃逸漏洞。AWS 在 USENIX NSDI 2020 发布的 Firecracker（支撑 Lambda 与 Fargate）用约 50,000 行 Rust 代码重写了专用 KVM VMM [[11]](https://www.usenix.org/conference/nsdi20/presentation/agache)：
 
-1. **零固件直引与极简设备模型**：砍掉 BIOS 与传统外设枚举，直接加载精简 `vmlinux`。NSDI 2020 论文阶段仅模拟 4 类设备，即 `virtio-net`、`virtio-block`、串口与部分 `i8042` 键盘控制器，后续版本增至 6 类（新增 `virtio-vsock` 与 `virtio-balloon`），并内建网络与磁盘令牌桶限速器。生产中由伴生 `jailer` 先行完成 `chroot`、独立 Namespace、cgroups 限额、非特权 `uid` 降权与严格的 `seccomp-bpf` 约束，NSDI 2020 论文阶段白名单为 24 个系统调用与 30 个 `ioctl` [[13]](https://www.usenix.org/conference/nsdi20/presentation/agache)。
-2. **NSDI 2020 核心实测数据**：单微虚机 VMM 内存底噪 `< 5 MB`（图 7 实测约 3 MB，现行规范为 `<= 5 MiB`，单裸金属机可并发数千台），冷启动至应用代码 < 125 ms（生产内核与用户态低至 150 ms）[[13]](https://www.usenix.org/conference/nsdi20/presentation/agache)。
+1. **零固件直引与极简设备模型**：砍掉 BIOS 与传统外设枚举，直接加载精简 `vmlinux`。NSDI 2020 论文阶段仅模拟 4 类设备，即 `virtio-net`、`virtio-block`、串口与部分 `i8042` 键盘控制器，后续版本增至 6 类（新增 `virtio-vsock` 与 `virtio-balloon`），并内建网络与磁盘令牌桶限速器。生产中由伴生 `jailer` 先行完成 `chroot`、独立 Namespace、cgroups 限额、非特权 `uid` 降权与严格的 `seccomp-bpf` 约束，NSDI 2020 论文阶段白名单为 24 个系统调用与 30 个 `ioctl` [[11]](https://www.usenix.org/conference/nsdi20/presentation/agache)。
+2. **NSDI 2020 核心实测数据**：单微虚机 VMM 内存底噪 `< 5 MB`（图 7 实测约 3 MB，现行规范为 `<= 5 MiB`，单裸金属机可并发数千台），冷启动至应用代码 < 125 ms（生产内核与用户态低至 150 ms）[[11]](https://www.usenix.org/conference/nsdi20/presentation/agache)。
 
 ![Firecracker 冷启动小于 125 ms，快照按需映射省去内核冷引导](assets/13-sandbox-microvm/fig-05.svg)
 
-在 AI Coding Agent 代码沙箱（如 E2B [[15]](https://github.com/e2b-dev/E2B)）中，冷启动后再 `import pandas, numpy` 仍需 600～800 ms。如上图所示，Firecracker 预热快照克隆先把导完库的待命虚机冻结导出设备状态与内存文件 `mem.bin`；新会话到达时，新 VMM 以 `mmap(..., MAP_PRIVATE)` 按需映射宿主 Page Cache 中的 `mem.bin`（远端存储可配 `userfaultfd` 懒加载），无需重跑内核与解释器冷引导即可按需缺页恢复 vCPU 执行，且多台克隆实例通过宿主机写时复制（CoW）共享只读内存页。实际端到端恢复耗时取决于内存规模与存储后端，以 E2B 文档为例，挂起沙箱恢复约为秒级 [[14]](https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/random-for-clones.md) [[15]](https://github.com/e2b-dev/E2B)。克隆时须注意熵安全约束：同一快照恢复的虚机初始 CSPRNG 状态完全一致，Firecracker 默认启用 `VMGenID`（ACPI 架构自 Linux 5.18+、ARM 自 6.10+ 支持）以在恢复后触发客户机内核重播种 CSPRNG；但文档同时提醒，vCPU 恢复与内核处理通知间存在竞态窗口，且 `VMGenID` 无法自动刷新用户态应用自行维护的随机池，应用侧仍需主动重播种 [[14]](https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/random-for-clones.md)。
+在 AI Coding Agent 代码沙箱（如 E2B [[12]](https://github.com/e2b-dev/E2B)）中，冷启动后再 `import pandas, numpy` 仍需 600～800 ms。如上图所示，Firecracker 预热快照克隆先把导完库的待命虚机冻结导出设备状态与内存文件 `mem.bin`；新会话到达时，新 VMM 以 `mmap(..., MAP_PRIVATE)` 按需映射宿主 Page Cache 中的 `mem.bin`（远端存储可配 `userfaultfd` 懒加载），无需重跑内核与解释器冷引导即可按需缺页恢复 vCPU 执行，且多台克隆实例通过宿主机写时复制（CoW）共享只读内存页。实际端到端恢复耗时取决于内存规模与存储后端，以 E2B 文档为例，挂起沙箱恢复约为秒级 [[13]](https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/random-for-clones.md) [[12]](https://github.com/e2b-dev/E2B)。克隆时须注意熵安全约束：同一快照恢复的虚机初始 CSPRNG 状态完全一致，Firecracker 默认启用 `VMGenID`（ACPI 架构自 Linux 5.18+、ARM 自 6.10+ 支持）以在恢复后触发客户机内核重播种 CSPRNG；但文档同时提醒，vCPU 恢复与内核处理通知间存在竞态窗口，且 `VMGenID` 无法自动刷新用户态应用自行维护的随机池，应用侧仍需主动重播种 [[13]](https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/random-for-clones.md)。
 
 ### 3.2 Kata Containers 3.x：`runtime-rs` 与 `virtio-fs` DAX 根除双份页缓存
 
-Firecracker 不支持宿主目录共享（`virtio-fs`）与 PCIe/VFIO GPU 直通。对接标准 Kubernetes 多容器 Pod 与异构设备的主力方案是 Kata Containers 3.x（1 个 Pod = 1 台微虚机）[[16]](https://github.com/kata-containers/kata-containers/blob/main/docs/design/architecture/README.md)。宿主机由 `containerd-shim-kata-v2` 对接 CRI，自 3.0 起新增 Rust `runtime-rs` 与内置 Dragonball VMM，亦可切换 Cloud Hypervisor 或 QEMU [[18]](https://github.com/cloud-hypervisor/cloud-hypervisor)，经 `AF_VSOCK` 驱动虚机内的 `kata-agent` 管理业务与 Sidecar 容器。
+Firecracker 不支持宿主目录共享（`virtio-fs`）与 PCIe/VFIO GPU 直通。对接标准 Kubernetes 多容器 Pod 与异构设备的主力方案是 Kata Containers 3.x（1 个 Pod = 1 台微虚机）[[14]](https://github.com/kata-containers/kata-containers/blob/main/docs/design/architecture/README.md)。宿主机由 `containerd-shim-kata-v2` 对接 CRI，自 3.0 起新增 Rust `runtime-rs` 与内置 Dragonball VMM，亦可切换 Cloud Hypervisor 或 QEMU [[21]](https://github.com/cloud-hypervisor/cloud-hypervisor)，经 `AF_VSOCK` 驱动虚机内的 `kata-agent` 管理业务与 Sidecar 容器。
 
-Kata 将宿主机 OverlayFS 根镜像共享给客户机依赖 `virtio-fs`，此处存在微虚机常见的双份页缓存（Double Page Cache）问题 [[17]](https://virtio-fs.gitlab.io/)：
+Kata 将宿主机 OverlayFS 根镜像共享给客户机依赖 `virtio-fs`，此处存在微虚机常见的双份页缓存（Double Page Cache）问题 [[15]](https://virtio-fs.gitlab.io/)：
 
 ![Kata 借 virtio-fs DAX 直映宿主页缓存，消除 820 MiB 双份缓存](assets/13-sandbox-microvm/fig-06.svg)
 
 - **漏开 DAX 时的翻倍占用**：当微虚机内 `RSS` 为 1,150 MiB 的容器读取 820 MiB 依赖库与样本时，宿主 `virtiofsd` 产生 820 MiB Host Page Cache；数据拷入虚机后，Guest 内核又分配 820 MiB Guest Page Cache。客户机缓存对宿主机而言属于 VMM 进程的不可回收匿名页，无法被宿主内存回收器释放，容易撑爆父级 cgroup。
-- **开启 `virtio-fs` DAX 窗口直映**：配置 `virtio_fs_cache_size = 1024`（1 GiB DAX 窗口；Kata 默认值为 0，即关闭）后，内核 FUSE DAX 经 `FUSE_SETUPMAPPING` 按 2 MiB 切片将宿主机 Page Cache 映射进客户机地址空间（`virtiofs` 主页仍将 DAX 标注为实验特性）[[17]](https://virtio-fs.gitlab.io/)。客户机读写文件原地直达宿主单份 820 MiB 页缓存，消除客户机重复缓存并支持同节点多台微虚机跨实例共享基础镜像物理页。
+- **开启 `virtio-fs` DAX 窗口直映**：配置 `virtio_fs_cache_size = 1024`（1 GiB DAX 窗口；Kata 默认值为 0，即关闭）后，内核 FUSE DAX 经 `FUSE_SETUPMAPPING` 按 2 MiB 切片将宿主机 Page Cache 映射进客户机地址空间（`virtiofs` 主页仍将 DAX 标注为实验特性）[[15]](https://virtio-fs.gitlab.io/)。客户机读写文件原地直达宿主单份 820 MiB 页缓存，消除客户机重复缓存并支持同节点多台微虚机跨实例共享基础镜像物理页。
 
 ## 第 4 章 · 多租户沙箱选型对照、节点容量复算与 GPU 机密容器演进
 
-生产集群无需全量承担虚拟化损耗，标准做法是通过 Kubernetes `RuntimeClass` 按信任等级在同一集群内分级混跑 [[19]](https://kubernetes.io/docs/concepts/containers/runtime-class/)。
+生产集群无需全量承担虚拟化损耗，标准做法是通过 Kubernetes `RuntimeClass` 按信任等级在同一集群内分级混跑 [[16]](https://kubernetes.io/docs/concepts/containers/runtime-class/)。
 
 ### 4.1 Kubernetes `RuntimeClass` 分流与 `PodOverhead` 外层配额保护
 
-运维在节点 `/etc/containerd/config.toml` 注册多套运行时插件表后，业务 Pod 只需指定 `spec.runtimeClassName` 即可分流。微虚机上线最关键的配置是声明 `overhead.podFixed`（PodOverhead） [[19]](https://kubernetes.io/docs/concepts/containers/runtime-class/)：
+运维在节点 `/etc/containerd/config.toml` 注册多套运行时插件表后，业务 Pod 只需指定 `spec.runtimeClassName` 即可分流。微虚机上线最关键的配置是声明 `overhead.podFixed`（PodOverhead） [[16]](https://kubernetes.io/docs/concepts/containers/runtime-class/)：
 
 ```yaml
 apiVersion: node.k8s.io/v1
@@ -209,7 +209,7 @@ scheduling:
 
 ![快照微虚机兼顾强隔离与快速恢复，K8s 机密 GPU 容器首选 Kata + CoCo](assets/13-sandbox-microvm/fig-08.svg)
 
-在多租户 AI 推理与微调场景中，`runc` 仅挂载宿主 `/dev/nvidia*` 共享 `nvidia.ko` 驱动；gVisor 虽提供实验性 `nvproxy` 转发部分 CUDA `ioctl`，仍无法隔离内核驱动漏洞或防宿主机 `root` 窥探权重。Kata Containers 3.x + CNCF Confidential Containers（CoCo）给出了硬件级零信任方案 [[20]](https://confidentialcontainers.org/docs/overview/) [[21]](https://developer.nvidia.com/blog/confidential-computing-on-h100-gpus-for-secure-and-trustworthy-ai/)：CPU 内存由 Intel TDX 或 AMD SEV-SNP 按虚机密钥实时硬件加密；GPU 通过 IOMMU + VFIO 将开启机密计算模式的 NVIDIA H100（`H100 CC`）直通进 Kata 虚机，经 SPDM 会话与硬件远程证明协商临时会话密钥，跨 PCIe 总线传输的数据与命令经加密弹跳缓冲区（Bounce Buffer）密文搬运 [[21]](https://developer.nvidia.com/blog/confidential-computing-on-h100-gpus-for-secure-and-trustworthy-ai/)。据 NVIDIA 官方博客披露，受 CPU 侧加解密限制，CPU-GPU 互联带宽约受限于 4 GB/s，但 GPU 原始算力与 HBM 显存带宽与非机密模式持平，因此计算常驻显存的大模型推理受跨总线带宽影响较小 [[21]](https://developer.nvidia.com/blog/confidential-computing-on-h100-gpus-for-secure-and-trustworthy-ai/)。
+在多租户 AI 推理与微调场景中，`runc` 仅挂载宿主 `/dev/nvidia*` 共享 `nvidia.ko` 驱动；gVisor 虽提供实验性 `nvproxy` 转发部分 CUDA `ioctl`，仍无法隔离内核驱动漏洞或防宿主机 `root` 窥探权重。Kata Containers 3.x + CNCF Confidential Containers（CoCo）给出了硬件级零信任方案 [[17]](https://confidentialcontainers.org/docs/overview/) [[18]](https://developer.nvidia.com/blog/confidential-computing-on-h100-gpus-for-secure-and-trustworthy-ai/)：CPU 内存由 Intel TDX 或 AMD SEV-SNP 按虚机密钥实时硬件加密；GPU 通过 IOMMU + VFIO 将开启机密计算模式的 NVIDIA H100（`H100 CC`）直通进 Kata 虚机，经 SPDM 会话与硬件远程证明协商临时会话密钥，跨 PCIe 总线传输的数据与命令经加密弹跳缓冲区（Bounce Buffer）密文搬运 [[18]](https://developer.nvidia.com/blog/confidential-computing-on-h100-gpus-for-secure-and-trustworthy-ai/)。据 NVIDIA 官方博客披露，受 CPU 侧加解密限制，CPU-GPU 互联带宽约受限于 4 GB/s，但 GPU 原始算力与 HBM 显存带宽与非机密模式持平，因此计算常驻显存的大模型推理受跨总线带宽影响较小 [[18]](https://developer.nvidia.com/blog/confidential-computing-on-h100-gpus-for-secure-and-trustworthy-ai/)。
 
 ## 第 5 章 · 安全逃逸与排障复盘
 
@@ -229,7 +229,7 @@ scheduling:
 clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|...}, 88) = -1 EPERM (Operation not permitted)
 ```
 
-- **根因与官方修复**：`glibc 2.34+` 创建线程时优先调用 Linux 5.3+ 引入的 `clone3` 系统调用；按向前兼容约定，若旧内核或沙箱不支持该调用并按规返回 `ENOSYS`，`glibc` 会自动无缝降级回退至传统 `clone`。但旧版 Docker 默认 `seccomp` 策略（20.10.9 及之前）未覆盖 `clone3` 且默认拒绝动作返回 `EPERM`，`glibc` 将 `EPERM` 视为显式权限封禁而放弃回退，导致基于新版 Fedora / Ubuntu 21.10+ 镜像的容器成批崩溃 [[23]](https://github.com/moby/moby/issues/42680)。2021 年 10 月 25 日发布的 Docker Engine 20.10.10（合入 `moby/moby#42836`）在默认 `seccomp` 策略中补齐对 `clone3` 的兼容支持（对非特权容器显式返回 `ENOSYS` 以触发回退）[[24]](https://docs.docker.com/engine/release-notes/20.10/)；OCI 规范随后经 PR `#1087` 引入可选字段 `defaultErrnoRet`（未显式配置时默认仍为 `EPERM`）[[5]](https://github.com/opencontainers/runtime-spec/pull/1087)。生产升级基础镜像至 `glibc 2.34+` 前须先核验宿主机 Docker `>= 20.10.10` / `containerd >= 1.6` / `runc >= 1.1`，过渡期使用补齐 `clone3` 的 `Localhost` profile，切勿图省事退回 `Unconfined`。
+- **根因与官方修复**：`glibc 2.34+` 创建线程时优先调用 Linux 5.3+ 引入的 `clone3` 系统调用；按向前兼容约定，若旧内核或沙箱不支持该调用并按规返回 `ENOSYS`，`glibc` 会自动无缝降级回退至传统 `clone`。但旧版 Docker 默认 `seccomp` 策略（20.10.9 及之前）未覆盖 `clone3` 且默认拒绝动作返回 `EPERM`，`glibc` 将 `EPERM` 视为显式权限封禁而放弃回退，导致基于新版 Fedora / Ubuntu 21.10+ 镜像的容器成批崩溃 [[23]](https://github.com/moby/moby/issues/42680)。2021 年 10 月 25 日发布的 Docker Engine 20.10.10（合入 `moby/moby#42836`）在默认 `seccomp` 策略中补齐对 `clone3` 的兼容支持（对非特权容器显式返回 `ENOSYS` 以触发回退）[[24]](https://docs.docker.com/engine/release-notes/20.10/)；OCI 规范随后经 PR `#1087` 引入可选字段 `defaultErrnoRet`（未显式配置时默认仍为 `EPERM`）[[19]](https://github.com/opencontainers/runtime-spec/pull/1087)。生产升级基础镜像至 `glibc 2.34+` 前须先核验宿主机 Docker `>= 20.10.10` / `containerd >= 1.6` / `runc >= 1.1`，过渡期使用补齐 `clone3` 的 `Localhost` profile，切勿图省事退回 `Unconfined`。
 
 ### 5.3 【示意】Kata 漏配 `PodOverhead` 叠合漏开 DAX 引发外层 cgroup 强杀 VMM
 
@@ -265,46 +265,47 @@ clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|...}, 88)
 
 ## 参考文献
 
-[1] Linux man-pages Project. capabilities(7) — Overview of Linux Capabilities (2024) [https://man7.org/linux/man-pages/man7/capabilities.7.html](https://man7.org/linux/man-pages/man7/capabilities.7.html)
+[1] Google Online Security Blog. Learnings from kCTF VRP's 42 Linux kernel exploits submissions (2023) [https://security.googleblog.com/2023/06/learnings-from-kctf-vrps-42-linux.html](https://security.googleblog.com/2023/06/learnings-from-kctf-vrps-42-linux.html)
 
-[2] Linux Kernel Organization. Seccomp BPF Documentation (2024) [https://docs.kernel.org/userspace-api/seccomp_filter.html](https://docs.kernel.org/userspace-api/seccomp_filter.html)
+[2] Linux man-pages Project. capabilities(7) — Overview of Linux Capabilities (2024) [https://man7.org/linux/man-pages/man7/capabilities.7.html](https://man7.org/linux/man-pages/man7/capabilities.7.html)
 
-[3] Moby & Docker Documentation. Seccomp Security Profiles for Docker (2024) [https://docs.docker.com/engine/security/seccomp/](https://docs.docker.com/engine/security/seccomp/)
+[3] Linux Kernel Organization. Seccomp BPF Documentation (2024) [https://docs.kernel.org/userspace-api/seccomp_filter.html](https://docs.kernel.org/userspace-api/seccomp_filter.html)
 
-[4] Google Online Security Blog. Learnings from kCTF VRP's 42 Linux kernel exploits submissions (2023) [https://security.googleblog.com/2023/06/learnings-from-kctf-vrps-42-linux.html](https://security.googleblog.com/2023/06/learnings-from-kctf-vrps-42-linux.html)
+[4] Moby & Docker Documentation. Seccomp Security Profiles for Docker (2024) [https://docs.docker.com/engine/security/seccomp/](https://docs.docker.com/engine/security/seccomp/)
 
-[5] Giuseppe Scrivano (Open Container Initiative). runtime-spec PR #1087: seccomp: allow to override default errno return code (2021) [https://github.com/opencontainers/runtime-spec/pull/1087](https://github.com/opencontainers/runtime-spec/pull/1087)
+[5] Mickaël Salaün & Linux Kernel Organization. Landlock: Unprivileged Access Control (2024) [https://docs.kernel.org/userspace-api/landlock.html](https://docs.kernel.org/userspace-api/landlock.html)
 
-[6] Mickaël Salaün & Linux Kernel Organization. Landlock: Unprivileged Access Control (2024) [https://docs.kernel.org/userspace-api/landlock.html](https://docs.kernel.org/userspace-api/landlock.html)
+[6] Cilium Project. Tetragon Runtime Enforcement Documentation (2024) [https://tetragon.io/docs/concepts/enforcement/](https://tetragon.io/docs/concepts/enforcement/)
 
-[7] Linux Kernel Organization. LSM BPF Programs (eBPF LSM) (2024) [https://docs.kernel.org/bpf/prog_lsm.html](https://docs.kernel.org/bpf/prog_lsm.html)
+[7] gVisor Project. Introduction to gVisor security (2024) [https://gvisor.dev/docs/architecture_guide/intro/](https://gvisor.dev/docs/architecture_guide/intro/)
 
-[8] Cilium Project. Tetragon Runtime Enforcement Documentation (2024) [https://tetragon.io/docs/concepts/enforcement/](https://tetragon.io/docs/concepts/enforcement/)
+[8] Google gVisor Blog. Faster filesystem access with Directfs (2023) [https://gvisor.dev/blog/2023/06/27/directfs/](https://gvisor.dev/blog/2023/06/27/directfs/)
 
-[9] gVisor Project. Introduction to gVisor security (2024) [https://gvisor.dev/docs/architecture_guide/intro/](https://gvisor.dev/docs/architecture_guide/intro/)
+[9] Konstantin Bogomolov (gVisor Blog). Releasing Systrap - A high-performance gVisor platform (2023) [https://gvisor.dev/blog/2023/04/28/systrap-release/](https://gvisor.dev/blog/2023/04/28/systrap-release/)
 
 [10] Ethan G. Young et al. The True Cost of Containing: A gVisor Case Study (USENIX HotCloud, 2019) [https://www.usenix.org/conference/hotcloud19/presentation/young](https://www.usenix.org/conference/hotcloud19/presentation/young)
 
-[11] Google gVisor Blog. Faster filesystem access with Directfs (2023) [https://gvisor.dev/blog/2023/06/27/directfs/](https://gvisor.dev/blog/2023/06/27/directfs/)
-[12] Konstantin Bogomolov (gVisor Blog). Releasing Systrap - A high-performance gVisor platform (2023) [https://gvisor.dev/blog/2023/04/28/systrap-release/](https://gvisor.dev/blog/2023/04/28/systrap-release/)
+[11] Alexandru Agache et al. Firecracker: Lightweight Virtualization for Serverless Applications (USENIX NSDI, 2020) [https://www.usenix.org/conference/nsdi20/presentation/agache](https://www.usenix.org/conference/nsdi20/presentation/agache)
 
-[13] Alexandru Agache et al. Firecracker: Lightweight Virtualization for Serverless Applications (USENIX NSDI, 2020) [https://www.usenix.org/conference/nsdi20/presentation/agache](https://www.usenix.org/conference/nsdi20/presentation/agache)
+[12] E2B Open Source. E2B Sandboxes — Firecracker MicroVM Infrastructure for AI Agents (2024) [https://github.com/e2b-dev/E2B](https://github.com/e2b-dev/E2B)
 
-[14] Firecracker MicroVM Project. Entropy for Clones (2024) [https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/random-for-clones.md](https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/random-for-clones.md)
+[13] Firecracker MicroVM Project. Entropy for Clones (2024) [https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/random-for-clones.md](https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/random-for-clones.md)
 
-[15] E2B Open Source. E2B Sandboxes — Firecracker MicroVM Infrastructure for AI Agents (2024) [https://github.com/e2b-dev/E2B](https://github.com/e2b-dev/E2B)
+[14] Kata Containers Project. Kata Containers Architecture (2024) [https://github.com/kata-containers/kata-containers/blob/main/docs/design/architecture/README.md](https://github.com/kata-containers/kata-containers/blob/main/docs/design/architecture/README.md)
 
-[16] Kata Containers Project. Kata Containers Architecture (2024) [https://github.com/kata-containers/kata-containers/blob/main/docs/design/architecture/README.md](https://github.com/kata-containers/kata-containers/blob/main/docs/design/architecture/README.md)
+[15] virtiofs Project. virtiofs - shared file system for virtual machines (2024) [https://virtio-fs.gitlab.io/](https://virtio-fs.gitlab.io/)
 
-[17] virtiofs Project. virtiofs - shared file system for virtual machines (2024) [https://virtio-fs.gitlab.io/](https://virtio-fs.gitlab.io/)
+[16] Kubernetes Documentation. Runtime Class (2024) [https://kubernetes.io/docs/concepts/containers/runtime-class/](https://kubernetes.io/docs/concepts/containers/runtime-class/)
 
-[18] Cloud Hypervisor Project. Cloud Hypervisor — A Rust VMM for Modern Cloud Workloads (2024) [https://github.com/cloud-hypervisor/cloud-hypervisor](https://github.com/cloud-hypervisor/cloud-hypervisor)
+[17] CNCF Confidential Containers Project. Confidential Containers Architecture Overview (2024) [https://confidentialcontainers.org/docs/overview/](https://confidentialcontainers.org/docs/overview/)
 
-[19] Kubernetes Documentation. Runtime Class (2024) [https://kubernetes.io/docs/concepts/containers/runtime-class/](https://kubernetes.io/docs/concepts/containers/runtime-class/)
+[18] NVIDIA Technical Blog. Confidential Computing on NVIDIA H100 GPUs for Secure and Trustworthy AI (2023) [https://developer.nvidia.com/blog/confidential-computing-on-h100-gpus-for-secure-and-trustworthy-ai/](https://developer.nvidia.com/blog/confidential-computing-on-h100-gpus-for-secure-and-trustworthy-ai/)
 
-[20] CNCF Confidential Containers Project. Confidential Containers Architecture Overview (2024) [https://confidentialcontainers.org/docs/overview/](https://confidentialcontainers.org/docs/overview/)
+[19] Giuseppe Scrivano (Open Container Initiative). runtime-spec PR #1087: seccomp: allow to override default errno return code (2021) [https://github.com/opencontainers/runtime-spec/pull/1087](https://github.com/opencontainers/runtime-spec/pull/1087)
 
-[21] NVIDIA Technical Blog. Confidential Computing on NVIDIA H100 GPUs for Secure and Trustworthy AI (2023) [https://developer.nvidia.com/blog/confidential-computing-on-h100-gpus-for-secure-and-trustworthy-ai/](https://developer.nvidia.com/blog/confidential-computing-on-h100-gpus-for-secure-and-trustworthy-ai/)
+[20] Linux Kernel Organization. LSM BPF Programs (eBPF LSM) (2024) [https://docs.kernel.org/bpf/prog_lsm.html](https://docs.kernel.org/bpf/prog_lsm.html)
+
+[21] Cloud Hypervisor Project. Cloud Hypervisor — A Rust VMM for Modern Cloud Workloads (2024) [https://github.com/cloud-hypervisor/cloud-hypervisor](https://github.com/cloud-hypervisor/cloud-hypervisor)
 
 [22] Max Kellermann. The Dirty Pipe Vulnerability (CVE-2022-0847) (2022) [https://dirtypipe.cm4all.com/](https://dirtypipe.cm4all.com/)
 

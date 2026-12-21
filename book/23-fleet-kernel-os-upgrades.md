@@ -5,10 +5,10 @@
 
 ## 核心结论
 
-- **万台宿主机升级工期由「并发上限 × 排空追平耗时」主导，`kexec` 缩短的是单机黑洞窗口，无法消除有状态池的副本同步瓶颈**。在 4 个可用区（AZ）、每区 2,500 台的 10,000 台算例中，受每区 8% 容量余量（200 台）与业务 PDB 5% `maxUnavailable`（125 台）取小值约束，单 AZ 有效并发锁死在 125 台。叠加 1→10→100→500→1,000 台五级金丝雀（共 1,611 台、累计 5.0 天浸泡）后，无状态池单 AZ 串行按 5% 并发从冷重启（POST 中值 330 s，离线 600 s）切换为 `kexec`（中值 25 s，离线 295 s），单机重启黑洞缩短 92.4%（提速 13.2 倍），全网工期从 8.5 天压至 7.8 天 [[1]](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/) [[3]](https://docs.kernel.org/admin-guide/kdump/kdump.html)。有状态存储池（排空加副本追平 1,800 s、单 AZ 并发 1% 即 25 台/批）即便启用 `kexec`，总工期仍达 37.8 天（冷重启 41.4 天）。
-- **KVM 宿主机无感升核依赖 Pre-copy 热迁移，脏页速率逼近迁移带宽墙即非线性发散**。按 128 GiB 内存虚拟机与 2.0 GiB/s 有效迁移带宽算例，脏页速率 $`R_{\text{dirty}}`$ 从 0.2 GiB/s 升至 1.8 GiB/s 时，收敛耗时 $`T_{\text{mig}} = M / (B_{\text{net}} - R_{\text{dirty}})`$ 从 71.1 s 陡增至 640.0 s；达 2.2 GiB/s 则无法满足 300 ms 停机阈值（剩余脏页 $`\le 0.60\text{ GiB}`$ 即 614.4 MiB），须切换 `auto-converge` 降频 40%（脏页压至 1.32 GiB/s，188.2 s 收敛）或在一轮 64.0 s 预拷贝后转入 `post-copy` [[7]](https://www.usenix.org/conference/nsdi-05/live-migration-virtual-machines) [[8]](https://doi.org/10.1145/1618525.1618528) [[9]](https://www.qemu.org/docs/master/interop/qemu-qmp-ref.html)。
-- **跨大版本升级须用「A/B 不可变根分区 + `systemd-boot` 启动计数 + IPMI 看门狗」替代原地 `yum/apt` 覆盖，并强制硬件 SKU 分层金丝雀**。原地包管理升级在内核或 `glibc`/`systemd` 变更期崩溃只能靠串口或 PXE 重装（单机 RTO 45.0 min）；采用 `libostree`、Bottlerocket 或 Talos Linux 的 A/B 双槽位配合 180 s 启动期 BMC 看门狗，未达 `boot-complete.target` 即硬复位退回旧槽位，总 RTO 锁定 540 s（9.0 min）且用户态漂移为 0% [[12]](https://systemd.io/AUTOMATIC_BOOT_ASSESSMENT/) [[13]](https://ostreedev.github.io/ostree/introduction/) [[14]](https://github.com/bottlerocket-os/bottlerocket) [[15]](https://www.talos.dev/latest/introduction/what-is-talos/)。Wave 1 覆盖全量 `(CPU, NIC 固件, NVMe 固件, GPU SKU)` 元组并设 2.0% / 2 台自动熔断，可将潜伏固件 ABI 崩溃爆炸半径从 200 台（单 AZ 8.0%）压至 1–2 台（缩小 100 倍）。
-- **10 台金丝雀只能截停启动即崩的硬故障，唯有百台 24 h 浸泡配合对照统计检验才能捕获静默回归与罕见 Oops**。面对 cgroup v1→v2 语义偏移、eBPF CO-RE/BTF 失效、CFS→EEVDF 尾延迟漂移、TCP 软中断增长、NVMe/XFS 抖动与 NVIDIA/OFED DKMS 失步六类静默回归 [[18]](https://docs.kernel.org/admin-guide/cgroup-v2.html) [[20]](https://docs.kernel.org/bpf/btf.html) [[22]](https://docs.kernel.org/scheduler/sched-eevdf.html)，在基线 P99 为 20.0 ms、机间标准差 3.0 ms 的服务上，10 台金丝雀在 90% 功效下仅能检出 $`\ge +4.84\text{ ms}`$（+24.2%），100 台对照试验（理论需 105 台/组）可将最小可检出偏移压至 +1.53 ms（+7.7%）；对发生率 $`\lambda = 0.002\text{ 次/(台}\cdot\text{h)}`$ 的罕见崩溃（万台折合 20 次/h、480 次/天），10 台 24 h 捕获率仅 38.12%，100 台 24 h（2,400 台·h）方越过 1,498 台·h 的 95% 线达到 99.18%。
+- **万台宿主机升级工期由「并发上限 × 排空追平耗时」主导，`kexec` 缩短的是单机黑洞窗口，无法消除有状态池的副本同步瓶颈**。在 4 个可用区（AZ）、每区 2,500 台的 10,000 台算例中，受每区 8% 容量余量（200 台）与业务 PDB 5% `maxUnavailable`（125 台）取小值约束，单 AZ 有效并发锁死在 125 台。叠加 1→10→100→500→1,000 台五级金丝雀（共 1,611 台、累计 5.0 天浸泡）后，无状态池单 AZ 串行按 5% 并发从冷重启（POST 中值 330 s，离线 600 s）切换为 `kexec`（中值 25 s，离线 295 s），单机重启黑洞缩短 92.4%（提速 13.2 倍），全网工期从 8.5 天压至 7.8 天 [[1]](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/) [[2]](https://docs.kernel.org/admin-guide/kdump/kdump.html)。有状态存储池（排空加副本追平 1,800 s、单 AZ 并发 1% 即 25 台/批）即便启用 `kexec`，总工期仍达 37.8 天（冷重启 41.4 天）。
+- **KVM 宿主机无感升核依赖 Pre-copy 热迁移，脏页速率逼近迁移带宽墙即非线性发散**。按 128 GiB 内存虚拟机与 2.0 GiB/s 有效迁移带宽算例，脏页速率 $`R_{\text{dirty}}`$ 从 0.2 GiB/s 升至 1.8 GiB/s 时，收敛耗时 $`T_{\text{mig}} = M / (B_{\text{net}} - R_{\text{dirty}})`$ 从 71.1 s 陡增至 640.0 s；达 2.2 GiB/s 则无法满足 300 ms 停机阈值（剩余脏页 $`\le 0.60\text{ GiB}`$ 即 614.4 MiB），须切换 `auto-converge` 降频 40%（脏页压至 1.32 GiB/s，188.2 s 收敛）或在一轮 64.0 s 预拷贝后转入 `post-copy` [[3]](https://www.usenix.org/conference/nsdi-05/live-migration-virtual-machines) [[4]](https://doi.org/10.1145/1618525.1618528) [[5]](https://www.qemu.org/docs/master/interop/qemu-qmp-ref.html)。
+- **跨大版本升级须用「A/B 不可变根分区 + `systemd-boot` 启动计数 + IPMI 看门狗」替代原地 `yum/apt` 覆盖，并强制硬件 SKU 分层金丝雀**。原地包管理升级在内核或 `glibc`/`systemd` 变更期崩溃只能靠串口或 PXE 重装（单机 RTO 45.0 min）；采用 `libostree`、Bottlerocket 或 Talos Linux 的 A/B 双槽位配合 180 s 启动期 BMC 看门狗，未达 `boot-complete.target` 即硬复位退回旧槽位，总 RTO 锁定 540 s（9.0 min）且用户态漂移为 0% [[6]](https://systemd.io/AUTOMATIC_BOOT_ASSESSMENT/) [[7]](https://ostreedev.github.io/ostree/introduction/) [[8]](https://github.com/bottlerocket-os/bottlerocket) [[9]](https://www.talos.dev/latest/introduction/what-is-talos/)。Wave 1 覆盖全量 `(CPU, NIC 固件, NVMe 固件, GPU SKU)` 元组并设 2.0% / 2 台自动熔断，可将潜伏固件 ABI 崩溃爆炸半径从 200 台（单 AZ 8.0%）压至 1–2 台（缩小 100 倍）。
+- **10 台金丝雀只能截停启动即崩的硬故障，唯有百台 24 h 浸泡配合对照统计检验才能捕获静默回归与罕见 Oops**。面对 cgroup v1→v2 语义偏移、eBPF CO-RE/BTF 失效、CFS→EEVDF 尾延迟漂移、TCP 软中断增长、NVMe/XFS 抖动与 NVIDIA/OFED DKMS 失步六类静默回归 [[10]](https://docs.kernel.org/admin-guide/cgroup-v2.html) [[11]](https://docs.kernel.org/bpf/btf.html) [[12]](https://docs.kernel.org/scheduler/sched-eevdf.html)，在基线 P99 为 20.0 ms、机间标准差 3.0 ms 的服务上，10 台金丝雀在 90% 功效下仅能检出 $`\ge +4.84\text{ ms}`$（+24.2%），100 台对照试验（理论需 105 台/组）可将最小可检出偏移压至 +1.53 ms（+7.7%）；对发生率 $`\lambda = 0.002\text{ 次/(台}\cdot\text{h)}`$ 的罕见崩溃（万台折合 20 次/h、480 次/天），10 台 24 h 捕获率仅 38.12%，100 台 24 h（2,400 台·h）方越过 1,498 台·h 的 95% 线达到 99.18%。
 
 本篇从万台宿主机变更工程切入全书四维度：执行与调度侧审视 PDB 排空、`kexec` 切换与 EEVDF 尾延迟；地址与容量侧核算 AZ 并发上限、KVM 128 GiB 脏页带宽墙与 cgroup v2 计费；持久化与吞吐侧剖析存储 1,800 s 追平瓶颈与 A/B 只读根树；隔离与防护侧贯通 SKU 分层、IPMI 180 s 看门狗自动回退与 GPU/RDMA 驱动锁步。内存用二进制 `MiB / GiB`，吞吐标明 `GiB/s` 或十进制 `Gbps`。
 
@@ -38,7 +38,7 @@ $$C_{\text{AZ}} = \min\!\Big(C_{\text{headroom}},\; C_{\text{PDB}},\; C_{\text{o
 
 下面通过 `calc/23.py` 模型 1 的 10,000 台算例核算全网工期。设机群均匀分布在 4 个 AZ（每区 2,500 台），每 AZ 预留 8% 余量（$`C_{\text{headroom}} = 200`$ 台），在线无状态服务 PDB 允许同故障域最多 5% 实例不可用（$`C_{\text{PDB}} = 125`$ 台），故单 AZ 有效并发锁死为 $`C_{\text{AZ}} = \min(200, 125) = 125`$ 台。五轮金丝雀（Wave 0–4）依次覆盖 1、10、100（全网 1%，4 AZ × 25）、500（5%，4 AZ × 125）与 1,000 台（10%，每 AZ 250 台拆成两批 125 台），每轮浸泡 24 h，合计覆盖 1,611 台并消耗 120.0 h（5.0 天）固定历时；余下 8,389 台进入稳态批处理，按每日 8.0 h 变更窗推进，批间附加 900 s（15 min）健康复核。
 
-单台主机离线维护周期 $`T_{\text{node}} = T_{\text{drain}} + T_{\text{reboot}} + T_{\text{ready}}`$。无状态宿主机前置镜像在业务在线期静默就绪（0 s 离线）；`kubectl drain` 耗时 $`T_{\text{drain}} = 180\text{ s}`$，新核拉起 `kubelet` 与 DaemonSet 就绪耗时 $`T_{\text{ready}} = 90\text{ s}`$ [[2]](https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/)。物理冷重启下，512 GiB–1 TiB 服务器 POST 内存训练耗时 240–420 s（中值 330 s），单机离线 600 s（单批 1,500 s）；改用 `kexec`（15–35 s，中值 25 s），单机离线压至 295 s（单批 1,195 s）。有状态存储或数据库池排空加副本追平需 $`T_{\text{drain}} = 1{,}800\text{ s}`$，且受重平衡带宽约束单 AZ 仅允许 1%（25 台/批）并发。
+单台主机离线维护周期 $`T_{\text{node}} = T_{\text{drain}} + T_{\text{reboot}} + T_{\text{ready}}`$。无状态宿主机前置镜像在业务在线期静默就绪（0 s 离线）；`kubectl drain` 耗时 $`T_{\text{drain}} = 180\text{ s}`$，新核拉起 `kubelet` 与 DaemonSet 就绪耗时 $`T_{\text{ready}} = 90\text{ s}`$ [[13]](https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/)。物理冷重启下，512 GiB–1 TiB 服务器 POST 内存训练耗时 240–420 s（中值 330 s），单机离线 600 s（单批 1,500 s）；改用 `kexec`（15–35 s，中值 25 s），单机离线压至 295 s（单批 1,195 s）。有状态存储或数据库池排空加副本追平需 $`T_{\text{drain}} = 1{,}800\text{ s}`$，且受重平衡带宽约束单 AZ 仅允许 1%（25 台/批）并发。
 
 ![并发上限决定无状态池工期，有状态池卡在副本追平](assets/23-fleet-kernel-os-upgrades/fig-02.svg)
 
@@ -59,11 +59,11 @@ $$C_{\text{AZ}} = \min\!\Big(C_{\text{headroom}},\; C_{\text{PDB}},\; C_{\text{o
 
 ### 1.2 冷重启与 kexec 的工程边界：验签、DMA 残留与热补丁分工
 
-将 [SYS-09](./09-boot-kpatch-kdump.md) 拆解的单机 `kexec` 推广至万台异构机群，须守住三道边界 [[3]](https://docs.kernel.org/admin-guide/kdump/kdump.html) [[4]](https://man7.org/linux/man-pages/man2/kexec_load.2.html)：
+将 [SYS-09](./09-boot-kpatch-kdump.md) 拆解的单机 `kexec` 推广至万台异构机群，须守住三道边界 [[2]](https://docs.kernel.org/admin-guide/kdump/kdump.html) [[14]](https://man7.org/linux/man-pages/man2/kexec_load.2.html)：
 
-1. **强制 `kexec_file_load(2)` 验签，封禁 `kexec_load(2)`**：传统 `kexec_load(2)` 允许用户态直接传入内存段，在启用 UEFI Secure Boot 或 Lockdown LSM 时构成绕过签名的缺口 [[4]](https://man7.org/linux/man-pages/man2/kexec_load.2.html)。生产内核应关闭 `CONFIG_KEXEC`，仅启用 `CONFIG_KEXEC_FILE=y` 与 `CONFIG_KEXEC_SIG_FORCE=y`，升级代理统一调 `kexec -s -l` 验签后加载。
-2. **外设 `.shutdown()` 质量决定 `kexec` 稳定性**：冷重启由主板硬件拉低 PCIe `PERST#` 复位外设，而 `kexec` 依赖旧内核驱动 `.shutdown()` 停掉 DMA 与中断。旧固件 RoCE NIC、RAID 卡或 GPU 驱动一旦漏清在途 DMA，新核接管内存即可能被踩坏页表。Meta 在 LPC 2022 指出，规模化推行 `kexec` 须与硬件厂商逐代验证外设关停路径，且仍无法免除业务排空 [[5]](https://lpc.events/event/16/contributions/1199/)；部分边缘网络运营商因此在常规重启中禁用 `kexec`、仅留给 `kdump`。
-3. **固件/微码变更与未认证机型走冷重启**：`kexec` 跳过 UEFI 固件与 ACPI 重建。编排器按决策矩阵路由：高危函数级 CVE 优先走 `livepatch`（0 ms 断连，受限于不可改全局结构体与 D 状态线程收敛 [[5]](https://lpc.events/event/16/contributions/1199/) [[6]](https://docs.kernel.org/livepatch/livepatch.html)）；通过 20 轮压测认证的机型纯内核升级走 `kexec -s`（25 s）；夹带 BIOS/BMC 固件、微码或未认证机型强制走冷重启（330 s）。
+1. **强制 `kexec_file_load(2)` 验签，封禁 `kexec_load(2)`**：传统 `kexec_load(2)` 允许用户态直接传入内存段，在启用 UEFI Secure Boot 或 Lockdown LSM 时构成绕过签名的缺口 [[14]](https://man7.org/linux/man-pages/man2/kexec_load.2.html)。生产内核应关闭 `CONFIG_KEXEC`，仅启用 `CONFIG_KEXEC_FILE=y` 与 `CONFIG_KEXEC_SIG_FORCE=y`，升级代理统一调 `kexec -s -l` 验签后加载。
+2. **外设 `.shutdown()` 质量决定 `kexec` 稳定性**：冷重启由主板硬件拉低 PCIe `PERST#` 复位外设，而 `kexec` 依赖旧内核驱动 `.shutdown()` 停掉 DMA 与中断。旧固件 RoCE NIC、RAID 卡或 GPU 驱动一旦漏清在途 DMA，新核接管内存即可能被踩坏页表。Meta 在 LPC 2022 指出，规模化推行 `kexec` 须与硬件厂商逐代验证外设关停路径，且仍无法免除业务排空 [[15]](https://lpc.events/event/16/contributions/1199/)；部分边缘网络运营商因此在常规重启中禁用 `kexec`、仅留给 `kdump`。
+3. **固件/微码变更与未认证机型走冷重启**：`kexec` 跳过 UEFI 固件与 ACPI 重建。编排器按决策矩阵路由：高危函数级 CVE 优先走 `livepatch`（0 ms 断连，受限于不可改全局结构体与 D 状态线程收敛 [[15]](https://lpc.events/event/16/contributions/1199/) [[16]](https://docs.kernel.org/livepatch/livepatch.html)）；通过 20 轮压测认证的机型纯内核升级走 `kexec -s`（25 s）；夹带 BIOS/BMC 固件、微码或未认证机型强制走冷重启（330 s）。
 
 ```bash
 # 1. 预检内核是否强制启用签名校验版 kexec_file_load
@@ -85,9 +85,9 @@ $ systemctl kexec
 
 ### 1.3 KVM 虚拟化宿主机热迁移脏页收敛模型与停机控制
 
-对于承载公有云或私有云虚拟机的 KVM 宿主机，直接排空并重启意味着强制关停客户虚拟机，往往违反 SLA。Google Cloud 等超大规模云厂商通过实时热迁移（Live Migration）在宿主机内核、BIOS 与安全补丁维护期间将运行中的虚拟机平滑移出至同可用区健康宿主，把客户感知的停顿控制在亚秒级 [[10]](https://cloud.google.com/compute/docs/instances/live-migration-process)。
+对于承载公有云或私有云虚拟机的 KVM 宿主机，直接排空并重启意味着强制关停客户虚拟机，往往违反 SLA。Google Cloud 等超大规模云厂商通过实时热迁移（Live Migration）在宿主机内核、BIOS 与安全补丁维护期间将运行中的虚拟机平滑移出至同可用区健康宿主，把客户感知的停顿控制在亚秒级 [[17]](https://cloud.google.com/compute/docs/instances/live-migration-process)。
 
-传统 Pre-copy 热迁移（详见 [SYS-07](./07-kvm-qemu-memory.md)）在虚拟机持续运行的同时，利用 KVM EPT 脏页位图迭代将修改过的内存页通过专用迁移网络发送至目标宿主 [[7]](https://www.usenix.org/conference/nsdi-05/live-migration-virtual-machines)。设虚拟机分配物理内存为 $`M`$，专用迁移网络有效吞吐为 $`B_{\text{net}}`$，虚拟机运行期间的平均脏页生成速率为 $`R_{\text{dirty}}`$。当 $`R_{\text{dirty}} < B_{\text{net}}`$ 时，每轮迭代后剩余未同步脏页按比例 $`\rho = R_{\text{dirty}} / B_{\text{net}}`$ 几何衰减，总迁移收敛时间近似满足：
+传统 Pre-copy 热迁移（详见 [SYS-07](./07-kvm-qemu-memory.md)）在虚拟机持续运行的同时，利用 KVM EPT 脏页位图迭代将修改过的内存页通过专用迁移网络发送至目标宿主 [[3]](https://www.usenix.org/conference/nsdi-05/live-migration-virtual-machines)。设虚拟机分配物理内存为 $`M`$，专用迁移网络有效吞吐为 $`B_{\text{net}}`$，虚拟机运行期间的平均脏页生成速率为 $`R_{\text{dirty}}`$。当 $`R_{\text{dirty}} < B_{\text{net}}`$ 时，每轮迭代后剩余未同步脏页按比例 $`\rho = R_{\text{dirty}} / B_{\text{net}}`$ 几何衰减，总迁移收敛时间近似满足：
 
 $$T_{\text{mig}} = \frac{M}{B_{\text{net}} - R_{\text{dirty}}}, \qquad M_{\text{rem}} \le B_{\text{net}} \cdot T_{\text{downtime\_max}}$$
 
@@ -103,11 +103,11 @@ $$T_{\text{mig}} = \frac{M}{B_{\text{net}} - R_{\text{dirty}}}, \qquad M_{\text{
 | 重度 OLTP 数据库 VM | 1.8 GiB/s | 0.20 GiB/s | 逼近带宽墙 | 640.0 s (10.7 min) |
 | 超阈值内存计算 VM | 2.2 GiB/s | -0.20 GiB/s | 发散不收敛 | 永不收敛（$`\infty`$） |
 
-从曲线斜率可以看到明显的非线性悬崖：脏页速率从 0.2 翻倍至 0.8 GiB/s 时，耗时只增加 35.6 s；但从 1.5 仅微增 0.3 GiB/s 到 1.8 GiB/s 时，净收敛带宽从 0.5 骤降到 0.2 GiB/s，耗时直接暴涨 2.5 倍至 640.0 s。一旦宿主机上混驻一台脏页速率 2.2 GiB/s 的内存计算或大内存数据库 VM，若编排器不做干预，整台宿主机排空将无限期卡死，拖垮整批升级进度。工程上必须按以下三阶策略处置高脏页虚拟机 [[8]](https://doi.org/10.1145/1618525.1618528) [[9]](https://www.qemu.org/docs/master/interop/qemu-qmp-ref.html)：
+从曲线斜率可以看到明显的非线性悬崖：脏页速率从 0.2 翻倍至 0.8 GiB/s 时，耗时只增加 35.6 s；但从 1.5 仅微增 0.3 GiB/s 到 1.8 GiB/s 时，净收敛带宽从 0.5 骤降到 0.2 GiB/s，耗时直接暴涨 2.5 倍至 640.0 s。一旦宿主机上混驻一台脏页速率 2.2 GiB/s 的内存计算或大内存数据库 VM，若编排器不做干预，整台宿主机排空将无限期卡死，拖垮整批升级进度。工程上必须按以下三阶策略处置高脏页虚拟机 [[4]](https://doi.org/10.1145/1618525.1618528) [[5]](https://www.qemu.org/docs/master/interop/qemu-qmp-ref.html)：
 
 1. **开启 `multifd` 多通道并行与 `zstd`/XBZRLE 压缩**：单线程迁移容易受单核 CPU 与单 TCP 流限速，通过 QMP 启用 `multifd`（如 4–8 条并发 TCP 流）配 `zstd` 压缩，在内存页存在重复零块或文本结构时可把有效迁移吞吐等效放大 1.5–2.5 倍，优先把工作点拉回收敛区。
-2. **启用 `auto-converge` 渐进式 vCPU 节流**：当连续两轮 Pre-copy 剩余脏页降幅不足 10% 时，QEMU 按步长向 Guest 注入休眠周期压低写内存速度 [[9]](https://www.qemu.org/docs/master/interop/qemu-qmp-ref.html)。按模型 2 算例，对 2.2 GiB/s 负载施加 40% vCPU 节流后，脏页速率降至 1.32 GiB/s，净收敛速率恢复为 0.68 GiB/s，188.2 s 即可完成收敛；代价是迁移期间虚拟机内部计算吞吐同步下降 40%，须严格限定在非高峰变更窗触发。
-3. **有限场景切换 `post-copy` 并防范网络闪断风险**：对极端写密集且不允许长时间降频的 VM，可先跑 1 轮全量 Pre-copy（耗时 $`128 / 2.0 = 64.0\text{ s}`$）将热页之外的大部分内存送达目的端，再瞬切目标端运行，未传页面在 Guest 缺页时经 `userfaultfd` 按需拉取 [[8]](https://doi.org/10.1145/1618525.1618528)。但 `post-copy` 切换后源端与目的端各持有一半有效内存状态，一旦迁移期间源宿主机崩溃或迁移网络断开，该虚拟机将直接丢失无法回滚，因此仅允许在冗余双上联专用迁移网且单 VM 具备应用层多副本保护时启用。此外，对于单机内存动辄 1–2 TiB、跨机迁出代价极高的超大规格虚拟机，业界正沿 Linux 6.16 合入的 Kexec HandOver（KHO）与 Live Update Orchestrator（LUO）方向演进，探索在本地 `kexec` 切核期间保留 `memfd` 客户内存页与设备句柄，从而在原地把宿主机升级停顿压至秒级以内。
+2. **启用 `auto-converge` 渐进式 vCPU 节流**：当连续两轮 Pre-copy 剩余脏页降幅不足 10% 时，QEMU 按步长向 Guest 注入休眠周期压低写内存速度 [[5]](https://www.qemu.org/docs/master/interop/qemu-qmp-ref.html)。按模型 2 算例，对 2.2 GiB/s 负载施加 40% vCPU 节流后，脏页速率降至 1.32 GiB/s，净收敛速率恢复为 0.68 GiB/s，188.2 s 即可完成收敛；代价是迁移期间虚拟机内部计算吞吐同步下降 40%，须严格限定在非高峰变更窗触发。
+3. **有限场景切换 `post-copy` 并防范网络闪断风险**：对极端写密集且不允许长时间降频的 VM，可先跑 1 轮全量 Pre-copy（耗时 $`128 / 2.0 = 64.0\text{ s}`$）将热页之外的大部分内存送达目的端，再瞬切目标端运行，未传页面在 Guest 缺页时经 `userfaultfd` 按需拉取 [[4]](https://doi.org/10.1145/1618525.1618528)。但 `post-copy` 切换后源端与目的端各持有一半有效内存状态，一旦迁移期间源宿主机崩溃或迁移网络断开，该虚拟机将直接丢失无法回滚，因此仅允许在冗余双上联专用迁移网且单 VM 具备应用层多副本保护时启用。此外，对于单机内存动辄 1–2 TiB、跨机迁出代价极高的超大规格虚拟机，业界正沿 Linux 6.16 合入的 Kexec HandOver（KHO）与 Live Update Orchestrator（LUO）方向演进，探索在本地 `kexec` 切核期间保留 `memfd` 客户内存页与设备句柄，从而在原地把宿主机升级停顿压至秒级以内。
 
 ```bash
 # 通过 virsh / QMP 为高脏页 KVM 虚拟机启用 multifd、auto-converge 与 300 ms 停机上限
@@ -135,12 +135,12 @@ $ virsh domjobinfo vm-oltp-01 --completed
 ![A/B 不可变根分区靠看门狗实现 9 min 零漂移回退](assets/23-fleet-kernel-os-upgrades/fig-04.svg)
 
 1. **路线 ①：传统原地包管理升级（`yum/dnf/apt` 覆盖根分区）**。直接在读写根文件系统上替换数千个包并重写 `/etc` 与 `/boot`。一旦断电、`dracut` 损坏 `initramfs` 或 `systemd` 冲突，既无原子回退点，也无法仅退内核还原已改写的 `glibc`。节点失联后只能靠 IPMI SOL 急救或 PXE 重装，按 `calc/23.py` 模型 3 算例，单机 RTO 高达 45.0 min（2,700 s）；批量失联时受 PXE 与 BMC 并发限制往往拖延数小时。
-2. **路线 ②：同发行版内核升级 + `grub-reboot` / `bootctl --oneshot` + BMC 看门狗**。存量未改不可变根分区的节点若仅换核，可将新核设为非默认项并指定「仅下一次启动加载新核」 [[11]](https://www.freedesktop.org/software/systemd/man/latest/bootctl.html)，同时武装主板 IPMI 看门狗。新核崩溃触发硬复位后引导器自动读回旧核，自动回退 RTO 缩短至 540 s（9.0 min，提速 5.0 倍），但无法回退已原地覆写的用户态库。
-3. **路线 ③：A/B 不可变根分区（`libostree` / Bottlerocket / Talos Linux）+ 自动启动评估（推荐）**。将内核、驱动、`/usr` 与运行时整体构建为只读、内容寻址或 `dm-verity` 校验镜像，磁盘划分对等 Slot A/B（或由 `libostree` 在 `/ostree/deploy/` 下维护两棵只读部署树，仅 `/var` 跨版本共享）[[13]](https://ostreedev.github.io/ostree/introduction/) [[14]](https://github.com/bottlerocket-os/bottlerocket) [[15]](https://www.talos.dev/latest/introduction/what-is-talos/)。在线静默写入空闲 Slot B 并设为一次性待验证槽位，重启通过健康检查后才提交为永久槽位；否则看门狗复位在 9.0 min 内退回完好 Slot A，用户态配置漂移为 0%。
+2. **路线 ②：同发行版内核升级 + `grub-reboot` / `bootctl --oneshot` + BMC 看门狗**。存量未改不可变根分区的节点若仅换核，可将新核设为非默认项并指定「仅下一次启动加载新核」 [[18]](https://www.freedesktop.org/software/systemd/man/latest/bootctl.html)，同时武装主板 IPMI 看门狗。新核崩溃触发硬复位后引导器自动读回旧核，自动回退 RTO 缩短至 540 s（9.0 min，提速 5.0 倍），但无法回退已原地覆写的用户态库。
+3. **路线 ③：A/B 不可变根分区（`libostree` / Bottlerocket / Talos Linux）+ 自动启动评估（推荐）**。将内核、驱动、`/usr` 与运行时整体构建为只读、内容寻址或 `dm-verity` 校验镜像，磁盘划分对等 Slot A/B（或由 `libostree` 在 `/ostree/deploy/` 下维护两棵只读部署树，仅 `/var` 跨版本共享）[[7]](https://ostreedev.github.io/ostree/introduction/) [[8]](https://github.com/bottlerocket-os/bottlerocket) [[9]](https://www.talos.dev/latest/introduction/what-is-talos/)。在线静默写入空闲 Slot B 并设为一次性待验证槽位，重启通过健康检查后才提交为永久槽位；否则看门狗复位在 9.0 min 内退回完好 Slot A，用户态配置漂移为 0%。
 
 ### 2.2 `systemd-boot` 启动计数与 IPMI 硬件看门狗的自动回退时序
 
-无人值守自动回退须串联引导器的「有限次尝试计数」与主板硬件的「失联强行复位」两个齿轮 [[12]](https://systemd.io/AUTOMATIC_BOOT_ASSESSMENT/) [[16]](https://www.intel.com/content/www/us/en/products/docs/servers/ipmi/ipmi-second-gen-interface-spec-v2-rev1-1.html) [[17]](https://docs.kernel.org/watchdog/watchdog-api.html)。`systemd-boot` 自动启动评估在 EFI 引导项文件名编码剩余次数（如 `fleet-6.12.18+1.conf`）[[12]](https://systemd.io/AUTOMATIC_BOOT_ASSESSMENT/)；加载前先原子减一重命名为 `fleet-6.12.18+0-1.conf`，仅当网络、存储、`kubelet` 与控制面心跳均通过并触发 `systemd-bless-boot.service` 达成 `boot-complete.target`，才剥离后缀固化为永久槽位。为防止新核在驱动初始化阶段 Panic 或死锁黑屏，切核前必须由升级代理通过 IPMI 2.0 武装主板 BMC 看门狗（`kexec` 设 180 s，冷重启设 480–540 s 以覆盖最大 POST 耗时）[[16]](https://www.intel.com/content/www/us/en/products/docs/servers/ipmi/ipmi-second-gen-interface-spec-v2-rev1-1.html)。
+无人值守自动回退须串联引导器的「有限次尝试计数」与主板硬件的「失联强行复位」两个齿轮 [[6]](https://systemd.io/AUTOMATIC_BOOT_ASSESSMENT/) [[19]](https://www.intel.com/content/www/us/en/products/docs/servers/ipmi/ipmi-second-gen-interface-spec-v2-rev1-1.html) [[20]](https://docs.kernel.org/watchdog/watchdog-api.html)。`systemd-boot` 自动启动评估在 EFI 引导项文件名编码剩余次数（如 `fleet-6.12.18+1.conf`）[[6]](https://systemd.io/AUTOMATIC_BOOT_ASSESSMENT/)；加载前先原子减一重命名为 `fleet-6.12.18+0-1.conf`，仅当网络、存储、`kubelet` 与控制面心跳均通过并触发 `systemd-bless-boot.service` 达成 `boot-complete.target`，才剥离后缀固化为永久槽位。为防止新核在驱动初始化阶段 Panic 或死锁黑屏，切核前必须由升级代理通过 IPMI 2.0 武装主板 BMC 看门狗（`kexec` 设 180 s，冷重启设 480–540 s 以覆盖最大 POST 耗时）[[19]](https://www.intel.com/content/www/us/en/products/docs/servers/ipmi/ipmi-second-gen-interface-spec-v2-rev1-1.html)。
 
 ![新核启动失联 180 s 后由 BMC 复位退回旧槽位](assets/23-fleet-kernel-os-upgrades/fig-05.svg)
 
@@ -186,9 +186,9 @@ $ bootctl status | grep -E 'Current Entry|Default Entry'
 
 ![六类内核静默回归绕过启动检查，须靠专向指标拦截](assets/23-fleet-kernel-os-upgrades/fig-06.svg)
 
-1. **cgroup v1 向 cgroup v2 迁移的语义偏移**：Kubernetes 1.31 已将 cgroup v1 移入维护模式 [[19]](https://kubernetes.io/blog/2024/08/14/kubernetes-1-31-moving-cgroup-v1-support-maintenance-mode/)，升级现代 OS 常伴随切换统一层级 cgroup v2 [[18]](https://docs.kernel.org/admin-guide/cgroup-v2.html)（见 [SYS-11](./11-cgroups-v2-psi.md)）。老版 JVM/Go 读错路径会误判内存上限；v2 下 `memory.current` 统一计入内核 Slab 与页缓存并配合 `cgroup-aware OOM killer`，会令边缘容器提前 OOMKill；`cpu.shares` 到 `cpu.weight` 的二次映射也会改变混部争抢。专向指标盯容器 OOMKill 率与 PSI `some avg10`。
-2. **eBPF CO-RE / BTF 与 Verifier 权限收紧失效**：BTF 与 CO-RE 虽消除了对内核头文件的强耦合 [[20]](https://docs.kernel.org/bpf/btf.html) [[21]](https://nakryiko.com/posts/bpf-core-reference-guide/)，但跨大版本内核删改结构体字段（如 `task_struct`/`sk_buff`）且 Agent 漏写 `bpf_core_field_exists()`，或 Verifier 收紧指针与 Helper 校验，仍会致 CNI 策略或安全观测探针静默降级。须在 `boot-complete.target` 前比对 `bpftool prog list` 与预期探针清单。
-3. **调度器从 CFS 切换至 EEVDF 的尾延迟漂移**：Linux 6.6 起以 EEVDF 取代 CFS [[22]](https://docs.kernel.org/scheduler/sched-eevdf.html)（见 [SYS-02](./02-process-scheduler.md)），取消旧启发式 `sched_latency_ns` 并按虚拟截止时间分配切片。混部短时微突发 RPC 与计算批处理时，平均 CPU 稳定却常现 `/proc/schedstat` `runq` 等待与服务 P99 上漂 5–15%。
+1. **cgroup v1 向 cgroup v2 迁移的语义偏移**：Kubernetes 1.31 已将 cgroup v1 移入维护模式 [[21]](https://kubernetes.io/blog/2024/08/14/kubernetes-1-31-moving-cgroup-v1-support-maintenance-mode/)，升级现代 OS 常伴随切换统一层级 cgroup v2 [[10]](https://docs.kernel.org/admin-guide/cgroup-v2.html)（见 [SYS-11](./11-cgroups-v2-psi.md)）。老版 JVM/Go 读错路径会误判内存上限；v2 下 `memory.current` 统一计入内核 Slab 与页缓存并配合 `cgroup-aware OOM killer`，会令边缘容器提前 OOMKill；`cpu.shares` 到 `cpu.weight` 的二次映射也会改变混部争抢。专向指标盯容器 OOMKill 率与 PSI `some avg10`。
+2. **eBPF CO-RE / BTF 与 Verifier 权限收紧失效**：BTF 与 CO-RE 虽消除了对内核头文件的强耦合 [[11]](https://docs.kernel.org/bpf/btf.html) [[22]](https://nakryiko.com/posts/bpf-core-reference-guide/)，但跨大版本内核删改结构体字段（如 `task_struct`/`sk_buff`）且 Agent 漏写 `bpf_core_field_exists()`，或 Verifier 收紧指针与 Helper 校验，仍会致 CNI 策略或安全观测探针静默降级。须在 `boot-complete.target` 前比对 `bpftool prog list` 与预期探针清单。
+3. **调度器从 CFS 切换至 EEVDF 的尾延迟漂移**：Linux 6.6 起以 EEVDF 取代 CFS [[12]](https://docs.kernel.org/scheduler/sched-eevdf.html)（见 [SYS-02](./02-process-scheduler.md)），取消旧启发式 `sched_latency_ns` 并按虚拟截止时间分配切片。混部短时微突发 RPC 与计算批处理时，平均 CPU 稳定却常现 `/proc/schedstat` `runq` 等待与服务 P99 上漂 5–15%。
 4. **TCP 与网络协议栈默认值变更**：跨代内核若调整拥塞控制默认值、GRO/TSO 分片合并、NAPI 预算或 conntrack 锁路径，会在晚高峰百万 PPS 时暴露 `ksoftirqd` 软中断 CPU 上涨 2–5 个百分点与 `TcpRetransSegs` 抬升。
 5. **文件系统（XFS / ext4）与 NVMe `blk-mq` / `io_uring` 抖动**：队列映射、I/O 调度策略或 `io_uring` 默认行为变更（见 [SYS-04](./04-vfs-block-nvme.md)）会在高队列深度随机写节点引发 NVMe I/O P99 毛刺或 `I/O tag timed out` 复位日志。
 6. **NVIDIA GPU 与 Mellanox OFED 闭源驱动 DKMS 失步**：内核 ABI（KABI）变更常致主机本地 DKMS 编译闭源内核模块（`nvidia.ko`、`nvidia-peermem.ko`、`mlx5_core.ko`）失败或与固件失配 [[23]](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/index.html)。此类主机表面可正常启动，却在接流后出现 `nvidia-smi` 掉卡、NVLink 降级为 PCIe 或 RDMA RoCE 回退为普通 TCP，使训练集群吞吐腰斩。
@@ -245,7 +245,7 @@ $$P(\ge 1\text{ Oops}) = 1 - e^{-\lambda n T_{\text{soak}}}, \qquad E_{95} = \le
 
 ### 4.1 有状态 Pod PDB 死锁与分布式共识多数派保护
 
-执行 `kubectl drain` 时，API Server 会调用 Eviction 子资源逐一校验每个受保护 Pod 所属的 `PodDisruptionBudget` [[1]](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/) [[2]](https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/)。一旦当前允许中断次数 `disruptionsAllowed == 0`，Eviction 接口返回 `429 Too Many Requests` 并阻塞排空流程。生产中最常见的三类 PDB 死锁如下：
+执行 `kubectl drain` 时，API Server 会调用 Eviction 子资源逐一校验每个受保护 Pod 所属的 `PodDisruptionBudget` [[1]](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/) [[13]](https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/)。一旦当前允许中断次数 `disruptionsAllowed == 0`，Eviction 接口返回 `429 Too Many Requests` 并阻塞排空流程。生产中最常见的三类 PDB 死锁如下：
 
 1. **静态配置死锁**：业务只部署了 1 个副本，却配置了 `minAvailable: 1` 或 `maxUnavailable: 0`；或者 2 副本服务配了 `minAvailable: 2`。这类 PDB 在任何时刻的 `disruptionsAllowed` 恒为 0，升级编排器若无限重试将永远卡死在该节点。严禁运维脚本直接加 `--disable-eviction` 或强删 Pod 绕过校验——正确做法是在进入变更窗前 72 h 自动扫描全集群 `disruptionsAllowed == 0` 的静态违规 PDB，按规则分流：无状态服务发单要求业务扩至 $`\ge 2`$ 副本或将 `maxUnavailable` 放宽至 1；确属单点实例则转入业务方签字审批的离线维护窗队列。
 2. **有状态集群降级引发的合法阻塞**：一个 3 副本的 etcd、ZooKeeper 或 Raft 数据库集群通常配置 `minAvailable: 2`（仅容许 1 个节点离线）。如果集群里已有 1 个副本因磁盘故障处于 `NotReady` 或正在同步快照，此时 `disruptionsAllowed` 合法地降为 0。此时强行绕过 PDB 驱逐第二个副本会直接丧失多数派（Quorum），造成整个存储集群不可写甚至脑裂。升级控制面必须识别「合法降级阻塞」，自动跳过该节点并把该节点归入延迟重试队列，待副本数恢复 3/3 且 WAL 同步延迟低于阈值后再重新排队。
@@ -338,47 +338,47 @@ $ kubectl drain node-db-017 --ignore-daemonsets --delete-emptydir-data \
 
 [1] Kubernetes Documentation. Disruptions & PodDisruptionBudget (2025) [https://kubernetes.io/docs/concepts/workloads/pods/disruptions/](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/)
 
-[2] Kubernetes Documentation. Safely Drain a Node (2025) [https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/](https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/)
+[2] Linux Kernel Organization. Documentation for Kdump — The kexec-based Crash Dumping Solution (Linux Kernel Administration Guide) [https://docs.kernel.org/admin-guide/kdump/kdump.html](https://docs.kernel.org/admin-guide/kdump/kdump.html)
 
-[3] Linux Kernel Organization. Documentation for Kdump — The kexec-based Crash Dumping Solution (Linux Kernel Administration Guide) [https://docs.kernel.org/admin-guide/kdump/kdump.html](https://docs.kernel.org/admin-guide/kdump/kdump.html)
+[3] Christopher Clark, Keir Fraser, Steven Hand, Jacob Gorm Hansen, Eric Jul, Christian Limpach, Ian Pratt & Andrew Warfield. Live Migration of Virtual Machines (USENIX NSDI, 2005) [https://www.usenix.org/conference/nsdi-05/live-migration-virtual-machines](https://www.usenix.org/conference/nsdi-05/live-migration-virtual-machines)
 
-[4] Linux man-pages Project. kexec_load(2) — load a new kernel for later execution [https://man7.org/linux/man-pages/man2/kexec_load.2.html](https://man7.org/linux/man-pages/man2/kexec_load.2.html)
+[4] Michael R. Hines, Umesh Deshpande & Kartik Gopalan. Post-Copy Live Migration of Virtual Machines (ACM SIGOPS Operating Systems Review, 2009) [https://doi.org/10.1145/1618525.1618528](https://doi.org/10.1145/1618525.1618528)
 
-[5] Song Liu, Rik van Riel & David Vernet. Kernel Live Patching at Scale (Linux Plumbers Conference, 2022) [https://lpc.events/event/16/contributions/1199/](https://lpc.events/event/16/contributions/1199/)
+[5] QEMU Project. QEMU QMP Reference Manual: Migration Capabilities & Parameters [https://www.qemu.org/docs/master/interop/qemu-qmp-ref.html](https://www.qemu.org/docs/master/interop/qemu-qmp-ref.html)
 
-[6] Linux Kernel Organization. Livepatch Documentation (Linux Kernel Documentation) [https://docs.kernel.org/livepatch/livepatch.html](https://docs.kernel.org/livepatch/livepatch.html)
+[6] systemd Project. Automatic Boot Assessment [https://systemd.io/AUTOMATIC_BOOT_ASSESSMENT/](https://systemd.io/AUTOMATIC_BOOT_ASSESSMENT/)
 
-[7] Christopher Clark, Keir Fraser, Steven Hand, Jacob Gorm Hansen, Eric Jul, Christian Limpach, Ian Pratt & Andrew Warfield. Live Migration of Virtual Machines (USENIX NSDI, 2005) [https://www.usenix.org/conference/nsdi-05/live-migration-virtual-machines](https://www.usenix.org/conference/nsdi-05/live-migration-virtual-machines)
+[7] OSTree Project. libostree — Atomic Upgrades of Operating System Trees [https://ostreedev.github.io/ostree/introduction/](https://ostreedev.github.io/ostree/introduction/)
 
-[8] Michael R. Hines, Umesh Deshpande & Kartik Gopalan. Post-Copy Live Migration of Virtual Machines (ACM SIGOPS Operating Systems Review, 2009) [https://doi.org/10.1145/1618525.1618528](https://doi.org/10.1145/1618525.1618528)
+[8] Amazon Web Services. Bottlerocket OS — Purpose-Built Linux Distribution for Containers (GitHub) [https://github.com/bottlerocket-os/bottlerocket](https://github.com/bottlerocket-os/bottlerocket)
 
-[9] QEMU Project. QEMU QMP Reference Manual: Migration Capabilities & Parameters [https://www.qemu.org/docs/master/interop/qemu-qmp-ref.html](https://www.qemu.org/docs/master/interop/qemu-qmp-ref.html)
+[9] Sidero Labs. Talos Linux — Immutable API-Driven Kubernetes OS [https://www.talos.dev/latest/introduction/what-is-talos/](https://www.talos.dev/latest/introduction/what-is-talos/)
 
-[10] Google Cloud Documentation. Live Migration Process During Maintenance Events (Compute Engine) [https://cloud.google.com/compute/docs/instances/live-migration-process](https://cloud.google.com/compute/docs/instances/live-migration-process)
+[10] Tejun Heo & Linux Kernel Organization. Control Group v2 Documentation (Documentation/admin-guide/cgroup-v2.rst, 2024) [https://docs.kernel.org/admin-guide/cgroup-v2.html](https://docs.kernel.org/admin-guide/cgroup-v2.html)
 
-[11] freedesktop.org. bootctl(1) — Control EFI firmware boot settings and manage boot loader [https://www.freedesktop.org/software/systemd/man/latest/bootctl.html](https://www.freedesktop.org/software/systemd/man/latest/bootctl.html)
+[11] Linux Kernel Organization. BPF Type Format (BTF) Documentation [https://docs.kernel.org/bpf/btf.html](https://docs.kernel.org/bpf/btf.html)
 
-[12] systemd Project. Automatic Boot Assessment [https://systemd.io/AUTOMATIC_BOOT_ASSESSMENT/](https://systemd.io/AUTOMATIC_BOOT_ASSESSMENT/)
+[12] Carlos Bilbao & Linux Kernel Organization. EEVDF Scheduler (Documentation/scheduler/sched-eevdf.rst, 2024) [https://docs.kernel.org/scheduler/sched-eevdf.html](https://docs.kernel.org/scheduler/sched-eevdf.html)
 
-[13] OSTree Project. libostree — Atomic Upgrades of Operating System Trees [https://ostreedev.github.io/ostree/introduction/](https://ostreedev.github.io/ostree/introduction/)
+[13] Kubernetes Documentation. Safely Drain a Node (2025) [https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/](https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/)
 
-[14] Amazon Web Services. Bottlerocket OS — Purpose-Built Linux Distribution for Containers (GitHub) [https://github.com/bottlerocket-os/bottlerocket](https://github.com/bottlerocket-os/bottlerocket)
+[14] Linux man-pages Project. kexec_load(2) — load a new kernel for later execution [https://man7.org/linux/man-pages/man2/kexec_load.2.html](https://man7.org/linux/man-pages/man2/kexec_load.2.html)
 
-[15] Sidero Labs. Talos Linux — Immutable API-Driven Kubernetes OS [https://www.talos.dev/latest/introduction/what-is-talos/](https://www.talos.dev/latest/introduction/what-is-talos/)
+[15] Song Liu, Rik van Riel & David Vernet. Kernel Live Patching at Scale (Linux Plumbers Conference, 2022) [https://lpc.events/event/16/contributions/1199/](https://lpc.events/event/16/contributions/1199/)
 
-[16] Intel, HP, NEC & Dell. Intelligent Platform Management Interface (IPMI) Specification Second Generation v2.0 rev 1.1 (2015) [https://www.intel.com/content/www/us/en/products/docs/servers/ipmi/ipmi-second-gen-interface-spec-v2-rev1-1.html](https://www.intel.com/content/www/us/en/products/docs/servers/ipmi/ipmi-second-gen-interface-spec-v2-rev1-1.html)
+[16] Linux Kernel Organization. Livepatch Documentation (Linux Kernel Documentation) [https://docs.kernel.org/livepatch/livepatch.html](https://docs.kernel.org/livepatch/livepatch.html)
 
-[17] Linux Kernel Organization. The Linux Watchdog Driver API (2024) [https://docs.kernel.org/watchdog/watchdog-api.html](https://docs.kernel.org/watchdog/watchdog-api.html)
+[17] Google Cloud Documentation. Live Migration Process During Maintenance Events (Compute Engine) [https://cloud.google.com/compute/docs/instances/live-migration-process](https://cloud.google.com/compute/docs/instances/live-migration-process)
 
-[18] Tejun Heo & Linux Kernel Organization. Control Group v2 Documentation (Documentation/admin-guide/cgroup-v2.rst, 2024) [https://docs.kernel.org/admin-guide/cgroup-v2.html](https://docs.kernel.org/admin-guide/cgroup-v2.html)
+[18] freedesktop.org. bootctl(1) — Control EFI firmware boot settings and manage boot loader [https://www.freedesktop.org/software/systemd/man/latest/bootctl.html](https://www.freedesktop.org/software/systemd/man/latest/bootctl.html)
 
-[19] Harshal Patil. Kubernetes 1.31: Moving cgroup v1 Support into Maintenance Mode (Kubernetes Blog, 2024) [https://kubernetes.io/blog/2024/08/14/kubernetes-1-31-moving-cgroup-v1-support-maintenance-mode/](https://kubernetes.io/blog/2024/08/14/kubernetes-1-31-moving-cgroup-v1-support-maintenance-mode/)
+[19] Intel, HP, NEC & Dell. Intelligent Platform Management Interface (IPMI) Specification Second Generation v2.0 rev 1.1 (2015) [https://www.intel.com/content/www/us/en/products/docs/servers/ipmi/ipmi-second-gen-interface-spec-v2-rev1-1.html](https://www.intel.com/content/www/us/en/products/docs/servers/ipmi/ipmi-second-gen-interface-spec-v2-rev1-1.html)
 
-[20] Linux Kernel Organization. BPF Type Format (BTF) Documentation [https://docs.kernel.org/bpf/btf.html](https://docs.kernel.org/bpf/btf.html)
+[20] Linux Kernel Organization. The Linux Watchdog Driver API (2024) [https://docs.kernel.org/watchdog/watchdog-api.html](https://docs.kernel.org/watchdog/watchdog-api.html)
 
-[21] Andrii Nakryiko. BPF CO-RE Reference Guide [https://nakryiko.com/posts/bpf-core-reference-guide/](https://nakryiko.com/posts/bpf-core-reference-guide/)
+[21] Harshal Patil. Kubernetes 1.31: Moving cgroup v1 Support into Maintenance Mode (Kubernetes Blog, 2024) [https://kubernetes.io/blog/2024/08/14/kubernetes-1-31-moving-cgroup-v1-support-maintenance-mode/](https://kubernetes.io/blog/2024/08/14/kubernetes-1-31-moving-cgroup-v1-support-maintenance-mode/)
 
-[22] Carlos Bilbao & Linux Kernel Organization. EEVDF Scheduler (Documentation/scheduler/sched-eevdf.rst, 2024) [https://docs.kernel.org/scheduler/sched-eevdf.html](https://docs.kernel.org/scheduler/sched-eevdf.html)
+[22] Andrii Nakryiko. BPF CO-RE Reference Guide [https://nakryiko.com/posts/bpf-core-reference-guide/](https://nakryiko.com/posts/bpf-core-reference-guide/)
 
 [23] NVIDIA Corporation. NVIDIA GPU Operator Documentation [https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/index.html](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/index.html)
 

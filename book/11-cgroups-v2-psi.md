@@ -5,11 +5,11 @@
 
 ## 核心结论
 
-- **cgroups v1 的根本缺陷在于 12+ 棵控制器树彼此割裂，导致 Page Cache 缓冲写刷盘丢失源容器身份**。v1 允许同一进程分挂在不同树的 `cpu`、`memory` 与 `blkio` 目录 [[2]](https://docs.kernel.org/admin-guide/cgroup-v1/cgroups.html)；缓冲 `write()` 标脏内存页后即返回，提交 BIO 的后台刷盘线程归属根组，令 `blkio` 限流对缓冲写失效（仅能有效管制同步读与 `O_DIRECT` 等直接下发 I/O）[[4]](https://lwn.net/Articles/648292/)。cgroups v2 凭单一树（`cgroup2fs`）与「非叶子节点不放业务进程」约束，实现 `memory` 与 `io` 协同回压源容器 [[1]](https://docs.kernel.org/admin-guide/cgroup-v2.html)。K8s 于 1.25 将 v2 推入 GA，并在 2024 年 1.31（`KEP-4569`）将 v1 移入维护模式 [[7]](https://kubernetes.io/blog/2024/08/14/kubernetes-1-31-moving-cgroup-v1-support-maintenance-mode/)。
-- **`cpu.max`（`limits.cpu`）管制「单周期多核累计时间」，多线程突发极易在低均值利用率下触发近百毫秒冻结**。`limits.cpu=2`（100 ms 周期配额 200 ms）容器内，16 个线程并发上核仅 12.50 ms 即烧光 200 ms 配额，随后全组被强制挂起 87.50 ms [[8]](https://docs.kernel.org/scheduler/sched-bwc.html)。叠加 Linux 5.4 前 per-CPU 切片跨周期过期缺陷 [[9]](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=de53fd7aedb100f03e5d2231cfce0e4993282425)，平均 CPU 低至 15%–30% 时 P99 仍超过 90 ms。在线服务宜靠 `cpu.weight` 保底、启用 5.14+ `cpu.max.burst` 或取消硬 CPU Limit [[11]](https://home.robusta.dev/blog/stop-using-cpu-limits)。
-- **cgroups v2 用 `min/low/high/max` 四道水线替代 v1 单一硬上限，`memory.high` 是防突发 OOM 的减速带**。v2 新增软硬保底 `memory.low` / `memory.min`，并在硬上限 `memory.max` 前设 `memory.high` [[12]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/2570-memory-qos)。`KEP-2570` 自 `v1.27` 起按 `requests + 0.9×(limits - requests)` 页对齐计算 `memory.high`（早期 `v1.22` Alpha 为 `0.8×limits`）；越过 `high` 的进程在分配返回前被迫同步直接回收降速，为 GC 或外部干预留出窗口。
-- **容器退出且 `rmdir` 后，残留 4 KiB 页缓存仍钉住内核结构，旧内核可攒出 50,000+ 个（示意值）Dying `mem_cgroup` 拖垮回收**。被删容器遗留的文件页、`dentry` 或管道页只要 `refcnt > 0`，就会令 `mem_cgroup` 沦为僵尸常驻 [[20]](https://lwn.net/Articles/787614/)，导致 `kswapd` 空扫死链表使 `sys` CPU 越过 40%。升级至含 `obj_cgroup` 字节级计费与重归属的 Linux 5.9+，可消除 Slab 对象钉住旧组的问题，并将生产环境 Slab 内存占用降低最高约 45% [[13]](https://github.com/torvalds/linux/commit/eedc4e5a142cc33fbb54f8d72b929a0e123c48c4)。
-- **PSI（`some` 与 `full`）直接度量等待资源损失的壁钟时间占比，比 Load、`free` 和 `%util` 早数十秒识破劣化**。Linux 4.20 合入的 `*.pressure` 每 2 s 刷新 `avg10/60/300` [[15]](https://docs.kernel.org/accounting/psi.html)，既支撑透明内存卸载（TMO）节省 20%–32% 服务器 DRAM [[14]](https://doi.org/10.1145/3503222.3507731)，又驱动 `oomd` / `systemd-oomd` 在整机活锁前精准摘除异常组 [[17]](https://github.com/facebookincubator/oomd)。
+- **cgroups v1 的根本缺陷在于 12+ 棵控制器树彼此割裂，导致 Page Cache 缓冲写刷盘丢失源容器身份**。v1 允许同一进程分挂在不同树的 `cpu`、`memory` 与 `blkio` 目录 [[1]](https://docs.kernel.org/admin-guide/cgroup-v1/cgroups.html)；缓冲 `write()` 标脏内存页后即返回，提交 BIO 的后台刷盘线程归属根组，令 `blkio` 限流对缓冲写失效（仅能有效管制同步读与 `O_DIRECT` 等直接下发 I/O）[[2]](https://lwn.net/Articles/648292/)。cgroups v2 凭单一树（`cgroup2fs`）与「非叶子节点不放业务进程」约束，实现 `memory` 与 `io` 协同回压源容器 [[3]](https://docs.kernel.org/admin-guide/cgroup-v2.html)。K8s 于 1.25 将 v2 推入 GA，并在 2024 年 1.31（`KEP-4569`）将 v1 移入维护模式 [[4]](https://kubernetes.io/blog/2024/08/14/kubernetes-1-31-moving-cgroup-v1-support-maintenance-mode/)。
+- **`cpu.max`（`limits.cpu`）管制「单周期多核累计时间」，多线程突发极易在低均值利用率下触发近百毫秒冻结**。`limits.cpu=2`（100 ms 周期配额 200 ms）容器内，16 个线程并发上核仅 12.50 ms 即烧光 200 ms 配额，随后全组被强制挂起 87.50 ms [[5]](https://docs.kernel.org/scheduler/sched-bwc.html)。叠加 Linux 5.4 前 per-CPU 切片跨周期过期缺陷 [[6]](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=de53fd7aedb100f03e5d2231cfce0e4993282425)，平均 CPU 低至 15%–30% 时 P99 仍超过 90 ms。在线服务宜靠 `cpu.weight` 保底、启用 5.14+ `cpu.max.burst` 或取消硬 CPU Limit [[7]](https://home.robusta.dev/blog/stop-using-cpu-limits)。
+- **cgroups v2 用 `min/low/high/max` 四道水线替代 v1 单一硬上限，`memory.high` 是防突发 OOM 的减速带**。v2 新增软硬保底 `memory.low` / `memory.min`，并在硬上限 `memory.max` 前设 `memory.high` [[8]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/2570-memory-qos)。`KEP-2570` 自 `v1.27` 起按 `requests + 0.9×(limits - requests)` 页对齐计算 `memory.high`（早期 `v1.22` Alpha 为 `0.8×limits`）；越过 `high` 的进程在分配返回前被迫同步直接回收降速，为 GC 或外部干预留出窗口。
+- **容器退出且 `rmdir` 后，残留 4 KiB 页缓存仍钉住内核结构，旧内核可攒出 50,000+ 个（示意值）Dying `mem_cgroup` 拖垮回收**。被删容器遗留的文件页、`dentry` 或管道页只要 `refcnt > 0`，就会令 `mem_cgroup` 沦为僵尸常驻 [[9]](https://lwn.net/Articles/787614/)，导致 `kswapd` 空扫死链表使 `sys` CPU 越过 40%。升级至含 `obj_cgroup` 字节级计费与重归属的 Linux 5.9+，可消除 Slab 对象钉住旧组的问题，并将生产环境 Slab 内存占用降低最高约 45% [[10]](https://github.com/torvalds/linux/commit/eedc4e5a142cc33fbb54f8d72b929a0e123c48c4)。
+- **PSI（`some` 与 `full`）直接度量等待资源损失的壁钟时间占比，比 Load、`free` 和 `%util` 早数十秒识破劣化**。Linux 4.20 合入的 `*.pressure` 每 2 s 刷新 `avg10/60/300` [[11]](https://docs.kernel.org/accounting/psi.html)，既支撑透明内存卸载（TMO）节省 20%–32% 服务器 DRAM [[12]](https://doi.org/10.1145/3503222.3507731)，又驱动 `oomd` / `systemd-oomd` 在整机活锁前精准摘除异常组 [[13]](https://github.com/facebookincubator/oomd)。
 
 本篇从容器资源配额展开四个工程维度。执行与调度侧拆解 `cpu.weight`、CFS 周期切片、多线程节流与 CPU PSI；地址与容量侧剖析 `memory.current` 口径、四道水线及 Dying `mem_cgroup` 生命周期。持久化与吞吐侧打通 `memcg`+`io` 脏页回压与 `blk-iocost` 成本模型；隔离与防护侧给出迁入 v2、规避 CPU Limit 反模式与构建 PSI+`oomd` 防护机制的完整方案。Pod QoS 与驱逐水线见 `SYS-15`，L3 Cache 与内存带宽硬件隔离见 `SYS-16`。
 
@@ -25,11 +25,11 @@
 
 ## 第 1 章 · 为什么 cgroups v1 必须走向消亡：多层级分裂树与脏页归属死局
 
-2008 年合入 Linux 2.6.24 主线的 cgroups v1（最初由 Google 工程师以 Process Containers 之名提交）奠定了容器资源限制的雏形 [[2]](https://docs.kernel.org/admin-guide/cgroup-v1/cgroups.html)。然而在随后八年的大规模生产演进中，内核维护者 Tejun Heo 与各大云厂商发现，v1 追求「最大灵活性」的多树正交架构在内核子系统之间制造了无法弥合的语义断层 [[1]](https://docs.kernel.org/admin-guide/cgroup-v2.html) [[3]](https://lwn.net/Articles/601840/)。
+2008 年合入 Linux 2.6.24 主线的 cgroups v1（最初由 Google 工程师以 Process Containers 之名提交）奠定了容器资源限制的雏形 [[1]](https://docs.kernel.org/admin-guide/cgroup-v1/cgroups.html)。然而在随后八年的大规模生产演进中，内核维护者 Tejun Heo 与各大云厂商发现，v1 追求「最大灵活性」的多树正交架构在内核子系统之间制造了无法弥合的语义断层 [[3]](https://docs.kernel.org/admin-guide/cgroup-v2.html) [[14]](https://lwn.net/Articles/601840/)。
 
 ### 1.1 `css_set` 多对多映射：12+ 独立控制器树为何割裂内核上下文
 
-在 cgroups v1 中，`cpu`、`cpuacct`、`cpuset`、`memory`、`blkio`、`pids`、`freezer`、`net_cls` 等 12+ 个独立控制器各自挂载为独立的虚拟文件系统树，例如 `/sys/fs/cgroup/cpu/` 与 `/sys/fs/cgroup/memory/` [[2]](https://docs.kernel.org/admin-guide/cgroup-v1/cgroups.html)。从理论上讲，管理员可以把进程 $`P`$ 放进 `cpu` 树的 `/online/web` 组、放进 `memory` 树的 `/batch/etl` 组，同时留在 `blkio` 树的根组 `/`。
+在 cgroups v1 中，`cpu`、`cpuacct`、`cpuset`、`memory`、`blkio`、`pids`、`freezer`、`net_cls` 等 12+ 个独立控制器各自挂载为独立的虚拟文件系统树，例如 `/sys/fs/cgroup/cpu/` 与 `/sys/fs/cgroup/memory/` [[1]](https://docs.kernel.org/admin-guide/cgroup-v1/cgroups.html)。从理论上讲，管理员可以把进程 $`P`$ 放进 `cpu` 树的 `/online/web` 组、放进 `memory` 树的 `/batch/etl` 组，同时留在 `blkio` 树的根组 `/`。
 
 为了支撑这种任意正交组合，内核无法让 `task_struct` 直接指向单一的 `struct cgroup` 节点，被迫在 `include/linux/cgroup-defs.h` 中引入了极为繁琐的多对多中间映射层 `struct css_set`：
 
@@ -45,7 +45,7 @@ struct css_set {
 };
 ```
 
-这套多树设计在工程实践中引发了三重结构性缺陷 [[3]](https://lwn.net/Articles/601840/)：
+这套多树设计在工程实践中引发了三重结构性缺陷 [[14]](https://lwn.net/Articles/601840/)：
 
 1. **资源归属上下文分裂**：「一个容器」不存在统一内核边界。内存子系统处理物理页时仅持有 `mem_cgroup` 指针，无法反查该页拥有者在 `blkio` 树或 `cpu` 树里对应哪个节点。
 2. **线程级粒度破坏进程约定**：v1 允许把同一多线程进程的不同 TID 拆进不同 cgroup 的 `tasks` 文件。同一 Java 进程的线程共享 `mm_struct` 虚拟地址空间却分属两个 `memory` cgroup，缺页扣减与锁回收退化为随机竞争。
@@ -53,7 +53,7 @@ struct css_set {
 
 ### 1.2 缓冲写限流失明之谜：Page Cache 脏页刷盘在 v1 中为何丢失源容器身份
 
-多树分裂在生产线上酿成的最典型故障，是 cgroups v1 对文件系统缓冲写（Buffered Write）的磁盘 I/O 限流完全失效 [[4]](https://lwn.net/Articles/648292/)。
+多树分裂在生产线上酿成的最典型故障，是 cgroups v1 对文件系统缓冲写（Buffered Write）的磁盘 I/O 限流完全失效 [[2]](https://lwn.net/Articles/648292/)。
 
 回顾 `SYS-04` 存储栈：除数据库显式开启 `O_DIRECT` 外，日志采集、镜像解压与模型转储均走标准缓冲 `write()`。在 v1 节点给日志容器设 `blkio.throttle.write_bps_device = "259:0 52428800"`（限速 50 MiB/s，约 52.4 MB/s），实际执行路径如下：
 
@@ -63,17 +63,17 @@ struct css_set {
 
 ### 1.3 cgroups v2 统一层级树（Unified Hierarchy）的两条规则与 K8s 1.31 演进
 
-为拔除上述病根，Tejun Heo 在 2016 年 Linux 4.5 正式推出 cgroups v2（Unified Hierarchy） [[1]](https://docs.kernel.org/admin-guide/cgroup-v2.html)。宿主机在 `/sys/fs/cgroup` 下仅挂载唯一一棵 `cgroup2fs` 树，并确立两条规则：
+为拔除上述病根，Tejun Heo 在 2016 年 Linux 4.5 正式推出 cgroups v2（Unified Hierarchy） [[3]](https://docs.kernel.org/admin-guide/cgroup-v2.html)。宿主机在 `/sys/fs/cgroup` 下仅挂载唯一一棵 `cgroup2fs` 树，并确立两条规则：
 
 第一条规则：非叶子节点禁止存放业务进程（No Internal Process Constraint）。
 除根组 `/` 外，任何中间目录只要向 `cgroup.subtree_control` 写入 `+cpu +memory +io` 向下启用控制器，就不能向自身的 `cgroup.procs` 塞入进程（强写返回 `-EBUSY`）。业务进程只能驻留在叶子节点，中间目录纯做配额汇聚与切分，消除父组进程与子组抢权重的歧义。Linux 4.14 引入了 `threaded` 模式，写入 `echo threaded > cgroup.type` 可受控放开进程内线程池 CPU 细分，但仍不能跨组分裂 `memory` 与 `io` 域。
 
 第二条规则：进程粒度绑定与跨控制器协同（Cross-Controller Cooperation）。
-默认 `domain` 模式下读写 `cgroup.procs` 原子迁移整进程。由于全机只有唯一一棵树，容器在 `cpu`、`memory`、`io` 中身份完全统一：缓冲 `write()` 弄脏 `struct folio` 时直接绑定该 cgroup；后台 `bdi_writeback` 刷盘时读取脏页归属，组装携带原组 `blkcg` 的 BIO 交由 `io` 控制器限流回压 [[1]](https://docs.kernel.org/admin-guide/cgroup-v2.html) [[4]](https://lwn.net/Articles/648292/)。
+默认 `domain` 模式下读写 `cgroup.procs` 原子迁移整进程。由于全机只有唯一一棵树，容器在 `cpu`、`memory`、`io` 中身份完全统一：缓冲 `write()` 弄脏 `struct folio` 时直接绑定该 cgroup；后台 `bdi_writeback` 刷盘时读取脏页归属，组装携带原组 `blkcg` 的 BIO 交由 `io` 控制器限流回压 [[3]](https://docs.kernel.org/admin-guide/cgroup-v2.html) [[2]](https://lwn.net/Articles/648292/)。
 
 ![十六年演进终结双轨制，K8s 1.31 起 v1 退入维护模式](assets/11-cgroups-v2-psi/fig-02.svg)
 
-如上图所示，从 2008 年 Linux 2.6.24 合入 v1、2016 年 4.5 推出 v2、2018 年 4.20 合入 PSI、2019 年 5.4 修复 CFS 5 ms 切片漏扣、2021 年 5.14 合入 `cpu.max.burst`，行业走完了十六年统一之路。Meta 在其机群上用 cgroup2 做工作负载隔离（fbtax2 项目）[[5]](https://facebookmicrosites.github.io/cgroup2/docs/overview)；RHEL 9、Ubuntu 22.04、Debian 11+ 均已默认纯 v2。Kubernetes 经 `KEP-2254` 在 1.25 将 v2 推至 GA [[6]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/2254-cgroup-v2)，并于 2024 年发布的 Kubernetes 1.31（`KEP-4569`）正式将 cgroups v1 移入维护模式，Memory QoS 等新能力仅支持 v2 [[7]](https://kubernetes.io/blog/2024/08/14/kubernetes-1-31-moving-cgroup-v1-support-maintenance-mode/)。
+如上图所示，从 2008 年 Linux 2.6.24 合入 v1、2016 年 4.5 推出 v2、2018 年 4.20 合入 PSI、2019 年 5.4 修复 CFS 5 ms 切片漏扣、2021 年 5.14 合入 `cpu.max.burst`，行业走完了十六年统一之路。Meta 在其机群上用 cgroup2 做工作负载隔离（fbtax2 项目）[[15]](https://facebookmicrosites.github.io/cgroup2/docs/overview)；RHEL 9、Ubuntu 22.04、Debian 11+ 均已默认纯 v2。Kubernetes 经 `KEP-2254` 在 1.25 将 v2 推至 GA [[16]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/2254-cgroup-v2)，并于 2024 年发布的 Kubernetes 1.31（`KEP-4569`）正式将 cgroups v1 移入维护模式，Memory QoS 等新能力仅支持 v2 [[4]](https://kubernetes.io/blog/2024/08/14/kubernetes-1-31-moving-cgroup-v1-support-maintenance-mode/)。
 
 在任意生产节点上敲入以下两条命令，即可三秒内验明当前宿主机的 cgroup 代际与已激活的控制器集合：
 
@@ -91,14 +91,14 @@ cpuset cpu io memory hugetlb pids
 
 ## 第 2 章 · CPU 控制器与 CFS Bandwidth Control 节流（Throttling）真相
 
-线上排障中，CPU 控制面制造的误判远多于内存 OOM：OOM 杀进程至少留下一行内核日志，而 CFS 周期节流（Throttling）则是无声的数十毫秒周期性停顿。进程不退、分钟级平均 CPU 平缓，唯独上游网关 P99 响应时间锯齿般冲上百毫秒 [[11]](https://home.robusta.dev/blog/stop-using-cpu-limits)。
+线上排障中，CPU 控制面制造的误判远多于内存 OOM：OOM 杀进程至少留下一行内核日志，而 CFS 周期节流（Throttling）则是无声的数十毫秒周期性停顿。进程不退、分钟级平均 CPU 平缓，唯独上游网关 P99 响应时间锯齿般冲上百毫秒 [[7]](https://home.robusta.dev/blog/stop-using-cpu-limits)。
 
 ### 2.1 `cpu.weight` 与 `cpu.max`：工作保守型份额分配与硬上限配额的本质分野
 
 cgroups v2 的 `cpu` 控制器暴露两个正交接口，分别映射 Kubernetes 的 `requests.cpu` 与 `limits.cpu`：
 
 1. **`cpu.weight`（范围 `[1, 10000]`，默认 100）**：替代 v1 的 `cpu.shares`（默认 1024），执行工作保守型（Work-Conserving）比例权重调度。物理核空闲时，`cpu.weight` 仅 10 的容器也能跑满全机空闲核；仅当多个 cgroup 争抢同核时，CFS / EEVDF（见 `SYS-02`）才按权重比推进组实体 `vruntime`。
-2. **`cpu.max`（格式 `"$MAX $PERIOD"`，默认 `"max 100000"`，单位 `μs`）**：替代 v1 的 `cfs_quota_us/cfs_period_us`，执行非工作保守硬天花板（CFS Bandwidth Control） [[8]](https://docs.kernel.org/scheduler/sched-bwc.html)。声明 `limits.cpu: "2"` 即写入 `200000 100000`：每 100 ms 墙钟周期内，组内所有线程在所有核上消耗的 CPU 时间总和不得超过 200 ms。一旦提前耗尽，哪怕 64 核宿主机其余 62 核 `100% idle`，内核也会调用 `throttle_cfs_rq()` 冻结全组运行队列，等待当前 100 ms 周期结束。
+2. **`cpu.max`（格式 `"$MAX $PERIOD"`，默认 `"max 100000"`，单位 `μs`）**：替代 v1 的 `cfs_quota_us/cfs_period_us`，执行非工作保守硬天花板（CFS Bandwidth Control） [[5]](https://docs.kernel.org/scheduler/sched-bwc.html)。声明 `limits.cpu: "2"` 即写入 `200000 100000`：每 100 ms 墙钟周期内，组内所有线程在所有核上消耗的 CPU 时间总和不得超过 200 ms。一旦提前耗尽，哪怕 64 核宿主机其余 62 核 `100% idle`，内核也会调用 `throttle_cfs_rq()` 冻结全组运行队列，等待当前 100 ms 周期结束。
 
 为避免多核每次时钟滴答争抢全局锁，`kernel/sched/fair.c` 采用「全局配额池 + Per-CPU 本地切片」两级扣减：
 
@@ -152,10 +152,10 @@ effective 2.00 cores, burn 12.50 ms, throttle stall 87.50 ms
 
 ### 2.3 Linux 5.4 修复的 5 ms 切片过期漏扣 Bug 与 Linux 5.14 `cpu.max.burst` 突发桶
 
-早于 2019 年 Linux 5.4 的部分稳定内核（如合入 `512ac999d275` 后的 4.14、4.19）存在 Dave Chiluk 修复的调度器缺陷（Commit `de53fd7aedb1`）[[9]](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=de53fd7aedb100f03e5d2231cfce0e4993282425)。当辅助线程散落在数十颗物理核上短暂运行即睡眠时，每核出队虽会经 `__return_cfs_rq_runtime()` 归还超出 `min_cfs_rq_runtime`（1 ms）的余量，但每核仍会保留最多 1 ms 本地切片（未出队时则持有当前未用切片）。此前 `512ac999d275` 恢复了 `expire_cfs_rq_runtime()` 按周期过期机制，跨周期边界时各核未用本地切片被统一作废，导致高核数低配额容器远未耗尽名义配额（如均值仅约 15%）即掏空全局池并频繁节流。`de53fd7aedb1` 移除了本地切片过期机制以根治该问题。
+早于 2019 年 Linux 5.4 的部分稳定内核（如合入 `512ac999d275` 后的 4.14、4.19）存在 Dave Chiluk 修复的调度器缺陷（Commit `de53fd7aedb1`）[[6]](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=de53fd7aedb100f03e5d2231cfce0e4993282425)。当辅助线程散落在数十颗物理核上短暂运行即睡眠时，每核出队虽会经 `__return_cfs_rq_runtime()` 归还超出 `min_cfs_rq_runtime`（1 ms）的余量，但每核仍会保留最多 1 ms 本地切片（未出队时则持有当前未用切片）。此前 `512ac999d275` 恢复了 `expire_cfs_rq_runtime()` 按周期过期机制，跨周期边界时各核未用本地切片被统一作废，导致高核数低配额容器远未耗尽名义配额（如均值仅约 15%）即掏空全局池并频繁节流。`de53fd7aedb1` 移除了本地切片过期机制以根治该问题。
 
-即便修掉漏洞，传统 `cpu.max` 仍是无记忆模型。2021 年 Linux 5.14 合入 `cpu.max.burst` 令牌桶机制 [[10]](https://lwn.net/Articles/844976/)：允许将空闲周期省下的配额结转存入 `burst` 池。如 `cpu.max = 200000 100000` 配 `cpu.max.burst = 200000`，空闲后首周期可动用 400 ms 时间片，16 线程运行窗口翻倍至 25.00 ms。生产上对延迟敏感型在线服务遵循三条准则：
-- **首选：只设 `requests.cpu`（`cpu.weight`），取消 `limits.cpu`（`cpu.max = "max 100000"`）**，闲时无损吃突发、忙时按权重保底 [[11]](https://home.robusta.dev/blog/stop-using-cpu-limits)。
+即便修掉漏洞，传统 `cpu.max` 仍是无记忆模型。2021 年 Linux 5.14 合入 `cpu.max.burst` 令牌桶机制 [[17]](https://lwn.net/Articles/844976/)：允许将空闲周期省下的配额结转存入 `burst` 池。如 `cpu.max = 200000 100000` 配 `cpu.max.burst = 200000`，空闲后首周期可动用 400 ms 时间片，16 线程运行窗口翻倍至 25.00 ms。生产上对延迟敏感型在线服务遵循三条准则：
+- **首选：只设 `requests.cpu`（`cpu.weight`），取消 `limits.cpu`（`cpu.max = "max 100000"`）**，闲时无损吃突发、忙时按权重保底 [[7]](https://home.robusta.dev/blog/stop-using-cpu-limits)。
 - **次选（强隔离必设 Limit）：收敛 `GOMAXPROCS`/`ActiveProcessorCount` 线程数 + 放宽 Limit 至 3–4 倍或开 `cpu.max.burst`**（极低延迟场景用 Static CPU Manager 绑核，见 `SYS-14`）。
 - **离线批处理：严设 `cpu.max` 或归入 Linux 5.15+ `cpu.idle`（`SCHED_IDLE`）**。
 
@@ -170,7 +170,7 @@ cgroups v1 将用户态内存与 `kmem` 拆成两套开关，常导致 `dentry`/
 - **`file`**：普通文件 Page Cache（可刷盘丢弃），但注意 `tmpfs` 与 `/dev/shm` 亦计入 `file` 及 `shmem` 子项，无 Swap 时无法落盘回收（与 Kubelet WorkingSet 的差异见 `SYS-15`）。
 - **`kernel`（`slab_*`、`kernel_stack`、`pagetables`、`sock`）**：内核栈、PTE 页表（见 `SYS-03`）、VFS 缓存与 Socket 缓冲区默认受控，再无盲区。
 
-针对 v1 撞上 `limit_in_bytes` 即被杀（退出码 137）的弊端，Linux 6.6 等现代内核在 v2 中建立了梯次递进的四道水线（`min / low / high / max`） [[12]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/2570-memory-qos)：
+针对 v1 撞上 `limit_in_bytes` 即被杀（退出码 137）的弊端，Linux 6.6 等现代内核在 v2 中建立了梯次递进的四道水线（`min / low / high / max`） [[8]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/2570-memory-qos)：
 
 ![memory.high 在硬 OOM 前开辟节流回收缓冲带](assets/11-cgroups-v2-psi/fig-05.svg)
 
@@ -192,7 +192,7 @@ oom_group_kill 0
 
 ### 3.2 消失的容器与上涨的内核开销：50,000+ 个 Dying `mem_cgroup` 如何拖垮 `kswapd`
 
-在日均调度数万次构建 Pod 或 `CronJob` 的节点上，常出现隐性退化：`/sys/fs/cgroup` 下仅几十个活跃目录，`/proc/cgroups` 的 `memory` 计数却升至 50,000+（示意值；LSFMM 2019 实测单机运行一周约积累 1,500 个已删组，每组约 200 KB [[20]](https://lwn.net/Articles/787614/)）。此时不可回收内存多占十余 GiB，且 `kswapd0` 将 `sys` CPU 顶过 40%（示意），根源正是 Dying `mem_cgroup` 僵尸泄漏：
+在日均调度数万次构建 Pod 或 `CronJob` 的节点上，常出现隐性退化：`/sys/fs/cgroup` 下仅几十个活跃目录，`/proc/cgroups` 的 `memory` 计数却升至 50,000+（示意值；LSFMM 2019 实测单机运行一周约积累 1,500 个已删组，每组约 200 KB [[9]](https://lwn.net/Articles/787614/)）。此时不可回收内存多占十余 GiB，且 `kswapd0` 将 `sys` CPU 顶过 40%（示意），根源正是 Dying `mem_cgroup` 僵尸泄漏：
 
 ![残留缓存钉住销毁容器，Linux 5.9 用 obj_cgroup 解除 Slab 钉住](assets/11-cgroups-v2-psi/fig-06.svg)
 
@@ -200,7 +200,7 @@ oom_group_kill 0
 2. **② 残留缓存钉住（4 KiB、`refcnt > 0`）**：该容器生前读写共享卷、动态库或管道留下的哪怕一页 4 KiB Page Cache 或 `dentry` Slab 只要仍在内存，其指针就钉住旧 `mem_cgroup` 令 `refcnt > 0`。
 3. **③ 僵尸组堆积（50,000+）**：Linux 5.9 前每个 `mem_cgroup` 独占整套 NUMA LRU 数组、克隆专属 `kmem_cache` 与 Percpu 槽位（单空壳占 200–500 KiB），攒满 50,000+ 个即吞掉 10–20 GiB 内存。
 4. **④ `kswapd` 退化（`40% sys`）**：`shrink_node_memcgs()` 被迫逐一空扫数万条僵尸死链表，Cache Miss 令 `sys` CPU 冲破 40%（`40% sys`）。
-5. **⑤ Linux 5.9+ Slab 重归属减负（`-35%–45%`）**：2020 年 Roman Gushchin 在 Linux 5.9 引入字节级间接指针 `struct obj_cgroup` 并改用全局共享 `kmem_cache` [[13]](https://github.com/torvalds/linux/commit/eedc4e5a142cc33fbb54f8d72b929a0e123c48c4)。容器 `rmdir` 下线时将 Slab 对应的 `obj_cgroup` 原地重归属（Reparenting）至父组，消除 `dentry`/`inode` 等 Slab 对象钉住旧 `mem_cgroup` 的问题，生产环境 Slab 内存占用最高可降约 45%（桌面冷启动 SLUB 测试降 58%、SLAB 降 38%）。需注意残留 Page Cache 文件页在 5.9+ 中仍可能引用已删除组，未随 `obj_cgroup` 一并重归属。
+5. **⑤ Linux 5.9+ Slab 重归属减负（`-35%–45%`）**：2020 年 Roman Gushchin 在 Linux 5.9 引入字节级间接指针 `struct obj_cgroup` 并改用全局共享 `kmem_cache` [[10]](https://github.com/torvalds/linux/commit/eedc4e5a142cc33fbb54f8d72b929a0e123c48c4)。容器 `rmdir` 下线时将 Slab 对应的 `obj_cgroup` 原地重归属（Reparenting）至父组，消除 `dentry`/`inode` 等 Slab 对象钉住旧 `mem_cgroup` 的问题，生产环境 Slab 内存占用最高可降约 45%（桌面冷启动 SLUB 测试降 58%、SLAB 降 38%）。需注意残留 Page Cache 文件页在 5.9+ 中仍可能引用已删除组，未随 `obj_cgroup` 一并重归属。
 
 ## 第 4 章 · I/O 控制器协同回写与 PSI（Pressure Stall Information）停顿度量
 
@@ -208,7 +208,7 @@ oom_group_kill 0
 
 ### 4.1 `io.max`、`io.weight` 与 `blk-iocost` 线性成本模型：终结缓冲写噪声邻居
 
-依托 v2 统一树，内核将脏页节流 `balance_dirty_pages()` 与刷盘引擎 `bdi_writeback` 贯通为 cgroup writeback 协同链路 [[4]](https://lwn.net/Articles/648292/)：
+依托 v2 统一树，内核将脏页节流 `balance_dirty_pages()` 与刷盘引擎 `bdi_writeback` 贯通为 cgroup writeback 协同链路 [[2]](https://lwn.net/Articles/648292/)：
 
 ![v2 联动内存与 I/O 控制器，让脏页刷盘精准回压源容器](assets/11-cgroups-v2-psi/fig-07.svg)
 
@@ -217,13 +217,13 @@ oom_group_kill 0
 cgroups v2 的 `io` 控制器提供三类限流原语：
 - **`io.max`（绝对带宽/IOPS 硬墙）**：如写 `"259:0 wbps=104857600 wiops=5000"` 即可锁死 100 MiB/s 与 5000 IOPS（同步管住 `O_DIRECT` 与缓冲写），但盘闲时无法借用带宽。
 - **`io.weight`（比例权重接口，`[1, 10000]`，默认 100）**：工作保守，可由 BFQ 或 `blk-iocost` 实现；其中传统 BFQ 调度器锁开销大，难以跑满百万 IOPS 的多队列 NVMe。
-- **`io.cost`（`blk-iocost` 线性成本模型）**：Linux 5.4 合入（Commit `7caa47151ab2`）[[19]](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=7caa47151ab2e644dd221f741ec7578d9532c9a3)，通过 `io.cost.model` 为 4 KiB 随机读与大块顺序写建立差异化虚拟时间成本。同时由 `io.cost.qos` 监测设备 `rlat`/`wlat` 延迟分位数：延迟健康时拉高 `vrate` 跑满带宽；一旦批处理写推高在线读延迟越线，立即下调 `vrate` 压制低权重组。
+- **`io.cost`（`blk-iocost` 线性成本模型）**：Linux 5.4 合入（Commit `7caa47151ab2`）[[18]](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=7caa47151ab2e644dd221f741ec7578d9532c9a3)，通过 `io.cost.model` 为 4 KiB 随机读与大块顺序写建立差异化虚拟时间成本。同时由 `io.cost.qos` 监测设备 `rlat`/`wlat` 延迟分位数：延迟健康时拉高 `vrate` 跑满带宽；一旦批处理写推高在线读延迟越线，立即下调 `vrate` 压制低权重组。
 
 ### 4.2 PSI（Pressure Stall Information）原理：为什么 Load Average、`free` 与 `%util` 会集体失真
 
-2018 年 Linux 4.20 合入 Johannes Weiner 发明的 PSI 之前 [[16]](https://lwn.net/Articles/759781/)，三大传统指标常令排障误判。`Load Average` 混算运行态与 `D` 态磁盘等待：64 核机器因 NFS 卡死 Load 升至 200 时 CPU 实则 99% 空闲，而容器遭 `cpu.max` 冻结 87.50 ms 时 Load 却极低。`free/available` 看不出热页被反复踢出又重读的内存抖动（Thrashing），剩余 4 GiB 时吞吐可能已跌八成。`iostat %util` 在 64 队列 NVMe 上仅凭单线程串行 4 KiB I/O 就显示 100%，实际带宽尚不足 5%。
+2018 年 Linux 4.20 合入 Johannes Weiner 发明的 PSI 之前 [[19]](https://lwn.net/Articles/759781/)，三大传统指标常令排障误判。`Load Average` 混算运行态与 `D` 态磁盘等待：64 核机器因 NFS 卡死 Load 升至 200 时 CPU 实则 99% 空闲，而容器遭 `cpu.max` 冻结 87.50 ms 时 Load 却极低。`free/available` 看不出热页被反复踢出又重读的内存抖动（Thrashing），剩余 4 GiB 时吞吐可能已跌八成。`iostat %util` 在 64 队列 NVMe 上仅凭单线程串行 4 KiB I/O 就显示 100%，实际带宽尚不足 5%。
 
-PSI 改为直接在调度与回收/块层测量任务因等待资源而损失的壁钟生产力占比 [[15]](https://docs.kernel.org/accounting/psi.html)，在 `/proc/pressure/{cpu,memory,io}` 与 cgroup 级 `*.pressure` 输出：
+PSI 改为直接在调度与回收/块层测量任务因等待资源而损失的壁钟生产力占比 [[11]](https://docs.kernel.org/accounting/psi.html)，在 `/proc/pressure/{cpu,memory,io}` 与 cgroup 级 `*.pressure` 输出：
 
 ```bash
 $ cat /sys/fs/cgroup/kubepods.slice/.../memory.pressure
@@ -243,14 +243,14 @@ $$\text{some} = \frac{T(\text{至少 1 个任务因等该资源停顿})}{T_{\tex
 
 ![PSI 提前数十秒捕捉停顿，驱动 oomd 在锁死前精准摘除](assets/11-cgroups-v2-psi/fig-08.svg)
 
-Meta `oomd` [[17]](https://github.com/facebookincubator/oomd) 与 `systemd-oomd` [[18]](https://www.freedesktop.org/software/systemd/man/latest/systemd-oomd.service.html)（自身以 `MemoryMin=64M` 等配置受 `memory.min` 保护）构建了五步主动防护流程：越过 `memory.high` 同步减速 → 内核累加 `some`/`full` 停顿 → 每 2 s 刷新 `avg10/60/300` → 监测到 `full avg10 > 60%` 持续越线（如 `systemd-oomd` 默认持续 30 s）→ 提前向异常 cgroup 发 `SIGKILL` 释放内存保住整机。此外，Weiner 等人在 ACM ASPLOS 2022 提出的 TMO（透明内存卸载） [[14]](https://doi.org/10.1145/3503222.3507731) 以 `PSI_some` 阈值 0.1% 为生产负反馈目标，经 `memory.reclaim` 将冷页卸载至 `zswap`/SSD，在不引发明显性能退化的前提下节省了全网 20%–32% 服务器内存。
+Meta `oomd` [[13]](https://github.com/facebookincubator/oomd) 与 `systemd-oomd` [[20]](https://www.freedesktop.org/software/systemd/man/latest/systemd-oomd.service.html)（自身以 `MemoryMin=64M` 等配置受 `memory.min` 保护）构建了五步主动防护流程：越过 `memory.high` 同步减速 → 内核累加 `some`/`full` 停顿 → 每 2 s 刷新 `avg10/60/300` → 监测到 `full avg10 > 60%` 持续越线（如 `systemd-oomd` 默认持续 30 s）→ 提前向异常 cgroup 发 `SIGKILL` 释放内存保住整机。此外，Weiner 等人在 ACM ASPLOS 2022 提出的 TMO（透明内存卸载） [[12]](https://doi.org/10.1145/3503222.3507731) 以 `PSI_some` 阈值 0.1% 为生产负反馈目标，经 `memory.reclaim` 将冷页卸载至 `zswap`/SSD，在不引发明显性能退化的前提下节省了全网 20%–32% 服务器内存。
 
 ## 第 5 章 · 典型故障复盘：节流假象、缓冲写打爆 NVMe 与僵尸 `memcg` 退化
 
 ### 5.1 【公开事件·审计报告】案例一：Indeed（2019）排查 Linux 4.18+ CFS 配额节流回归，最坏延迟从逾 2 s 压至 30 ms
 
 - **现场**：Linux `v4.18` 发布后，Indeed 工程团队观察到容器化 Web 服务的尾部响应时间明显升高，但查看容器平均 CPU 使用率却一切正常 [[21]](https://engineering.indeedblog.com/blog/2019/12/unthrottled-fixing-cpu-limits-in-the-cloud/)。进一步对比 `cpu.stat` 发现，高延迟时段与 `nr_throttled / nr_periods`（节流周期占比）激增高度吻合——即使未用满名义 CPU 配额，容器线程依然频繁遭到冻结。
-- **根因**：Dave Chiluk 与团队编写最小复现程序并做内核 `git bisect`，定位到此前修复带宽定时器时钟漂移的提交重新暴露了 CFS cgroup 带宽控制中「每 CPU 局部切片在周期边界过期作废」的缺陷，导致多线程容器散落在多核上的剩余配额在跨周期时被提前损耗，波及 Kubernetes、Docker 与 Mesos 等几乎全部启用硬 CPU 限额的编排平台 [[9]](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=de53fd7aedb100f03e5d2231cfce0e4993282425) [[21]](https://engineering.indeedblog.com/blog/2019/12/unthrottled-fixing-cpu-limits-in-the-cloud/)。
+- **根因**：Dave Chiluk 与团队编写最小复现程序并做内核 `git bisect`，定位到此前修复带宽定时器时钟漂移的提交重新暴露了 CFS cgroup 带宽控制中「每 CPU 局部切片在周期边界过期作废」的缺陷，导致多线程容器散落在多核上的剩余配额在跨周期时被提前损耗，波及 Kubernetes、Docker 与 Mesos 等几乎全部启用硬 CPU 限额的编排平台 [[6]](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=de53fd7aedb100f03e5d2231cfce0e4993282425) [[21]](https://engineering.indeedblog.com/blog/2019/12/unthrottled-fixing-cpu-limits-in-the-cloud/)。
 - **根治**：团队向 Linux 主线提交补丁 `de53fd7aedb1`（移除 CPU 局部切片过期逻辑，合入 Linux 5.4+ 并回移至各稳定分支），上线后 Indeed 某生产应用的最坏响应延迟从超过 2 s 降至 30 ms。生产上还应把 `nr_throttled / nr_periods` 设为一级指标，并为延迟敏感在线服务慎设硬 CPU `limits`。
 
 ### 5.2 【示意】案例二：cgroups v1 下设 `blkio` 写上限 50 MiB/s，日志容器仍以 1.8 GB/s 打满宿主机 NVMe
@@ -262,8 +262,8 @@ Meta `oomd` [[17]](https://github.com/facebookincubator/oomd) 与 `systemd-oomd`
 ### 5.3 【公开事故】案例三：Shopify KateSQL（2021）GKE 节点堆积约 50,000 个泄露 `mem_cgroup`，MySQL 启动拖慢至 10–30 min
 
 - **现场**：2021 年 10 月，Shopify 工程团队公开了其运行在 GKE 上的 MySQL 数据库平台 KateSQL（管理数百个生产 MySQL 实例）遭遇的异常退化：执行实例替换时，同资源同数据集的 MySQL Pod 创建耗时极不稳定，拉长至 10–30 min [[22]](https://shopify.engineering/debugging-systems-cloud-mysql-kubernetes-cgroups)。对照实测中，受影响节点上的 `katesql-n4sx0` 的 `mysql-init` 耗 2120 s、启动耗 1104 s，而健康节点上的 `katesql-jxijq` 仅分别耗 74 s 与 17 s，且受影响实例使用内存临时表的慢查询也逐步增多。
-- **根因**：`strace` 显示 `mysqld` 初始化单线程跑满 100% CPU，每次申请约 128 MB 块的 `mmap()` 竟耗时约 100 ms；On-CPU `perf` 火焰图锁定 `jemalloc` 初始化 InnoDB 缓冲池时将大部分时间花在内核函数 `mem_cgroup_commit_charge` 内。同时 `slabtop` 测得约 64 个 Pod 的节点 `dentry` 缓存高达约 20 GB，统计系统内存 cgroup 数量更达约 50,000 个——大量已退出容器的泄露（Dying）`mem_cgroup` 未被回收，迫使每次页计费与 LRU 锁遍历承受巨大开销 [[20]](https://lwn.net/Articles/787614/) [[22]](https://shopify.engineering/debugging-systems-cloud-mysql-kubernetes-cgroups)。
-- **根治**：短期通过 `cordon` 排空并替换运行数月的老旧 GKE 节点止血（期间也验证了清理 `dentry` 缓存可立即缓解）；长期推动升级至合入共享 Slab 与 `obj_cgroup` 重归属的现代内核（Linux 5.9+ / 5.15+ LTS）[[13]](https://github.com/torvalds/linux/commit/eedc4e5a142cc33fbb54f8d72b929a0e123c48c4)，并持续监控 `/proc/cgroups` 中的 `memory` 计数。
+- **根因**：`strace` 显示 `mysqld` 初始化单线程跑满 100% CPU，每次申请约 128 MB 块的 `mmap()` 竟耗时约 100 ms；On-CPU `perf` 火焰图锁定 `jemalloc` 初始化 InnoDB 缓冲池时将大部分时间花在内核函数 `mem_cgroup_commit_charge` 内。同时 `slabtop` 测得约 64 个 Pod 的节点 `dentry` 缓存高达约 20 GB，统计系统内存 cgroup 数量更达约 50,000 个——大量已退出容器的泄露（Dying）`mem_cgroup` 未被回收，迫使每次页计费与 LRU 锁遍历承受巨大开销 [[9]](https://lwn.net/Articles/787614/) [[22]](https://shopify.engineering/debugging-systems-cloud-mysql-kubernetes-cgroups)。
+- **根治**：短期通过 `cordon` 排空并替换运行数月的老旧 GKE 节点止血（期间也验证了清理 `dentry` 缓存可立即缓解）；长期推动升级至合入共享 Slab 与 `obj_cgroup` 重归属的现代内核（Linux 5.9+ / 5.15+ LTS）[[10]](https://github.com/torvalds/linux/commit/eedc4e5a142cc33fbb54f8d72b929a0e123c48c4)，并持续监控 `/proc/cgroups` 中的 `memory` 计数。
 
 ## 第 6 章 · Runbook：容器 CPU 节流、Memory QoS 与 PSI 压力排障清单
 
@@ -297,45 +297,45 @@ Meta `oomd` [[17]](https://github.com/facebookincubator/oomd) 与 `systemd-oomd`
 
 ## 参考文献
 
-[1] Tejun Heo & Linux Kernel Organization. Control Group v2 Documentation (Documentation/admin-guide/cgroup-v2.rst, 2024) [https://docs.kernel.org/admin-guide/cgroup-v2.html](https://docs.kernel.org/admin-guide/cgroup-v2.html)
+[1] Paul Menage & Linux Kernel Organization. Control Groups (Documentation/admin-guide/cgroup-v1/cgroups.rst, 2024) [https://docs.kernel.org/admin-guide/cgroup-v1/cgroups.html](https://docs.kernel.org/admin-guide/cgroup-v1/cgroups.html)
 
-[2] Paul Menage & Linux Kernel Organization. Control Groups (Documentation/admin-guide/cgroup-v1/cgroups.rst, 2024) [https://docs.kernel.org/admin-guide/cgroup-v1/cgroups.html](https://docs.kernel.org/admin-guide/cgroup-v1/cgroups.html)
+[2] Jonathan Corbet. Writeback and control groups (LWN.net, 2015) [https://lwn.net/Articles/648292/](https://lwn.net/Articles/648292/)
 
-[3] Jonathan Corbet. The unified control group hierarchy in 3.16 (LWN.net, 2014) [https://lwn.net/Articles/601840/](https://lwn.net/Articles/601840/)
+[3] Tejun Heo & Linux Kernel Organization. Control Group v2 Documentation (Documentation/admin-guide/cgroup-v2.rst, 2024) [https://docs.kernel.org/admin-guide/cgroup-v2.html](https://docs.kernel.org/admin-guide/cgroup-v2.html)
 
-[4] Jonathan Corbet. Writeback and control groups (LWN.net, 2015) [https://lwn.net/Articles/648292/](https://lwn.net/Articles/648292/)
+[4] Harshal Patil. Kubernetes 1.31: Moving cgroup v1 Support into Maintenance Mode (Kubernetes Blog, 2024) [https://kubernetes.io/blog/2024/08/14/kubernetes-1-31-moving-cgroup-v1-support-maintenance-mode/](https://kubernetes.io/blog/2024/08/14/kubernetes-1-31-moving-cgroup-v1-support-maintenance-mode/)
 
-[5] Meta (Facebook). Maximizing Resource Utilization with cgroup2 (cgroup2 documentation site) [https://facebookmicrosites.github.io/cgroup2/docs/overview](https://facebookmicrosites.github.io/cgroup2/docs/overview)
+[5] Paul Turner, Bharata B. Rao & Nikhil Rao. CFS Bandwidth Control (Documentation/scheduler/sched-bwc.rst, 2024) [https://docs.kernel.org/scheduler/sched-bwc.html](https://docs.kernel.org/scheduler/sched-bwc.html)
 
-[6] Kubernetes SIG-Node. KEP-2254: cgroup v2 Support in Kubernetes (GitHub, 2022) [https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/2254-cgroup-v2](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/2254-cgroup-v2)
+[6] Dave Chiluk. sched/fair: Fix low cpu usage with high throttling by removing expiration of cpu-local slices (Linux Kernel Commit de53fd7aedb1, 2019) [https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=de53fd7aedb100f03e5d2231cfce0e4993282425](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=de53fd7aedb100f03e5d2231cfce0e4993282425)
 
-[7] Harshal Patil. Kubernetes 1.31: Moving cgroup v1 Support into Maintenance Mode (Kubernetes Blog, 2024) [https://kubernetes.io/blog/2024/08/14/kubernetes-1-31-moving-cgroup-v1-support-maintenance-mode/](https://kubernetes.io/blog/2024/08/14/kubernetes-1-31-moving-cgroup-v1-support-maintenance-mode/)
+[7] Natan Yellin & Robusta Engineering. For the Love of God, Stop Using CPU Limits on Kubernetes (2022) [https://home.robusta.dev/blog/stop-using-cpu-limits](https://home.robusta.dev/blog/stop-using-cpu-limits)
 
-[8] Paul Turner, Bharata B. Rao & Nikhil Rao. CFS Bandwidth Control (Documentation/scheduler/sched-bwc.rst, 2024) [https://docs.kernel.org/scheduler/sched-bwc.html](https://docs.kernel.org/scheduler/sched-bwc.html)
+[8] Kubernetes SIG-Node. KEP-2570: Support Memory QoS with cgroups v2 (GitHub, 2023) [https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/2570-memory-qos](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/2570-memory-qos)
 
-[9] Dave Chiluk. sched/fair: Fix low cpu usage with high throttling by removing expiration of cpu-local slices (Linux Kernel Commit de53fd7aedb1, 2019) [https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=de53fd7aedb100f03e5d2231cfce0e4993282425](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=de53fd7aedb100f03e5d2231cfce0e4993282425)
+[9] Jonathan Corbet. Cleaning up after dying control groups (LWN.net, LSFMM 2019) [https://lwn.net/Articles/787614/](https://lwn.net/Articles/787614/)
 
-[10] Jonathan Corbet. The burstable CFS bandwidth controller (LWN.net, 2021) [https://lwn.net/Articles/844976/](https://lwn.net/Articles/844976/)
+[10] Roman Gushchin. Patch series "The new cgroup slab memory controller", v7 (Linux Kernel Commit eedc4e5a142c, 2020) [https://github.com/torvalds/linux/commit/eedc4e5a142cc33fbb54f8d72b929a0e123c48c4](https://github.com/torvalds/linux/commit/eedc4e5a142cc33fbb54f8d72b929a0e123c48c4)
 
-[11] Natan Yellin & Robusta Engineering. For the Love of God, Stop Using CPU Limits on Kubernetes (2022) [https://home.robusta.dev/blog/stop-using-cpu-limits](https://home.robusta.dev/blog/stop-using-cpu-limits)
+[11] Johannes Weiner & Linux Kernel Organization. PSI — Pressure Stall Information (Documentation/accounting/psi.rst, 2024) [https://docs.kernel.org/accounting/psi.html](https://docs.kernel.org/accounting/psi.html)
 
-[12] Kubernetes SIG-Node. KEP-2570: Support Memory QoS with cgroups v2 (GitHub, 2023) [https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/2570-memory-qos](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/2570-memory-qos)
+[12] Johannes Weiner, Niket Agarwal, Dan Schatzberg et al. TMO: Transparent Memory Offloading in Datacenters (ACM ASPLOS, 2022) [https://doi.org/10.1145/3503222.3507731](https://doi.org/10.1145/3503222.3507731)
 
-[13] Roman Gushchin. Patch series "The new cgroup slab memory controller", v7 (Linux Kernel Commit eedc4e5a142c, 2020) [https://github.com/torvalds/linux/commit/eedc4e5a142cc33fbb54f8d72b929a0e123c48c4](https://github.com/torvalds/linux/commit/eedc4e5a142cc33fbb54f8d72b929a0e123c48c4)
+[13] Meta Open Source. oomd — Userspace Out-Of-Memory Killer Powered by cgroup2 and PSI (GitHub, 2024) [https://github.com/facebookincubator/oomd](https://github.com/facebookincubator/oomd)
 
-[14] Johannes Weiner, Niket Agarwal, Dan Schatzberg et al. TMO: Transparent Memory Offloading in Datacenters (ACM ASPLOS, 2022) [https://doi.org/10.1145/3503222.3507731](https://doi.org/10.1145/3503222.3507731)
+[14] Jonathan Corbet. The unified control group hierarchy in 3.16 (LWN.net, 2014) [https://lwn.net/Articles/601840/](https://lwn.net/Articles/601840/)
 
-[15] Johannes Weiner & Linux Kernel Organization. PSI — Pressure Stall Information (Documentation/accounting/psi.rst, 2024) [https://docs.kernel.org/accounting/psi.html](https://docs.kernel.org/accounting/psi.html)
+[15] Meta (Facebook). Maximizing Resource Utilization with cgroup2 (cgroup2 documentation site) [https://facebookmicrosites.github.io/cgroup2/docs/overview](https://facebookmicrosites.github.io/cgroup2/docs/overview)
 
-[16] Jonathan Corbet. Tracking pressure-stall information (LWN.net, 2018) [https://lwn.net/Articles/759781/](https://lwn.net/Articles/759781/)
+[16] Kubernetes SIG-Node. KEP-2254: cgroup v2 Support in Kubernetes (GitHub, 2022) [https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/2254-cgroup-v2](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/2254-cgroup-v2)
 
-[17] Meta Open Source. oomd — Userspace Out-Of-Memory Killer Powered by cgroup2 and PSI (GitHub, 2024) [https://github.com/facebookincubator/oomd](https://github.com/facebookincubator/oomd)
+[17] Jonathan Corbet. The burstable CFS bandwidth controller (LWN.net, 2021) [https://lwn.net/Articles/844976/](https://lwn.net/Articles/844976/)
 
-[18] systemd Project. systemd-oomd.service(8) — A Userspace Out-Of-Memory (OOM) Killer Using PSI (freedesktop.org, 2024) [https://www.freedesktop.org/software/systemd/man/latest/systemd-oomd.service.html](https://www.freedesktop.org/software/systemd/man/latest/systemd-oomd.service.html)
+[18] Tejun Heo. blkcg: implement blk-iocost (Linux Kernel Commit 7caa47151ab2, 2019) [https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=7caa47151ab2e644dd221f741ec7578d9532c9a3](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=7caa47151ab2e644dd221f741ec7578d9532c9a3)
 
-[19] Tejun Heo. blkcg: implement blk-iocost (Linux Kernel Commit 7caa47151ab2, 2019) [https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=7caa47151ab2e644dd221f741ec7578d9532c9a3](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=7caa47151ab2e644dd221f741ec7578d9532c9a3)
+[19] Jonathan Corbet. Tracking pressure-stall information (LWN.net, 2018) [https://lwn.net/Articles/759781/](https://lwn.net/Articles/759781/)
 
-[20] Jonathan Corbet. Cleaning up after dying control groups (LWN.net, LSFMM 2019) [https://lwn.net/Articles/787614/](https://lwn.net/Articles/787614/)
+[20] systemd Project. systemd-oomd.service(8) — A Userspace Out-Of-Memory (OOM) Killer Using PSI (freedesktop.org, 2024) [https://www.freedesktop.org/software/systemd/man/latest/systemd-oomd.service.html](https://www.freedesktop.org/software/systemd/man/latest/systemd-oomd.service.html)
 
 [21] Dave Chiluk (Indeed Engineering). Unthrottled: Fixing CPU Limits in the Cloud (Indeed Engineering Blog, December 5, 2019) [https://engineering.indeedblog.com/blog/2019/12/unthrottled-fixing-cpu-limits-in-the-cloud/](https://engineering.indeedblog.com/blog/2019/12/unthrottled-fixing-cpu-limits-in-the-cloud/)
 
@@ -344,4 +344,3 @@ Meta `oomd` [[17]](https://github.com/facebookincubator/oomd) 与 `systemd-oomd`
 ---
 
 上一篇：[SYS-10｜容器运行时｜Namespace 视图隔离：PID 1 信号与僵尸、Mount 传播风暴与名字空间泄露](./10-linux-namespaces.md) · [目录](./README.md) · 下一篇：[SYS-12｜容器运行时｜镜像存储与运行时链路：OverlayFS、按需拉取、containerd、runc 与 PLEG](./12-overlayfs-oci-cri.md)
-

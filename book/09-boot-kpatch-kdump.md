@@ -6,10 +6,10 @@
 ## 核心结论
 
 - **大内存节点冷启动慢在固件内存训练，`kexec` 旁路硬件自检可将切核窗口从 300 s 压至 10 s**。双路 512 GiB DDR5 服务器 POST 信号校准耗时 180–480 s（均值约 300 s）。UEFI Spec 2.10 安全启动与 TPM 2.0 固件度量负责 `PCR 0–7` [[1]](https://uefi.org/specifications) [[2]](https://trustedcomputinggroup.org/resource/pc-client-specific-platform-firmware-profile-specification/)，引导器（`PCR 8–9`）与统一内核镜像 UKI（`PCR 11`）继续向下扩展度量链 [[3]](https://uapi-group.org/specifications/specs/unified_kernel_image/)。若无需刷新 BIOS 或微码，用 `kexec -s -l` 直接跳转内存中的新 `vmlinuz` 可在约 10 s（典型估算）内重返用户态。
-- **`/etc/fstab` 非根数据盘漏写 `nofail`，会把 12 s 的并行启动拖入 90 s 超时并坠入无网络的 `emergency.target`**。`systemd-fstab-generator` 默认将无 `nofail` 挂载项设为 `local-fs.target` 的强依赖（`Requires=`）[[6]](https://www.freedesktop.org/software/systemd/man/latest/systemd.mount.html)。坏盘阻塞满 `DefaultTimeoutStartSec=90s`（总耗时 94 s）后直接切入单用户救援，`sshd.service` 未能拉起，只能靠带外 `ipmitool sol activate` 串口恢复 [[8]](https://www.intel.com/content/www/us/en/products/docs/servers/ipmi/ipmi-second-gen-interface-spec-v2-rev1-1.html)。
-- **`livepatch` 靠 `ftrace` 函数头 `5 B` 跳板实现 0 ms 无感修补，但 D 状态线程会阻塞逐任务一致性收敛**。开启 `CC_USING_FENTRY` 的内核在函数首部预埋 `5 B` NOP，热补丁将其原子改为跳板 `call` 并保留内存与 TCP 状态 [[9]](https://docs.kernel.org/livepatch/livepatch.html) [[13]](https://docs.kernel.org/trace/ftrace.html)。多函数变更须等所有线程离开旧函数栈帧，不可中断睡眠（D 状态）线程会使 `transition=1` 挂起，且无法修改全局结构体内存布局 [[10]](https://github.com/dynup/kpatch) [[12]](https://lpc.events/event/16/contributions/1199/)。
-- **Hard Lockup 屏蔽了本地时钟中断，唯有 PMU NMI 能强行切入并借 `makedumpfile -d 31` 在 4.3 s 落盘现场**。持 `spin_lock_irqsave` 死循环时连 `hrtimer`（20 s Soft Lockup 探针）也被屏蔽，只能靠硬件性能计数器溢出触发 PMU NMI（默认阈值 10 s）拉起 `panic()` [[14]](https://docs.kernel.org/admin-guide/lockup-watchdogs.html)。预留 `crashkernel=512M` 后，`makedumpfile -d 31` 剥离无关页并经 `zstd` 2.5x 压缩，将 512.0 GiB 转储压至 6.4 GiB，按 1.6 GB/s NVMe 仅需 4.3 s 写完 [[7]](https://docs.kernel.org/admin-guide/kdump/kdump.html) [[16]](https://github.com/makedumpfile/makedumpfile)。
-- **全核关中断叠存储锁死令 `kdump` 失效时，唯有主板 `iTCO` 或 BMC 60 s 硬件看门狗能保证确定性 RTO**。`systemd` 配 `RuntimeWatchdogSec=30s` 后每 15 s 喂 `/dev/watchdog` [[20]](https://docs.kernel.org/watchdog/watchdog-api.html) [[21]](https://0pointer.de/blog/projects/watchdog.html)。内核断喂后，所绑定的芯片组看门狗按 30 s 超时复位，独立运行的 IPMI 2.0 BMC 在 60 s 拉低主板物理复位引脚，配合控制面 40 s 探针摘流在分钟级收敛故障。
+- **`/etc/fstab` 非根数据盘漏写 `nofail`，会把 12 s 的并行启动拖入 90 s 超时并坠入无网络的 `emergency.target`**。`systemd-fstab-generator` 默认将无 `nofail` 挂载项设为 `local-fs.target` 的强依赖（`Requires=`）[[4]](https://www.freedesktop.org/software/systemd/man/latest/systemd.mount.html)。坏盘阻塞满 `DefaultTimeoutStartSec=90s`（总耗时 94 s）后直接切入单用户救援，`sshd.service` 未能拉起，只能靠带外 `ipmitool sol activate` 串口恢复 [[5]](https://www.intel.com/content/www/us/en/products/docs/servers/ipmi/ipmi-second-gen-interface-spec-v2-rev1-1.html)。
+- **`livepatch` 靠 `ftrace` 函数头 `5 B` 跳板实现 0 ms 无感修补，但 D 状态线程会阻塞逐任务一致性收敛**。开启 `CC_USING_FENTRY` 的内核在函数首部预埋 `5 B` NOP，热补丁将其原子改为跳板 `call` 并保留内存与 TCP 状态 [[6]](https://docs.kernel.org/livepatch/livepatch.html) [[7]](https://docs.kernel.org/trace/ftrace.html)。多函数变更须等所有线程离开旧函数栈帧，不可中断睡眠（D 状态）线程会使 `transition=1` 挂起，且无法修改全局结构体内存布局 [[8]](https://github.com/dynup/kpatch) [[9]](https://lpc.events/event/16/contributions/1199/)。
+- **Hard Lockup 屏蔽了本地时钟中断，唯有 PMU NMI 能强行切入并借 `makedumpfile -d 31` 在 4.3 s 落盘现场**。持 `spin_lock_irqsave` 死循环时连 `hrtimer`（20 s Soft Lockup 探针）也被屏蔽，只能靠硬件性能计数器溢出触发 PMU NMI（默认阈值 10 s）拉起 `panic()` [[10]](https://docs.kernel.org/admin-guide/lockup-watchdogs.html)。预留 `crashkernel=512M` 后，`makedumpfile -d 31` 剥离无关页并经 `zstd` 2.5x 压缩，将 512.0 GiB 转储压至 6.4 GiB，按 1.6 GB/s NVMe 仅需 4.3 s 写完 [[11]](https://docs.kernel.org/admin-guide/kdump/kdump.html) [[12]](https://github.com/makedumpfile/makedumpfile)。
+- **全核关中断叠存储锁死令 `kdump` 失效时，唯有主板 `iTCO` 或 BMC 60 s 硬件看门狗能保证确定性 RTO**。`systemd` 配 `RuntimeWatchdogSec=30s` 后每 15 s 喂 `/dev/watchdog` [[13]](https://docs.kernel.org/watchdog/watchdog-api.html) [[14]](https://0pointer.de/blog/projects/watchdog.html)。内核断喂后，所绑定的芯片组看门狗按 30 s 超时复位，独立运行的 IPMI 2.0 BMC 在 60 s 拉低主板物理复位引脚，配合控制面 40 s 探针摘流在分钟级收敛故障。
 
 本篇从节点韧性底线展开四个工程维度。执行与调度侧审视 `systemd` 依赖图、`livepatch` 栈回溯收敛与软硬 Lockup；地址与容量侧核算 `initramfs` 页释放、`crashkernel=512M` 预留与 `makedumpfile -d 31` 五类页面剥离比。持久化与吞吐侧聚焦坏盘挂载阻塞、`vmcore` 1.6 GB/s 落盘与 `pstore` 转储；隔离与防护侧贯通 UEFI + TPM 2.0 信任根、热补丁回退与四层硬件看门狗。文中内存容量采用二进制 `KiB / MiB / GiB`，磁盘吞吐采用十进制 `GB/s`（$`10^9\text{ B/s}`$）。
 
@@ -44,23 +44,23 @@ $$\text{PCR}_{\text{new}} = \text{SHA-256}\!\left(\text{PCR}_{\text{old}} \;\|\;
 
 传统发行版依赖 GRUB2 解析 `grub.cfg`，分别读取离散的 `vmlinuz` 与宿主机本地生成的无签名 `initramfs.img`。这种架构不仅让 GRUB2 庞大代码库多次曝出安全启动绕过漏洞，未签名的 `initramfs` 也留下篡改缺口。现代零信任平台正转向 `systemd-boot` + UKI（Unified Kernel Image） [[3]](https://uapi-group.org/specifications/specs/unified_kernel_image/)：构建阶段用 `ukify` 将 `systemd-stub`、`.linux` 内核、`.initrd`、固化 `.cmdline` 与 `.uname` 打包进单一 `.efi` 文件整体签名，UEFI 一次验签拉起并逐节扩展进 `PCR 11`，防止拼装篡改。
 
-跳入内核入口后，`vmlinuz` 自解压例程（优选数 `GB/s` 解压速率的 `zstd` 或 `lz4`）展开 `vmlinux`，初始化页表、伙伴分配器、Slab、APIC 与调度器。由于真实根分区（`/`）可能位于专有 RAID 卡、NVMe-oF 或 LUKS 加密卷之上，内核通过 `initramfs` 解开「挂载根盘前先加载根盘驱动」的循环依赖 [[4]](https://docs.kernel.org/filesystems/ramfs-rootfs-initramfs.html)：
+跳入内核入口后，`vmlinuz` 自解压例程（优选数 `GB/s` 解压速率的 `zstd` 或 `lz4`）展开 `vmlinux`，初始化页表、伙伴分配器、Slab、APIC 与调度器。由于真实根分区（`/`）可能位于专有 RAID 卡、NVMe-oF 或 LUKS 加密卷之上，内核通过 `initramfs` 解开「挂载根盘前先加载根盘驱动」的循环依赖 [[15]](https://docs.kernel.org/filesystems/ramfs-rootfs-initramfs.html)：
 1. 内核将随镜像载入内存的 `initramfs` `cpio` 归档解包进内部 `rootfs`（`ramfs`/`tmpfs`），拉起 `/init`（内嵌裁剪版 `systemd` 与 `udev`）。
 2. `udev` 枚举总线并按需加载 `nvme`、`megaraid_sas`、`mlx5_core` 等驱动，组装阵列或解密卷后将真实根分区挂载至 `/sysroot`。
-3. **为何传统上使用 `switch_root` 而非 `pivot_root`？** 在未引入 `nullfs` 真根挂载点的传统内核（包括 Linux 6.6/6.12 等主流 LTS）中，`initramfs` 所在的内部 `rootfs` 无法通过 `pivot_root` 卸载或迁出；若直接 `chroot`，临时驱动将滞留物理内存。`util-linux` 的 `switch_root` 会先递归 `unlink()` 清空 `rootfs` 释放页框，再将 `/sysroot` `mount --move` 覆盖至 `/`，最后在原 `PID 1` 槽位 `execve("/sbin/init")` 移交宿主机 `systemd`。较新上游内核引入不可变 `nullfs` 作为 VFS 真根后，`pivot_root()` 与卸载 `initramfs` 已可正常工作 [[4]](https://docs.kernel.org/filesystems/ramfs-rootfs-initramfs.html)。
+3. **为何传统上使用 `switch_root` 而非 `pivot_root`？** 在未引入 `nullfs` 真根挂载点的传统内核（包括 Linux 6.6/6.12 等主流 LTS）中，`initramfs` 所在的内部 `rootfs` 无法通过 `pivot_root` 卸载或迁出；若直接 `chroot`，临时驱动将滞留物理内存。`util-linux` 的 `switch_root` 会先递归 `unlink()` 清空 `rootfs` 释放页框，再将 `/sysroot` `mount --move` 覆盖至 `/`，最后在原 `PID 1` 槽位 `execve("/sbin/init")` 移交宿主机 `systemd`。较新上游内核引入不可变 `nullfs` 作为 VFS 真根后，`pivot_root()` 与卸载 `initramfs` 已可正常工作 [[15]](https://docs.kernel.org/filesystems/ramfs-rootfs-initramfs.html)。
 
 ### 1.3 PID 1 systemd 并行依赖图与 fstab 漏写 nofail 的失联陷阱
 
-`systemd` 取代串行 SysVinit 脚本的核心机制是 Socket / D-Bus 预激活与有向无环依赖图（DAG）并行调度 [[5]](https://0pointer.de/blog/projects/systemd.html)。但在配置 `/etc/fstab` 多块数据盘时，一旦混淆顺序原语（`Before=` / `After=`）与强弱依赖原语（`Requires=` vs `Wants=`），就会埋下批量失联隐患 [[6]](https://www.freedesktop.org/software/systemd/man/latest/systemd.mount.html)。
+`systemd` 取代串行 SysVinit 脚本的核心机制是 Socket / D-Bus 预激活与有向无环依赖图（DAG）并行调度 [[16]](https://0pointer.de/blog/projects/systemd.html)。但在配置 `/etc/fstab` 多块数据盘时，一旦混淆顺序原语（`Before=` / `After=`）与强弱依赖原语（`Requires=` vs `Wants=`），就会埋下批量失联隐患 [[4]](https://www.freedesktop.org/software/systemd/man/latest/systemd.mount.html)。
 
 开机早期 `systemd-fstab-generator` 将 `/etc/fstab` 每行翻译为 `.mount` 单元挂入 `local-fs.target`：
-- 若非根数据盘（如 `/dev/nvme1n1`）仅写 `defaults` 而漏写 `nofail`，生成器自动为 `local-fs.target` 注入 `Requires=data1.mount` 强绑定，后者又强依赖 `dev-nvme1n1.device` [[6]](https://www.freedesktop.org/software/systemd/man/latest/systemd.mount.html)。
+- 若非根数据盘（如 `/dev/nvme1n1`）仅写 `defaults` 而漏写 `nofail`，生成器自动为 `local-fs.target` 注入 `Requires=data1.mount` 强绑定，后者又强依赖 `dev-nvme1n1.device` [[4]](https://www.freedesktop.org/software/systemd/man/latest/systemd.mount.html)。
 - 正常节点（下图前三条泳道）在 0–4 s（4 s）完成 `vmlinuz` 解压与 `switch_root`，4–6 s（2 s）挂齐本地盘达成 `local-fs.target`，6–12 s（6 s）拉起网络与 `sshd.service`，12 s 即对外就绪。
-- 一旦该数据盘掉盘或缩容拆盘后未清理 `/etc/fstab`，下次重启第 4 s 起系统死等 `dev-nvme1n1.device` 直至耗尽 `DefaultTimeoutStartSec=90s`（停在第 94 s）[[6]](https://www.freedesktop.org/software/systemd/man/latest/systemd.mount.html)。因 `Requires=` 强依赖失败，`local-fs.target` 触发 `OnFailure=emergency.target`，在第 94–110 s 取消后续全部常规单元，串口停在 `Give root password for maintenance`。排在后面的 `sshd.service` 根本未被拉起，节点无法联网。
+- 一旦该数据盘掉盘或缩容拆盘后未清理 `/etc/fstab`，下次重启第 4 s 起系统死等 `dev-nvme1n1.device` 直至耗尽 `DefaultTimeoutStartSec=90s`（停在第 94 s）[[4]](https://www.freedesktop.org/software/systemd/man/latest/systemd.mount.html)。因 `Requires=` 强依赖失败，`local-fs.target` 触发 `OnFailure=emergency.target`，在第 94–110 s 取消后续全部常规单元，串口停在 `Give root password for maintenance`。排在后面的 `sshd.service` 根本未被拉起，节点无法联网。
 
 ![fstab 漏写 nofail 会阻塞 90 s 并把节点打入救援失联](assets/09-boot-kpatch-kdump/fig-02.svg)
 
-为所有非根数据盘补上 `nofail` 后，生成器将其降级为弱依赖 `Wants=` 并解除 `Before=local-fs.target` 校验机制 [[6]](https://www.freedesktop.org/software/systemd/man/latest/systemd.mount.html)，主启动链在 4–12 s（8 s）异步跳过坏盘照常拉起 `sshd.service`。线上可用 `systemd-analyze` 与 `findmnt` 验收启动耗时与挂载合法性：
+为所有非根数据盘补上 `nofail` 后，生成器将其降级为弱依赖 `Wants=` 并解除 `Before=local-fs.target` 校验机制 [[4]](https://www.freedesktop.org/software/systemd/man/latest/systemd.mount.html)，主启动链在 4–12 s（8 s）异步跳过坏盘照常拉起 `sshd.service`。线上可用 `systemd-analyze` 与 `findmnt` 验收启动耗时与挂载合法性：
 
 ```bash
 # 1. 拆分固件、引导器、内核、initrd 与用户态耗时，并打印最慢关键依赖链
@@ -78,7 +78,7 @@ $ systemctl daemon-reload && findmnt --verify --verbose
 
 ### 1.4 kexec 双内核热切换：绕过硬件自检的 10 s 极速换核
 
-常规 `reboot` 无法绕开 512 GiB 服务器 180–480 s 的 POST 内存训练。`kexec`（Kernel Execution）允许运行中的旧内核像 `execve()` 一样直接在物理内存里移交控制权给新内核 [[7]](https://docs.kernel.org/admin-guide/kdump/kdump.html)：
+常规 `reboot` 无法绕开 512 GiB 服务器 180–480 s 的 POST 内存训练。`kexec`（Kernel Execution）允许运行中的旧内核像 `execve()` 一样直接在物理内存里移交控制权给新内核 [[11]](https://docs.kernel.org/admin-guide/kdump/kdump.html)：
 1. **预加载（`kexec -s -l`）**：业务运行期通过 `-s`（`--kexec-file-syscall`，或 `-a` 自动协商）走 `kexec_file_load(2)` 校验新 `vmlinuz` 的 Secure Boot PE 签名，将 `purgatory` 校验桩、新内核与新 `initramfs` 预先拷入空闲物理页，对在线业务零干扰。
 2. **热切换（`systemctl kexec`）**：停业务卸载文件系统后，内核跳过 ACPI 硬复位，依次调用各 PCIe 驱动 `.shutdown()` 关闭总线 DMA、排空 APIC 中断并停下从核，由引导核直接长跳转至新内核 `startup_64` 入口。
 
@@ -86,12 +86,12 @@ $ systemctl daemon-reload && findmnt --verify --verbose
 
 ## 第 2 章 · 不停机修复高危内核 CVE：livepatch / kpatch 一致性模型与边界
 
-`kexec` 虽快至 10 s，仍会清空用户态内存并掐断全机长连接。面对 Dirty Pipe（CVE-2022-0847）、`nf_tables` 提权（CVE-2024-1086）等紧急漏洞，内核热补丁（上游 `livepatch`、Red Hat `kpatch`、SUSE `kGraft`）能在不重启节点、保留内存与 TCP 连接的前提下完成在线函数替换 [[9]](https://docs.kernel.org/livepatch/livepatch.html) [[10]](https://github.com/dynup/kpatch) [[11]](https://lwn.net/Articles/596854/)。
+`kexec` 虽快至 10 s，仍会清空用户态内存并掐断全机长连接。面对 Dirty Pipe（CVE-2022-0847）、`nf_tables` 提权（CVE-2024-1086）等紧急漏洞，内核热补丁（上游 `livepatch`、Red Hat `kpatch`、SUSE `kGraft`）能在不重启节点、保留内存与 TCP 连接的前提下完成在线函数替换 [[6]](https://docs.kernel.org/livepatch/livepatch.html) [[8]](https://github.com/dynup/kpatch) [[17]](https://lwn.net/Articles/596854/)。
 
 ### 2.1 基于 ftrace __fentry__ 的 5 B 函数级无锁热跳板
 
-在 SMP 多核机器上直接覆写运行中函数头插入 `5 B` `jmp` 指令，一旦指令横跨 `64 B` 缓存行边界，其他核取到半截指令会当场触发 `#UD` 非法指令 Panic。Linux `livepatch` 复用 `ftrace` 动态追踪基础设施化解了并发改码风险 [[9]](https://docs.kernel.org/livepatch/livepatch.html) [[13]](https://docs.kernel.org/trace/ftrace.html)：
-1. **编译期预埋 `5 B` NOP**：发行版内核开启 `-pg -mfentry`（`CC_USING_FENTRY`），编译器在每个非内联函数首条指令前插入 `5 B` 的 `call __fentry__`，启动时统一替换为单条 `5 B` 硬件 NOP（`0f 1f 44 00 00`），常态损耗趋近于零 [[13]](https://docs.kernel.org/trace/ftrace.html)。
+在 SMP 多核机器上直接覆写运行中函数头插入 `5 B` `jmp` 指令，一旦指令横跨 `64 B` 缓存行边界，其他核取到半截指令会当场触发 `#UD` 非法指令 Panic。Linux `livepatch` 复用 `ftrace` 动态追踪基础设施化解了并发改码风险 [[6]](https://docs.kernel.org/livepatch/livepatch.html) [[7]](https://docs.kernel.org/trace/ftrace.html)：
+1. **编译期预埋 `5 B` NOP**：发行版内核开启 `-pg -mfentry`（`CC_USING_FENTRY`），编译器在每个非内联函数首条指令前插入 `5 B` 的 `call __fentry__`，启动时统一替换为单条 `5 B` 硬件 NOP（`0f 1f 44 00 00`），常态损耗趋近于零 [[7]](https://docs.kernel.org/trace/ftrace.html)。
 2. **运行期原子改写**：执行 `kpatch load` 加载补丁模块后，x86 架构下的 `ftrace` 通过 `text_poke_bp()` 先将首字节原子写为 `0xcc`（`int3` 断点拦截并发核），写完后 `4 B` 偏移再将首字节改为 `0xe8`（`call klp_ftrace_handler`）。
 3. **篡改 `regs->ip` 转向新函数**：后续任何线程调用旧函数首指令即跳入 `klp_ftrace_handler`；因栈帧尚未建立，跳板经 RCU 无锁读取 `klp_ops` 栈顶，把保存的 `regs->ip` 改为模块内 `new_func` 地址，返回时直接滑入新版函数执行。
 
@@ -99,14 +99,14 @@ $ systemctl daemon-reload && findmnt --verify --verbose
 
 单函数简单判空补丁可即时生效，但涉及多函数协同加锁或参数约定变更时直接全局硬切会诱发崩溃。设补丁令新版 `A'()` 调用 `B'()` 前新增获取自旋锁 `L`，而 `B'()` 假定已持锁 `L`；若线程 `T1` 打补丁前已跑在未持锁的旧版 `A()` 中途睡眠，切完跳板后 `T1` 醒来调用 `B()` 就会直接进入新版 `B'()`，当场引发锁错乱崩溃。
 
-初代 `kpatch` 靠 `stop_machine()` 冻结全核验栈，易引出毫秒级毛刺 [[10]](https://github.com/dynup/kpatch)；`kGraft` 则走逐进程新旧视图切换 [[11]](https://lwn.net/Articles/596854/)。Linux 4.12 引入混合一致性模型（Hybrid Consistency Model）：初期依赖帧指针与 `objtool` 可靠栈回溯，`ORC` 栈展开器于 4.14 合入并在 4.19 纳入 `HAVE_RELIABLE_STACKTRACE` [[9]](https://docs.kernel.org/livepatch/livepatch.html)：
+初代 `kpatch` 靠 `stop_machine()` 冻结全核验栈，易引出毫秒级毛刺 [[8]](https://github.com/dynup/kpatch)；`kGraft` 则走逐进程新旧视图切换 [[17]](https://lwn.net/Articles/596854/)。Linux 4.12 引入混合一致性模型（Hybrid Consistency Model）：初期依赖帧指针与 `objtool` 可靠栈回溯，`ORC` 栈展开器于 4.14 合入并在 4.19 纳入 `HAVE_RELIABLE_STACKTRACE` [[6]](https://docs.kernel.org/livepatch/livepatch.html)：
 
 ![livepatch 靠 ftrace 5 B 跳板与逐任务栈检查实现无锁热替换](assets/09-boot-kpatch-kdump/fig-03.svg)
 
 - **阶段 1：注册跳板与标记任务**。`klp_enable_patch()` 改写 `5 B` 跳板，将所有现存线程标为 `KLP_UNPATCHED` 并置位 `TIF_PATCH_PENDING`。跳板按 `current->patch_state` 分流：未切换线程调旧函数，已切换线程调新函数。
-- **阶段 2：逐任务静默收敛与阻塞处置**。后台工作队列直接回溯休眠线程内核栈，栈上无待修补旧函数即原地切为 `KLP_PATCHED`；运行中线程则在系统调用/信号返回用户态边界（内核栈已空）自动切换。但若有线程长期睡在 `epoll_wait` 或因坏盘/NFS 断连卡死在不可中断睡眠（D 状态）且睡眠栈压着旧函数帧，`/sys/kernel/livepatch/<patch>/transition` 将长期卡在 1（`transition=1`），期间禁止叠加或卸载补丁 [[12]](https://lpc.events/event/16/contributions/1199/)。
+- **阶段 2：逐任务静默收敛与阻塞处置**。后台工作队列直接回溯休眠线程内核栈，栈上无待修补旧函数即原地切为 `KLP_PATCHED`；运行中线程则在系统调用/信号返回用户态边界（内核栈已空）自动切换。但若有线程长期睡在 `epoll_wait` 或因坏盘/NFS 断连卡死在不可中断睡眠（D 状态）且睡眠栈压着旧函数帧，`/sys/kernel/livepatch/<patch>/transition` 将长期卡在 1（`transition=1`），期间禁止叠加或卸载补丁 [[9]](https://lpc.events/event/16/contributions/1199/)。
 
-Meta 在 LPC 2022 分享中指出，大规模集群中极低概率的过渡卡死（如 `events_unbound` 内核线程在 `btrfs` 回收路径上长期不切换）会随主机数放大为可观失败量 [[12]](https://lpc.events/event/16/contributions/1199/)。按内核 `livepatch` 文档，过渡期内核每 15 s 自动发伪信号唤醒可中断阻塞任务。运维侧可在 `transition=1` 超 60 s（示意阈值）时扫描 `/proc/[0-9]*/task/[0-9]*/patch_state` 定位值为 0 的线程，遇无法唤醒的 D 状态阻塞则向 `enabled` 写 0 取消过渡并改排 `kexec` [[9]](https://docs.kernel.org/livepatch/livepatch.html)：
+Meta 在 LPC 2022 分享中指出，大规模集群中极低概率的过渡卡死（如 `events_unbound` 内核线程在 `btrfs` 回收路径上长期不切换）会随主机数放大为可观失败量 [[9]](https://lpc.events/event/16/contributions/1199/)。按内核 `livepatch` 文档，过渡期内核每 15 s 自动发伪信号唤醒可中断阻塞任务。运维侧可在 `transition=1` 超 60 s（示意阈值）时扫描 `/proc/[0-9]*/task/[0-9]*/patch_state` 定位值为 0 的线程，遇无法唤醒的 D 状态阻塞则向 `enabled` 写 0 取消过渡并改排 `kexec` [[6]](https://docs.kernel.org/livepatch/livepatch.html)：
 
 ```bash
 $ kpatch list
@@ -122,9 +122,9 @@ done
 
 ### 2.3 热补丁的能力禁区：数据结构语义与内存布局变更
 
-`kpatch-build` 比对编译前后 `.o` ELF 节生成补丁（`kpatch` 仓库自 Linux 6.19 起进入维护与弃用状态，构建能力正由内核树内 `klp-build` 接替）[[10]](https://github.com/dynup/kpatch)，有三类变更触及热补丁能力边界：
+`kpatch-build` 比对编译前后 `.o` ELF 节生成补丁（`kpatch` 仓库自 Linux 6.19 起进入维护与弃用状态，构建能力正由内核树内 `klp-build` 接替）[[8]](https://github.com/dynup/kpatch)，有三类变更触及热补丁能力边界：
 1. **内联函数传染**：`inline` 函数无独立 `__fentry__` `5 B` 槽位，修改它必须将所有内联它的外层调用者一并拉入替换集，增大撞栈阻塞概率。
-2. **全局或 Slab 结构体布局变更（硬禁区）**：512 GiB 内存中已躺着数百万个现存 `struct sock` / `inode` 实例，热补丁无法改写存量对象的字节尺寸与字段偏移。若仅需给存量对象外挂少量扩展标志，须改用内核 Shadow Variables（`klp_shadow_alloc`）以原对象地址为 Key 外挂哈希元数据 [[10]](https://github.com/dynup/kpatch)。
+2. **全局或 Slab 结构体布局变更（硬禁区）**：512 GiB 内存中已躺着数百万个现存 `struct sock` / `inode` 实例，热补丁无法改写存量对象的字节尺寸与字段偏移。若仅需给存量对象外挂少量扩展标志，须改用内核 Shadow Variables（`klp_shadow_alloc`）以原对象地址为 Key 外挂哈希元数据 [[8]](https://github.com/dynup/kpatch)。
 3. **跨全内核锁语义重构或 `__init` / 微码变更**：此类改动必须回归 `kexec` 或物理冷重启。三种路径的工程边界对比如下：
 
 ![三种内核修复路径在中断时长与可变更边界上严格互补](assets/09-boot-kpatch-kdump/fig-04.svg)
@@ -135,23 +135,23 @@ done
 
 ### 3.1 WARN、Oops、Soft Lockup（20 s）与 Hard Lockup（10 s PMU NMI）
 
-Linux 按抢占与硬件中断存活状态将运行期异常分为五级 [[14]](https://docs.kernel.org/admin-guide/lockup-watchdogs.html) [[15]](https://docs.kernel.org/admin-guide/sysctl/kernel.html)：
-1. **`WARN_ON`**：可恢复条件断言告警，打印栈后继续运行；生产严守 `panic_on_warn=0`，防止普通驱动告警误杀整机 [[15]](https://docs.kernel.org/admin-guide/sysctl/kernel.html)。
-2. **普通 `Oops`**：进程上下文内核空指针或越界。默认 `panic_on_oops=0` 仅杀死当前违规线程，但死掉的线程若正持有 VFS 或 XFS 全局锁，内核不会替它解锁，几秒内全机关联进程将集体卡死为 D 状态僵尸。生产必须设 `oops=panic`（`kernel.panic_on_oops=1`）当场转储重启 [[15]](https://docs.kernel.org/admin-guide/sysctl/kernel.html)。
-3. **Soft Lockup（默认阈值 20 s）**：本地中断开启但关闭内核抢占死循环。每核 `stop` 调度类线程负责更新时间戳（Linux 4.19 起由 `stop_one_cpu_nowait` 派发至 `migration/N`，替代早期实时线程 `watchdog/N`），每 4 s 触发的硬中断 `hrtimer` 检查发现超 $`2 \times \text{watchdog\_thresh} = 20\text{ s}`$（默认 `watchdog_thresh=10`）未调度即告警，推荐配 `softlockup_panic=1` [[14]](https://docs.kernel.org/admin-guide/lockup-watchdogs.html)。
-4. **Hard Lockup（PMU NMI 默认阈值 10 s）**：持 `spin_lock_irqsave` 关本地中断死锁时，连 `hrtimer` 时钟中断也被屏蔽，唯有硬件性能计数器周期溢出投递的不可屏蔽中断（PMU NMI）能强行切入。NMI 句柄按 `watchdog_thresh`（默认 10 s）周期抽检，发现整周期内该核无 `hrtimer` 心跳即判定硬锁死（随相位差，实际检出耗时约 6–20 s），配合 `hardlockup_panic=1` 与 `kernel.panic=10` 触发转储 [[14]](https://docs.kernel.org/admin-guide/lockup-watchdogs.html) [[15]](https://docs.kernel.org/admin-guide/sysctl/kernel.html)。裸金属须确认 BIOS 开启 PMU 且 `kernel.nmi_watchdog=1`。无 `vPMU` 的虚机可在较新内核启用 Buddy 模式由邻核代检，但 Buddy 模式无法检出全核同锁或直接抢占目标核抓栈。
+Linux 按抢占与硬件中断存活状态将运行期异常分为五级 [[10]](https://docs.kernel.org/admin-guide/lockup-watchdogs.html) [[18]](https://docs.kernel.org/admin-guide/sysctl/kernel.html)：
+1. **`WARN_ON`**：可恢复条件断言告警，打印栈后继续运行；生产严守 `panic_on_warn=0`，防止普通驱动告警误杀整机 [[18]](https://docs.kernel.org/admin-guide/sysctl/kernel.html)。
+2. **普通 `Oops`**：进程上下文内核空指针或越界。默认 `panic_on_oops=0` 仅杀死当前违规线程，但死掉的线程若正持有 VFS 或 XFS 全局锁，内核不会替它解锁，几秒内全机关联进程将集体卡死为 D 状态僵尸。生产必须设 `oops=panic`（`kernel.panic_on_oops=1`）当场转储重启 [[18]](https://docs.kernel.org/admin-guide/sysctl/kernel.html)。
+3. **Soft Lockup（默认阈值 20 s）**：本地中断开启但关闭内核抢占死循环。每核 `stop` 调度类线程负责更新时间戳（Linux 4.19 起由 `stop_one_cpu_nowait` 派发至 `migration/N`，替代早期实时线程 `watchdog/N`），每 4 s 触发的硬中断 `hrtimer` 检查发现超 $`2 \times \text{watchdog\_thresh} = 20\text{ s}`$（默认 `watchdog_thresh=10`）未调度即告警，推荐配 `softlockup_panic=1` [[10]](https://docs.kernel.org/admin-guide/lockup-watchdogs.html)。
+4. **Hard Lockup（PMU NMI 默认阈值 10 s）**：持 `spin_lock_irqsave` 关本地中断死锁时，连 `hrtimer` 时钟中断也被屏蔽，唯有硬件性能计数器周期溢出投递的不可屏蔽中断（PMU NMI）能强行切入。NMI 句柄按 `watchdog_thresh`（默认 10 s）周期抽检，发现整周期内该核无 `hrtimer` 心跳即判定硬锁死（随相位差，实际检出耗时约 6–20 s），配合 `hardlockup_panic=1` 与 `kernel.panic=10` 触发转储 [[10]](https://docs.kernel.org/admin-guide/lockup-watchdogs.html) [[18]](https://docs.kernel.org/admin-guide/sysctl/kernel.html)。裸金属须确认 BIOS 开启 PMU 且 `kernel.nmi_watchdog=1`。无 `vPMU` 的虚机可在较新内核启用 Buddy 模式由邻核代检，但 Buddy 模式无法检出全核同锁或直接抢占目标核抓栈。
 
 ![内核四类异常按抢占与中断存活度决定能否靠软件自愈](assets/09-boot-kpatch-kdump/fig-05.svg)
 
 ### 3.2 kexec + kdump 预留内存机制与 crashkernel 容量核算
 
-指望页表或块队列已受损的生产内核自己写盘极易二次死锁或写坏业务数据。`kdump` 依托 `kexec -p` 预装独立的捕获内核（Capture Kernel） [[7]](https://docs.kernel.org/admin-guide/kdump/kdump.html)。生产内核启动时按 `crashkernel=512M` 由 `memblock` 划出连续 512 MiB 物理内存禁区（见 `/proc/iomem` `Crash kernel`）并装填精简内核与 `initramfs-kdump.img`。`panic()` 触发时经 NMI 冻结他核保存寄存器，不经固件直接带 `nr_cpus=1` 与 `reset_devices` 跳入捕获内核，将冰封的 512 GiB 生产内存映射为只读 ELF 视图 `/proc/vmcore`。
+指望页表或块队列已受损的生产内核自己写盘极易二次死锁或写坏业务数据。`kdump` 依托 `kexec -p` 预装独立的捕获内核（Capture Kernel） [[11]](https://docs.kernel.org/admin-guide/kdump/kdump.html)。生产内核启动时按 `crashkernel=512M` 由 `memblock` 划出连续 512 MiB 物理内存禁区（见 `/proc/iomem` `Crash kernel`）并装填精简内核与 `initramfs-kdump.img`。`panic()` 触发时经 NMI 冻结他核保存寄存器，不经固件直接带 `nr_cpus=1` 与 `reset_devices` 跳入捕获内核，将冰封的 512 GiB 生产内存映射为只读 ELF 视图 `/proc/vmcore`。
 
 为何 512 GiB 多外设服务器沿用老旧 `crashkernel=160M` 必现二次 OOM？ 捕获内核自身与 `rootfs` 占 95–130 MiB；枚举多颗 PCIe Root Complex、`mlx5_core` 高速网卡与 8–12 块 NVMe 队列占 80–140 MiB；`makedumpfile` 位图与 `zstd` 缓冲占 40–70 MiB，合计达 215–340 MiB。160 MiB 会在挂载转储盘前触发捕获内核自身 OOM Panic。生产 128–512 GiB 节点须配 `crashkernel=512M`（`>=1 TiB` 配 `768M–1024M`），并在 `KDUMP_COMMANDLINE_APPEND` 加 `module_blacklist=nvidia,mlx5_ib,kvm` 剔除无关大驱动。
 
 ### 3.3 makedumpfile -d 31 过滤算术与 crash 离线解剖实战
 
-若按 `-d 0` 全量裸拷 512.0 GiB（549.76 GB）内存，即便企业级 NVMe 跑出 1.6 GB/s 顺序写也需 343.6 s，既拖慢 RTO、易被外部 60 s 硬件看门狗中途断电中断，又撑爆 `/var` 分区并泄露用户隐私页。`makedumpfile` 解析 `mem_map` 页标志，通过位掩码 `-d 31` 精准剥离五类无关页（1 全零页 + 2 非私有缓存 + 4 私有缓存 + 8 用户进程数据页 + 16 伙伴空闲页 = 31）[[16]](https://github.com/makedumpfile/makedumpfile)。在满载 512.0 GiB 宿主机上的压缩算术如下：
+若按 `-d 0` 全量裸拷 512.0 GiB（549.76 GB）内存，即便企业级 NVMe 跑出 1.6 GB/s 顺序写也需 343.6 s，既拖慢 RTO、易被外部 60 s 硬件看门狗中途断电中断，又撑爆 `/var` 分区并泄露用户隐私页。`makedumpfile` 解析 `mem_map` 页标志，通过位掩码 `-d 31` 精准剥离五类无关页（1 全零页 + 2 非私有缓存 + 4 私有缓存 + 8 用户进程数据页 + 16 伙伴空闲页 = 31）[[12]](https://github.com/makedumpfile/makedumpfile)。在满载 512.0 GiB 宿主机上的压缩算术如下：
 - **`-d 0`（全量物理页）**：512.0 GiB，写盘需 343.6 s，远超快速落盘红线 20.0 GiB；
 - **`-d 17`（去零页与空闲页）**：剔除 64.0 GiB 后剩 448.0 GiB；
 - **`-d 23`（再去全部 Page Cache）**：剔除 224.0 GiB 缓存后剩 224.0 GiB；
@@ -159,7 +159,7 @@ Linux 按抢占与硬件中断存活状态将运行期异常分为五级 [[14]](
 
 ![makedumpfile -d 31 剔除缓存与用户页，把 512 GiB 转储压至 6.4 GiB](assets/09-boot-kpatch-kdump/fig-06.svg)
 
-将落盘的 `vmcore` 拉回分析机，配齐对应版本的 `kernel-debuginfo` 符号文件 `vmlinux`，用 `crash` 三条命令即可定位代码行 [[17]](https://crash-utility.github.io/crash/)：
+将落盘的 `vmcore` 拉回分析机，配齐对应版本的 `kernel-debuginfo` 符号文件 `vmlinux`，用 `crash` 三条命令即可定位代码行 [[19]](https://crash-utility.github.io/crash/)：
 
 ```bash
 $ crash /usr/lib/debug/lib/modules/6.6.32-prod.x86_64/vmlinux vmcore
@@ -183,8 +183,8 @@ crash> kmem -i | head -n 4
 
 面对无本地盘 GPU 刀片或根盘 NVMe 控制器自身挂死无法挂载 `/var/crash` 的盲区，需配齐三道轻量崩溃日志通道：
 1. **`efi-pstore`**：`panic()` 时将压缩后的 `dmesg` 尾栈写入主板 SPI Flash 的 UEFI NVRAM，重启后在 `/sys/fs/pstore/` 读取（不同内核版本前缀为 `dmesg-efi-*` 或 `dmesg-efi_pstore-*`）。务必启用 `systemd-pstore.service` 自动归档并清空 `/sys/fs/pstore/`，否则 64–256 KiB NVRAM 被塞满后会导致 `efibootmgr` 写启动项失败。
-2. **`ramoops`**：利用热复位不断电 DRAM 自刷新特性，通过 `ramoops.mem_address` 预留 2 MiB 物理高地址并配 Reed-Solomon 纠错，微秒级刷入 Panic 栈与 `ftrace` 轨迹 [[18]](https://docs.kernel.org/admin-guide/ramoops.html)。
-3. **`netconsole`**：利用内核 `netpoll` 在关中断崩溃态直接轮询网卡发送环，将 `printk` 封装为裸 UDP 报文实时打往远端日志机 [[19]](https://docs.kernel.org/networking/netconsole.html)。
+2. **`ramoops`**：利用热复位不断电 DRAM 自刷新特性，通过 `ramoops.mem_address` 预留 2 MiB 物理高地址并配 Reed-Solomon 纠错，微秒级刷入 Panic 栈与 `ftrace` 轨迹 [[20]](https://docs.kernel.org/admin-guide/ramoops.html)。
+3. **`netconsole`**：利用内核 `netpoll` 在关中断崩溃态直接轮询网卡发送环，将 `printk` 封装为裸 UDP 报文实时打往远端日志机 [[21]](https://docs.kernel.org/networking/netconsole.html)。
 
 ## 第 4 章 · 死机自愈最后防线：从 systemd 喂狗到主板 BMC 硬件复位
 
@@ -199,12 +199,12 @@ crash> kmem -i | head -n 4
 
 ### 4.2 四层递进看门狗机制：/dev/watchdog、iTCO_wdt 与 BMC 硬复位
 
-将极端死机的 RTO 收敛至确定性的 60 s 级，须在控制面、`PID 1`、内核中断与主板芯片间建立超时逐级递增的四层看门狗体系 [[8]](https://www.intel.com/content/www/us/en/products/docs/servers/ipmi/ipmi-second-gen-interface-spec-v2-rev1-1.html) [[20]](https://docs.kernel.org/watchdog/watchdog-api.html) [[21]](https://0pointer.de/blog/projects/watchdog.html)：
+将极端死机的 RTO 收敛至确定性的 60 s 级，须在控制面、`PID 1`、内核中断与主板芯片间建立超时逐级递增的四层看门狗体系 [[5]](https://www.intel.com/content/www/us/en/products/docs/servers/ipmi/ipmi-second-gen-interface-spec-v2-rev1-1.html) [[13]](https://docs.kernel.org/watchdog/watchdog-api.html) [[14]](https://0pointer.de/blog/projects/watchdog.html)：
 
 ![四层递进看门狗保证内核全死时仍能在 60 s 内硬复位自愈](assets/09-boot-kpatch-kdump/fig-07.svg)
 
-1. **硬件底层：芯片组 `iTCO_wdt` 与 BMC 独立定时器（60 s 硬复位）**。保底看门狗必须运行在独立晶振电路上，即主板 PCH 内置定时器（Intel `iTCO_wdt` / AMD `sp5100_tco`）或经 KCS/BT 通信的 IPMI 2.0 BMC 看门狗（`ipmi_watchdog`）[[8]](https://www.intel.com/content/www/us/en/products/docs/servers/ipmi/ipmi-second-gen-interface-spec-v2-rev1-1.html) [[20]](https://docs.kernel.org/watchdog/watchdog-api.html)。一旦 `/dev/watchdog` 打开后在 60 s 上限内未收到清零脉冲，硬件直接拉低主板 `RESET#` 引脚执行硬复位，并在 BMC SEL 写入 `Watchdog 2 - Hard Reset` 审计事件。
-2. **用户态桥接层：`PID 1` `systemd` 原生喂狗（`RuntimeWatchdogSec=30s`）** [[21]](https://0pointer.de/blog/projects/watchdog.html)。在 `/etc/systemd/system.conf` 配置 `RuntimeWatchdogSec=30s` 与 `RebootWatchdogSec=2min`，`systemd` 直接将 `/dev/watchdog0`（如芯片组 `iTCO_wdt`）的硬件复位超时设为 30 s，并每隔半程（每 15 s）发送 `WDIOC_KEEPALIVE` 心跳。单次成功喂狗同时证明用户态 `PID 1` 未饿死、VFS 系统调用畅通且芯片组寄存器可达。
+1. **硬件底层：芯片组 `iTCO_wdt` 与 BMC 独立定时器（60 s 硬复位）**。保底看门狗必须运行在独立晶振电路上，即主板 PCH 内置定时器（Intel `iTCO_wdt` / AMD `sp5100_tco`）或经 KCS/BT 通信的 IPMI 2.0 BMC 看门狗（`ipmi_watchdog`）[[5]](https://www.intel.com/content/www/us/en/products/docs/servers/ipmi/ipmi-second-gen-interface-spec-v2-rev1-1.html) [[13]](https://docs.kernel.org/watchdog/watchdog-api.html)。一旦 `/dev/watchdog` 打开后在 60 s 上限内未收到清零脉冲，硬件直接拉低主板 `RESET#` 引脚执行硬复位，并在 BMC SEL 写入 `Watchdog 2 - Hard Reset` 审计事件。
+2. **用户态桥接层：`PID 1` `systemd` 原生喂狗（`RuntimeWatchdogSec=30s`）** [[14]](https://0pointer.de/blog/projects/watchdog.html)。在 `/etc/systemd/system.conf` 配置 `RuntimeWatchdogSec=30s` 与 `RebootWatchdogSec=2min`，`systemd` 直接将 `/dev/watchdog0`（如芯片组 `iTCO_wdt`）的硬件复位超时设为 30 s，并每隔半程（每 15 s）发送 `WDIOC_KEEPALIVE` 心跳。单次成功喂狗同时证明用户态 `PID 1` 未饿死、VFS 系统调用畅通且芯片组寄存器可达。
 3. **多级超时单调递增原则（严防误杀正在写盘的 `kdump`）**：
 
 $$T_{\text{HardLockup}}\;(10\text{ s}) \;<\; T_{\text{SoftLockup}}\;(20\text{ s}) \;<\; T_{\text{iTCO/systemd-wdt}}\;(30\text{ s}) \;<\; T_{\text{BMC-HardReset}}\;(60\text{ s})$$
@@ -247,7 +247,7 @@ Present Countdown:      51.4 sec
 
 ### 5.3 【示意】批量换盘遗留 fstab 僵尸 UUID 致百台宿主机滚动升核坠入救援失联
 
-现象与带外抢修：某集群对 120 台宿主机滚动升核重启，15 min 后有 38 台半年前做过临时缓存盘缩容的机器陷入 Ping 与 SSH 双断。值班 SRE 未盲敲硬复位，而是通过 IPMI SOL 串口读取屏幕最后 50 行日志 [[8]](https://www.intel.com/content/www/us/en/products/docs/servers/ipmi/ipmi-second-gen-interface-spec-v2-rev1-1.html)：
+现象与带外抢修：某集群对 120 台宿主机滚动升核重启，15 min 后有 38 台半年前做过临时缓存盘缩容的机器陷入 Ping 与 SSH 双断。值班 SRE 未盲敲硬复位，而是通过 IPMI SOL 串口读取屏幕最后 50 行日志 [[5]](https://www.intel.com/content/www/us/en/products/docs/servers/ipmi/ipmi-second-gen-interface-spec-v2-rev1-1.html)：
 
 ```bash
 $ ipmitool -I lanplus -H 10.240.12.88 -U admin -f /etc/ipmi.pass sol activate
@@ -257,7 +257,7 @@ $ ipmitool -I lanplus -H 10.240.12.88 -U admin -f /etc/ipmi.pass sol activate
 Give root password for maintenance (or press Control-D to continue):
 ```
 
-半年前拔除 `dev-nvme1n1.device` 时剧本漏删了 `/etc/fstab` 中无 `nofail` 的旧 UUID 行，本次重启第 4 s 起阻塞 90 s（至第 94 s）把机器全部打入无网络的 `emergency.target` [[6]](https://www.freedesktop.org/software/systemd/man/latest/systemd.mount.html)。经 SOL 批量清理僵尸行、补齐 `nofail` 并执行 `systemctl daemon-reload && systemctl default`，38 台节点 10 s 内恢复就绪。线上遭遇 Ping/SSH 双断时统一按以下三步决策树分流：
+半年前拔除 `dev-nvme1n1.device` 时剧本漏删了 `/etc/fstab` 中无 `nofail` 的旧 UUID 行，本次重启第 4 s 起阻塞 90 s（至第 94 s）把机器全部打入无网络的 `emergency.target` [[4]](https://www.freedesktop.org/software/systemd/man/latest/systemd.mount.html)。经 SOL 批量清理僵尸行、补齐 `nofail` 并执行 `systemctl daemon-reload && systemctl default`，38 台节点 10 s 内恢复就绪。线上遭遇 Ping/SSH 双断时统一按以下三步决策树分流：
 
 ![节点 Ping 与 SSH 双断时靠带外串口三步分流根因](assets/09-boot-kpatch-kdump/fig-09.svg)
 
@@ -297,41 +297,41 @@ Give root password for maintenance (or press Control-D to continue):
 
 [3] UAPI Group. UAPI.5 Unified Kernel Images (UAPI Group Specifications) [https://uapi-group.org/specifications/specs/unified_kernel_image/](https://uapi-group.org/specifications/specs/unified_kernel_image/)
 
-[4] Linux Kernel Organization. Ramfs, Rootfs and Initramfs Documentation (2024) [https://docs.kernel.org/filesystems/ramfs-rootfs-initramfs.html](https://docs.kernel.org/filesystems/ramfs-rootfs-initramfs.html)
+[4] freedesktop.org. systemd.mount(5) — Mount unit configuration [https://www.freedesktop.org/software/systemd/man/latest/systemd.mount.html](https://www.freedesktop.org/software/systemd/man/latest/systemd.mount.html)
 
-[5] Lennart Poettering. Rethinking PID 1 (0pointer.de, April 30, 2010) [https://0pointer.de/blog/projects/systemd.html](https://0pointer.de/blog/projects/systemd.html)
+[5] Intel, HP, NEC & Dell. Intelligent Platform Management Interface (IPMI) Specification Second Generation v2.0 rev 1.1 (2015) [https://www.intel.com/content/www/us/en/products/docs/servers/ipmi/ipmi-second-gen-interface-spec-v2-rev1-1.html](https://www.intel.com/content/www/us/en/products/docs/servers/ipmi/ipmi-second-gen-interface-spec-v2-rev1-1.html)
 
-[6] freedesktop.org. systemd.mount(5) — Mount unit configuration [https://www.freedesktop.org/software/systemd/man/latest/systemd.mount.html](https://www.freedesktop.org/software/systemd/man/latest/systemd.mount.html)
+[6] Linux Kernel Organization. Livepatch (Linux Kernel Documentation) [https://docs.kernel.org/livepatch/livepatch.html](https://docs.kernel.org/livepatch/livepatch.html)
 
-[7] Linux Kernel Organization. Documentation for Kdump - The kexec-based Crash Dumping Solution (Linux Kernel Administration Guide) [https://docs.kernel.org/admin-guide/kdump/kdump.html](https://docs.kernel.org/admin-guide/kdump/kdump.html)
+[7] Steven Rostedt. ftrace - Function Tracer (Linux Kernel Documentation, 2024) [https://docs.kernel.org/trace/ftrace.html](https://docs.kernel.org/trace/ftrace.html)
 
-[8] Intel, HP, NEC & Dell. Intelligent Platform Management Interface (IPMI) Specification Second Generation v2.0 rev 1.1 (2015) [https://www.intel.com/content/www/us/en/products/docs/servers/ipmi/ipmi-second-gen-interface-spec-v2-rev1-1.html](https://www.intel.com/content/www/us/en/products/docs/servers/ipmi/ipmi-second-gen-interface-spec-v2-rev1-1.html)
+[8] Josh Poimboeuf, Seth Jennings et al. kpatch: Dynamic Kernel Patching Architecture & Patch Author Guide (Red Hat / GitHub, 2024) [https://github.com/dynup/kpatch](https://github.com/dynup/kpatch)
 
-[9] Linux Kernel Organization. Livepatch (Linux Kernel Documentation) [https://docs.kernel.org/livepatch/livepatch.html](https://docs.kernel.org/livepatch/livepatch.html)
+[9] Song Liu, Rik van Riel & David Vernet. Kernel Live Patching at Scale (Linux Plumbers Conference, 2022) [https://lpc.events/event/16/contributions/1199/](https://lpc.events/event/16/contributions/1199/)
 
-[10] Josh Poimboeuf, Seth Jennings et al. kpatch: Dynamic Kernel Patching Architecture & Patch Author Guide (Red Hat / GitHub, 2024) [https://github.com/dynup/kpatch](https://github.com/dynup/kpatch)
+[10] Linux Kernel Organization. Softlockup detector and hardlockup detector (nmi_watchdog) Documentation (2024) [https://docs.kernel.org/admin-guide/lockup-watchdogs.html](https://docs.kernel.org/admin-guide/lockup-watchdogs.html)
 
-[11] Jonathan Corbet. The initial kGraft submission (LWN.net, 2014) [https://lwn.net/Articles/596854/](https://lwn.net/Articles/596854/)
+[11] Linux Kernel Organization. Documentation for Kdump - The kexec-based Crash Dumping Solution (Linux Kernel Administration Guide) [https://docs.kernel.org/admin-guide/kdump/kdump.html](https://docs.kernel.org/admin-guide/kdump/kdump.html)
 
-[12] Song Liu, Rik van Riel & David Vernet. Kernel Live Patching at Scale (Linux Plumbers Conference, 2022) [https://lpc.events/event/16/contributions/1199/](https://lpc.events/event/16/contributions/1199/)
+[12] Ken'ichi Ohmichi & Kazuhito Hagio. makedumpfile: Make a small dumpfile of kdump by excluding unnecessary pages (GitHub, 2024) [https://github.com/makedumpfile/makedumpfile](https://github.com/makedumpfile/makedumpfile)
 
-[13] Steven Rostedt. ftrace - Function Tracer (Linux Kernel Documentation, 2024) [https://docs.kernel.org/trace/ftrace.html](https://docs.kernel.org/trace/ftrace.html)
+[13] Linux Kernel Organization. The Linux Watchdog driver API & Hardware Watchdog Timer Guide (2024) [https://docs.kernel.org/watchdog/watchdog-api.html](https://docs.kernel.org/watchdog/watchdog-api.html)
 
-[14] Linux Kernel Organization. Softlockup detector and hardlockup detector (nmi_watchdog) Documentation (2024) [https://docs.kernel.org/admin-guide/lockup-watchdogs.html](https://docs.kernel.org/admin-guide/lockup-watchdogs.html)
+[14] Lennart Poettering. Watchdogs — systemd for Administrators, Part XV (0pointer.de, 2012) [https://0pointer.de/blog/projects/watchdog.html](https://0pointer.de/blog/projects/watchdog.html)
 
-[15] Linux Kernel Organization. Documentation for /proc/sys/kernel/ (panic, panic_on_oops, panic_on_warn, sysrq) (2024) [https://docs.kernel.org/admin-guide/sysctl/kernel.html](https://docs.kernel.org/admin-guide/sysctl/kernel.html)
+[15] Linux Kernel Organization. Ramfs, Rootfs and Initramfs Documentation (2024) [https://docs.kernel.org/filesystems/ramfs-rootfs-initramfs.html](https://docs.kernel.org/filesystems/ramfs-rootfs-initramfs.html)
 
-[16] Ken'ichi Ohmichi & Kazuhito Hagio. makedumpfile: Make a small dumpfile of kdump by excluding unnecessary pages (GitHub, 2024) [https://github.com/makedumpfile/makedumpfile](https://github.com/makedumpfile/makedumpfile)
+[16] Lennart Poettering. Rethinking PID 1 (0pointer.de, April 30, 2010) [https://0pointer.de/blog/projects/systemd.html](https://0pointer.de/blog/projects/systemd.html)
 
-[17] Dave Anderson & Kazuhito Hagio. crash utility documentation [https://crash-utility.github.io/crash/](https://crash-utility.github.io/crash/)
+[17] Jonathan Corbet. The initial kGraft submission (LWN.net, 2014) [https://lwn.net/Articles/596854/](https://lwn.net/Articles/596854/)
 
-[18] Linux Kernel Organization. Ramoops oops/panic logger (Linux Kernel Documentation) [https://docs.kernel.org/admin-guide/ramoops.html](https://docs.kernel.org/admin-guide/ramoops.html)
+[18] Linux Kernel Organization. Documentation for /proc/sys/kernel/ (panic, panic_on_oops, panic_on_warn, sysrq) (2024) [https://docs.kernel.org/admin-guide/sysctl/kernel.html](https://docs.kernel.org/admin-guide/sysctl/kernel.html)
 
-[19] Linux Kernel Organization. Netconsole — Network Console Logging over UDP Polling Documentation (2024) [https://docs.kernel.org/networking/netconsole.html](https://docs.kernel.org/networking/netconsole.html)
+[19] Dave Anderson & Kazuhito Hagio. crash utility documentation [https://crash-utility.github.io/crash/](https://crash-utility.github.io/crash/)
 
-[20] Linux Kernel Organization. The Linux Watchdog driver API & Hardware Watchdog Timer Guide (2024) [https://docs.kernel.org/watchdog/watchdog-api.html](https://docs.kernel.org/watchdog/watchdog-api.html)
+[20] Linux Kernel Organization. Ramoops oops/panic logger (Linux Kernel Documentation) [https://docs.kernel.org/admin-guide/ramoops.html](https://docs.kernel.org/admin-guide/ramoops.html)
 
-[21] Lennart Poettering. Watchdogs — systemd for Administrators, Part XV (0pointer.de, 2012) [https://0pointer.de/blog/projects/watchdog.html](https://0pointer.de/blog/projects/watchdog.html)
+[21] Linux Kernel Organization. Netconsole — Network Console Logging over UDP Polling Documentation (2024) [https://docs.kernel.org/networking/netconsole.html](https://docs.kernel.org/networking/netconsole.html)
 
 [22] CrowdStrike Inc. External Technical Root Cause Analysis — Channel File 291 Incident (CrowdStrike Blog, August 6, 2024) [https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf](https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf)
 
