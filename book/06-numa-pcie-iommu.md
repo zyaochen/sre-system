@@ -209,7 +209,7 @@ Machine (504GB total)
 ![跨 Socket 错配使 DMA 横穿 UPI 并丢掉 DDIO 加速](assets/06-numa-pcie-iommu/fig-05.svg)
 
 - **丢掉本地 `L3` DDIO 直写加速**：开启 Intel DDIO（Data Direct I/O）时，若接收缓冲区位于 `Socket 0` 本地内存，根复合体直接把网卡 DMA 数据写入 `Socket 0` 末级缓存 `L3`，本地核软中断直接命中 `L3`（约十余纳秒）而免去主存往返 [[6]](https://www.intel.com/content/dam/www/public/us/en/documents/technology-briefs/data-direct-i-o-technology-brief.pdf) [[20]](https://www.usenix.org/conference/atc20/presentation/farshin)。Intel 初始白皮书称写分配上限为 10% LLC，较新平台默认占用 2 路缓存 way。一旦缓冲区与消费线程落在远端 `Node 1`，`Socket 0` RC 无法把数据注入对端 `L3`，既污染本端 `L3` 又令远端 I/O 线程缓存未命中增至本地无争用场景的 20x（Farshin 等人实测），被迫走跨路互联读写远端内存。而在本地高吞吐下，若在途描述符超出 DDIO 可用缓存路数，还会触发 *Leaky DMA* 把未读包提前逐出 `L3` [[20]](https://www.usenix.org/conference/atc20/presentation/farshin)。
-- **双向挤占 UPI / Infinity Fabric 带宽**：跨路收包、读远端 NVMe 或喂远端 GPU 的流量全部压上跨槽互联通道，平白制造东西向拥塞（网卡多队列绑核详见 [`SRE-Network`](https://zyaochen.github.io/sre-network/)）。
+- **双向挤占 UPI / Infinity Fabric 带宽**：跨路收包、读远端 NVMe 或喂远端 GPU 的流量全部压上跨槽互联通道，平白制造东西向拥塞（网卡多队列绑核详见 `SRE-Network`）。
 
 ## 第 3 章 · IOMMU/SMMU 重映射、IOTLB 击落风暴与 ACS 损耗
 
@@ -302,7 +302,7 @@ node 2 cpus:
 node 2 size: 524288 MB
 ```
 
-2. **冷页下沉（Demotion）与热页提升（Promotion）**：开启 `/sys/kernel/mm/numa/demotion_enabled=1` 后，本地 DDR5 水线告急时 `kswapd0` 直接将老化冷页下沉迁往 250 ns 的 CXL `Node 2` 而非刷 Swap。同时内核 `NUMA_BALANCING_MEMORY_TIERING`（即 `kernel.numa_balancing=2`，吸收 Meta TPP 机制）借助缺页提示采样 CXL 页热度并将热页提回本地 DDR5，社区也在结合 MGLRU/DAMON 优化冷热识别。按 Pond 论文对 158 个负载的评估，可在 `1%–5%` 性能差距内降低 7% DRAM 成本；TPP 论文在 CXL 1.1 样片上将分层内存与全本地基线的差距收敛到 <1%（较默认 Linux 提升最高 18%）[[12]](https://doi.org/10.1145/3575693.3578835) [[13]](https://doi.org/10.1145/3582016.3582063)。大模型推理将百 GiB KV Cache 卸载至 CXL 的实践见 [`GPU-26｜系统｜CXL：一致性互连与 KV offload 工程化`](https://zyaochen.github.io/zero-to-gpu/26-cxl/)。
+2. **冷页下沉（Demotion）与热页提升（Promotion）**：开启 `/sys/kernel/mm/numa/demotion_enabled=1` 后，本地 DDR5 水线告急时 `kswapd0` 直接将老化冷页下沉迁往 250 ns 的 CXL `Node 2` 而非刷 Swap。同时内核 `NUMA_BALANCING_MEMORY_TIERING`（即 `kernel.numa_balancing=2`，吸收 Meta TPP 机制）借助缺页提示采样 CXL 页热度并将热页提回本地 DDR5，社区也在结合 MGLRU/DAMON 优化冷热识别。按 Pond 论文对 158 个负载的评估，可在 `1%–5%` 性能差距内降低 7% DRAM 成本；TPP 论文在 CXL 1.1 样片上将分层内存与全本地基线的差距收敛到 <1%（较默认 Linux 提升最高 18%）[[12]](https://doi.org/10.1145/3575693.3578835) [[13]](https://doi.org/10.1145/3582016.3582063)。大模型推理将百 GiB KV Cache 卸载至 CXL 的实践见 `GPU-26｜系统｜CXL：一致性互连与 KV offload 工程化`。
 
 ## 第 5 章 · 三起故障复盘
 
@@ -352,7 +352,6 @@ node 2 size: 524288 MB
 - [SYS-14｜集群与混部｜Kubernetes 调度与拓扑对齐：打分流水线、CPU/Topology Manager 与调度吞吐](./14-k8s-scheduler-numa.md)：用 Kubelet `Topology Manager` 自动对齐容器的 CPU、内存与 PCIe 外设节点。
 - [SYS-18｜AI 系统｜AI 节点系统解剖：HGX/NVL72 机内拓扑、内核驱动、锁页内存风暴与统一内存](./18-ai-node-architecture.md)：扩展至 8 卡 HGX 双轨 PCIe Switch 与 NVSwitch 机内拓扑。
 - [SYS-22｜索引｜系统工程算术速查：七组公式、适用条件与复算脚本](./22-system-arithmetic.md)：汇总 `numa` 跨跳延迟与 `pcie` 编码带宽公式。
-- [`GPU-26｜系统｜CXL：一致性互连与 KV offload 工程化`](https://zyaochen.github.io/zero-to-gpu/26-cxl/)：详解大模型推理利用 `CXL.mem` 停放与回载百 GiB 级 KV Cache。
 
 ## 参考文献
 

@@ -508,8 +508,6 @@ cluster MTBF 42.77 h, Young-Daly optimal ckpt every 101.3 min
 
 - [SYS-00｜索引｜SRE-System：地图、篇目与阅读路径](./README.md)：按五阶段检索各专题底层机制。
 - [SYS-21｜索引｜系统排障 Runbook 总表与系统级故障案例库](./21-system-runbook-index.md)：黄金十分钟分流与故障案例库。
-- [`SRE-Network`](https://zyaochen.github.io/sre-network/)：跨机网络带宽时延积（BDP）、TCP 吞吐上限与 RoCEv2 水线算术。
-- [`从 0 开始 GPU 优化`](https://zyaochen.github.io/zero-to-gpu/)：GPU 算术强度、Roofline 拐点与 Tensor Core MFU 核算。
 
 ## 参考文献
 

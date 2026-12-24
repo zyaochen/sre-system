@@ -66,25 +66,6 @@
 | 推进万台物理机 Linux OS / 内核大版本原地升级，核算 PDB 并发、`kexec`/热迁移与 A/B 回退窗口 | SYS-23、SYS-09 | SYS-07、SYS-15 |
 | 值班被叫醒需要在 5 分钟内完成单机与节点定界，或设计系统混沌演练 | SYS-21 | 对应篇目的最后一章 |
 
-## 与我其他系列的分工
-
-| 主题 | 在这里 | 在别处 |
-|---|---|---|
-| 可靠性目标、度量、事故、变更与 Agent 完整链路 | 只落到主机、内核、容器与异构节点的具体资源水线与自愈控制环 | [SRE-RunBook](https://zyaochen.github.io/sre-runbook/) |
-| 协议栈、Clos 机房、骨干多活、云原生 eBPF 与万卡 RDMA 网络 | 只讲单机软中断抢占、PCIe Root Complex 拓扑与主机存储通路，网络面直接外链 | [SRE-Network](https://zyaochen.github.io/sre-network/) |
-| B+Tree/LSM 引擎、Raft/etcd 共识、数据库多活、缓存/流存储与 AI 数据基础设施 | SYS-04、SYS-17、SYS-19 只讲 VFS、脏页回写、`io_uring`、NVMe 块层、CSI 挂载与 Checkpoint 落盘通路 | [SRE-Data](https://zyaochen.github.io/sre-data/) |
-| PKI/mTLS 证书防雪崩、零信任与 KMS/Vault、内核 eBPF 安全、供应链与 GPU 机密计算 | SYS-09、SYS-10、SYS-13 只讲安全启动链路、Namespace 隔离边界与 seccomp/微虚机沙箱机制 | [SRE-Security](https://zyaochen.github.io/sre-security/) |
-| 直方图与 OTel 采集背压、TSDB 高基数治理、列式日志/尾部采样、持续剖析与 FinOps | SYS-05、SYS-11、SYS-20 只讲单机 `perf`/eBPF 动态追踪、PSI 压力信号与硬件 Xid/ECC 遥测 | [SRE-Observability](https://zyaochen.github.io/sre-observability/) |
-| 限流、弃载、重试、熔断、自动扩缩、配置推送、渐进发布、功率封顶与全局切流的运行时控制 | SYS-15、SYS-16、SYS-20 只讲节点侧驱逐、混部压制与降频信号，集群级扩缩、限流和训练作业控制环外链 | [SRE-Control](https://zyaochen.github.io/sre-control/) |
-| 供电链、UPS 与柴发、制冷与热余量、物理故障域、硬件故障率与维修完整链路 | SYS-01、SYS-20 只讲 MCE、Xid、ECC 与静默损坏的主机侧信号，机群故障率、维修完整链路与机房供电制冷外链 | [SRE-Facility](https://zyaochen.github.io/sre-facility/) |
-| GPU 算力池化、万卡训练编排、在线推理显存、模型网关与 Agent 防失控 | SYS-18–20 聚焦单节点驱动、内存、存储 I/O 与硬件自愈，多机 AI 平台编排外链 | [SRE-AI Infra](https://zyaochen.github.io/sre-ai-infra/) |
-| JVM/Go/Python/Node.js 内存与 GC、进程内并发、客户端 SDK、消息幂等与在线真实取证 | SYS-02、SYS-03、SYS-11 讲 Linux 内核调度与 cgroup 机制，语言运行时与进程内诊断外链 | [SRE-Runtime](https://zyaochen.github.io/sre-runtime/) |
-| IaC 状态与漂移、CI/CD 交付流水线、多集群多租户治理、混沌工程与区域级冷启动 | SYS-12、SYS-15 聚焦单机容器运行时与节点级驱逐，集群交付与控制面平台外链 | [SRE-Platform](https://zyaochen.github.io/sre-platform/) |
-| 全球多 CDN 编排、多级 HTTP 缓存与源站护盾、V8 Isolate 边缘计算与端侧弱网韧性 | SYS-01..20 聚焦机房内 Linux 内核、虚拟化与 K8s 节点，机房外边缘分发与客户端韧性外链 | [SRE-Edge](https://zyaochen.github.io/sre-edge/) |
-| CUDA 编程模型、Tensor Core、GEMM/FlashAttention 算子内核与 NCCL 源码 | SYS-18 至 SYS-20 专讲内核驱动、锁页内存、GDS 存储、Checkpoint、DRA 调度与硬件 Xid/SDC 运维 | [从 0 开始 GPU 优化](https://zyaochen.github.io/zero-to-gpu/) |
-| vLLM / SGLang / llama.cpp 推理引擎内部页表、调度器与投机解码实现 | SYS-18、SYS-19 从操作系统与存储基础设施核算 Pinned Memory 与 KV Cache 卸载带宽 | [从 0 开始 vLLM](https://zyaochen.github.io/zero-to-vllm/)、[从 0 开始 SGLang](https://zyaochen.github.io/zero-to-sglang/) |
-| 分布式算法演进史、22 起跨层大停机逐分钟解剖、50 道开放架构推演题与 TLA+/DES 形式化仿真 | 本书聚焦一线值班排障、定量算术与 Runbook，协议理论、跨层全栈事故、评审推演与形式化仿真外链五卷编外体系 | [分布式算法演进录](https://zyaochen.github.io/distributed-algorithms/)、[世界级生产事故解剖录](https://zyaochen.github.io/outage-anatomy/)、[SRE 架构评审与故障推演](https://zyaochen.github.io/sre-review-drills/)、[可靠性形式化验证与故障仿真](https://zyaochen.github.io/reliability-verification/)、[生产故障现场取证与排障实录](https://zyaochen.github.io/sre-debugging-labs/) |
-
 ## 限制
 
 - **事实与数字全部来自公开资料**：处理器与总线规范（Intel/AMD/ARM、PCI-SIG、NVMe、UEFI、OCI）、SOSP / OSDI / EuroSys / FAST / NSDI 论文、Linux 内核与 Kubernetes 官方文档，以及公开发布的故障复盘报告；每处事实带内联引用，可直接核查。

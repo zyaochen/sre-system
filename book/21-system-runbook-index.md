@@ -194,7 +194,7 @@ $ for p in $(ps -eLo state,tid | awk '$1=="D"{print $2}'); do
 
 ### 3.6 症状 ⑥：AI 训练 `NCCL Watchdog Timeout`（600 s）系统侧定界
 
-万卡同步屏障下，单机异常即令全体健康卡空转 600 s 超时崩溃。排除跨机交换网（见 [`SRE-Network` NET-20](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)）后，在首个失联或慢 Rank 节点查五项：
+万卡同步屏障下，单机异常即令全体健康卡空转 600 s 超时崩溃。排除跨机交换网后，在首个失联或慢 Rank 节点查五项：
 1. **硬件掉卡与双比特 ECC**：`dmesg` 报 `Xid 79 / 48 / 95`，由自动化自愈流程立即 Cordon 隔离并拉起热备节点续训（见 `SYS-20`）。
 2. **高温/功耗墙降频慢卡**：`nvidia-smi -q -d PERFORMANCE` 见 `HW Thermal Slowdown: Active`，单卡半速拖垮全集群 Step 耗时。
 3. **PCIe 链路降速或 `SYS` 跨跳**：`lspci` `LnkSta` 掉速（如 Gen5 `x16` 掉 `x8`），或 GPU 与网卡跨 Socket（`SYS`）废掉 GPUDirect RDMA（见 `SYS-06/18`）。
@@ -309,8 +309,6 @@ $ for p in $(ps -eLo state,tid | awk '$1=="D"{print $2}'); do
 
 - [SYS-00｜索引｜SRE-System：地图、篇目与阅读路径](./README.md)：回到全书五层架构总图与按岗位定制的学习路线。
 - [SYS-22｜索引｜系统工程算术速查：七组公式、适用条件与复算脚本](./22-system-arithmetic.md)：对排障定界后的容量瓶颈用 `tools/arith.py` 做精确复算，覆盖锁扩展上限、脏页排空、EPT 开销与 Checkpoint 最优间隔。
-- 兄弟卷 [`SRE-Network` NET-21｜网络排障 Runbook 总表与公开网络事故案例库](https://zyaochen.github.io/sre-network/21-runbook-outage-index/)：当单机系统定界指向跨机网卡丢包、BGP 撤回、K8s `conntrack` 竞态或 RoCEv2 PFC 风暴时无缝衔接。
-- 兄弟卷 [`SRE-RunBook`](https://zyaochen.github.io/sre-runbook/)：查阅 On-call 升级机制、无指责 Postmortem 组织流程与季度混沌演练度量方法论。
 
 ## 参考文献
 
