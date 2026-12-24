@@ -168,7 +168,7 @@ $ sudo systemctl stop nvidia-dcgm && sudo nvidia-smi -r -i 2
 
 ### 3.1 万卡同步屏障木桶算术：`1 张` 慢卡如何拖垮 `9,999 张` 健康卡？
 
-混合并行每步反向传播末尾均有全局同步屏障（`AllReduce`，网络侧慢链路见 `SRE-Network` NET-20）。设 `10,000 张` H100 满频运行于 $`f_{\text{base}} = 1980\text{ MHz}`$，单步计算 $`T_{\text{comp}} = 1.20\text{ s}`$、暴露通信 $`T_{\text{comm}} = 0.30\text{ s}`$；`9,999 张` 健康卡基线耗时为 1.50 s（1.5 s）。一旦 `1 张` 卡因液冷微堵、硅脂干裂或 PSU 功耗刹车降频至 $`f_{\text{slow}}`$，其余 `9,999 张` 卡就会在 `ncclDevKernel_AllReduce` 自旋空等，`GPU-Util` 虚高至 100%：
+混合并行每步反向传播末尾均有全局同步屏障。设 `10,000 张` H100 满频运行于 $`f_{\text{base}} = 1980\text{ MHz}`$，单步计算 $`T_{\text{comp}} = 1.20\text{ s}`$、暴露通信 $`T_{\text{comm}} = 0.30\text{ s}`$；`9,999 张` 健康卡基线耗时为 1.50 s（1.5 s）。一旦 `1 张` 卡因液冷微堵、硅脂干裂或 PSU 功耗刹车降频至 $`f_{\text{slow}}`$，其余 `9,999 张` 卡就会在 `ncclDevKernel_AllReduce` 自旋空等，`GPU-Util` 虚高至 100%：
 
 $$T_{\text{step}}(f_{\text{slow}}) = 1.20\text{ s} \times \frac{1980}{f_{\text{slow}}} + 0.30\text{ s}$$
 

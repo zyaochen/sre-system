@@ -209,7 +209,7 @@ Machine (504GB total)
 ![跨 Socket 错配使 DMA 横穿 UPI 并丢掉 DDIO 加速](assets/06-numa-pcie-iommu/fig-05.svg)
 
 - **丢掉本地 `L3` DDIO 直写加速**：开启 Intel DDIO（Data Direct I/O）时，若接收缓冲区位于 `Socket 0` 本地内存，根复合体直接把网卡 DMA 数据写入 `Socket 0` 末级缓存 `L3`，本地核软中断直接命中 `L3`（约十余纳秒）而免去主存往返 [[6]](https://www.intel.com/content/dam/www/public/us/en/documents/technology-briefs/data-direct-i-o-technology-brief.pdf) [[20]](https://www.usenix.org/conference/atc20/presentation/farshin)。Intel 初始白皮书称写分配上限为 10% LLC，较新平台默认占用 2 路缓存 way。一旦缓冲区与消费线程落在远端 `Node 1`，`Socket 0` RC 无法把数据注入对端 `L3`，既污染本端 `L3` 又令远端 I/O 线程缓存未命中增至本地无争用场景的 20x（Farshin 等人实测），被迫走跨路互联读写远端内存。而在本地高吞吐下，若在途描述符超出 DDIO 可用缓存路数，还会触发 *Leaky DMA* 把未读包提前逐出 `L3` [[20]](https://www.usenix.org/conference/atc20/presentation/farshin)。
-- **双向挤占 UPI / Infinity Fabric 带宽**：跨路收包、读远端 NVMe 或喂远端 GPU 的流量全部压上跨槽互联通道，平白制造东西向拥塞（网卡多队列绑核详见 `SRE-Network`）。
+- **双向挤占 UPI / Infinity Fabric 带宽**：跨路收包、读远端 NVMe 或喂远端 GPU 的流量全部压上跨槽互联通道，平白制造东西向拥塞。
 
 ## 第 3 章 · IOMMU/SMMU 重映射、IOTLB 击落风暴与 ACS 损耗
 

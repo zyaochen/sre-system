@@ -11,7 +11,7 @@
 - **SR-IOV + VFIO 直通达 1.5–2.0 μs 延迟与 `0 核` 转发开销，但受制于 `IOMMU Group` 原子隔离与热迁移盲区；`vDPA` 解耦控制面与硬件数据面解决这一矛盾**。`VFIO` 强制同一 `IOMMU Group` 内所有非桥设备整体解绑宿主机驱动并锁死客户机内存 [[9]](https://docs.kernel.org/driver-api/vfio.html)。传统 `VF` 直通耦合厂商驱动且硬件 DMA 绕过 EPT 脏页追踪；Linux `vDPA` 让网卡硬件直跑标准 `Virtqueue`，控制面由内核拦截辅助热迁移 [[10]](https://www.redhat.com/en/blog/introduction-vdpa-kernel-framework)。
 - **定制 PCIe DPU（AWS Nitro / CIPU）剥离网络与存储栈，免除宿主机 `8%–16%` 物理核开销并统一虚拟机与裸金属架构**。DPU 向主板直接呈递硬件模拟的 NVMe 与 Virtio/ENA 设备，免去宿主机轮询物理核占用，零 Hypervisor 即可交付弹性裸金属 [[11]](https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/security-design-of-aws-nitro-system.html)。按本文示意路径开销模型，其均值 1.8 μs、`p99` 3.6 μs，较内核 `vhost-scsi` 的 20.0 μs 压低 82%。
 
-本篇从虚拟化 I/O 栈展开四个工程维度。执行与调度侧核算重型/轻量级 `VM-Exit`、内核 `vhost` 抢占与 `vhost-user` 100% 专核轮询隔离；地址与容量侧贯通 `GPA → HVA` 共享大页映射、`VFIO` 全量 `memlock` 锁页与 IOMMU 页表固定。持久化与吞吐侧对比五档路径的 4 KiB 均值/`p99` 延迟、队列深度与微突发丢包；隔离与防护侧审视 `IOMMU Group`、PCIe ACS、`vhost-user` 重连自愈与 DPU 固件安全芯片。文中容量用二进制 `B / KiB / MiB / GiB`，吞吐用十进制 `GB/s`（$`10^9\text{ B/s}`$）与 `Gbps`。跨机隧道封装（VXLAN / Geneve / EVPN）详见 `SRE-Network` NET-08，本篇聚焦宿主机内存共享、轮询核开销与 PCIe/DPU 硬件边界。
+本篇从虚拟化 I/O 栈展开四个工程维度。执行与调度侧核算重型/轻量级 `VM-Exit`、内核 `vhost` 抢占与 `vhost-user` 100% 专核轮询隔离；地址与容量侧贯通 `GPA → HVA` 共享大页映射、`VFIO` 全量 `memlock` 锁页与 IOMMU 页表固定。持久化与吞吐侧对比五档路径的 4 KiB 均值/`p99` 延迟、队列深度与微突发丢包；隔离与防护侧审视 `IOMMU Group`、PCIe ACS、`vhost-user` 重连自愈与 DPU 固件安全芯片。文中容量用二进制 `B / KiB / MiB / GiB`，吞吐用十进制 `GB/s`（$`10^9\text{ B/s}`$）与 `Gbps`。本篇聚焦宿主机内存共享、轮询核开销与 PCIe/DPU 硬件边界。
 
 ![I/O 虚拟化五档演进将 4 KiB 延迟从 45 μs 压至 1.8 μs](assets/08-virtio-vfio-offload/fig-01.svg)
 
