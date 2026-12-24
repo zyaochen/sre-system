@@ -64,7 +64,7 @@ void *addr = mmap(NULL, file_size, PROT_READ, MAP_SHARED, fd, 0);
 - **`L1` 显存池（`< 1 μs`）**：单卡 80–141 GB HBM3/HBM3e，承载当前活跃 Token 块。其中 H100 为 80 GB HBM3（`3.35 TB/s`），H200 为 141 GB HBM3e（`4.8 TB/s`）。
 - **`L2` 主机锁页内存（10–50 μs）**：单机 1–2 TiB DDR5，经 PCIe Gen5 x16 以 `cudaMemcpyAsync` 逐层异步换入，用第 $`l`$ 层计算隐藏第 $`l+1`$ 层搬移。按 `python3 tools/arith.py pcie 5 16` 复算，PCIe Gen5 x16 单向 63.015 GB/s、双向 126.031 GB/s。
 - **`L3` 本地全闪存阵列（0.2–2 ms）**：单机 `8×NVMe` RAID0 提供 30–60 TB 容量与 56.0 GB/s 聚合读带宽（`python3 tools/arith.py raid0 8 7.0 1.2`）。硬红线：必须控制读 `p99 < 2 ms`、块粒度 `>= 16 KiB` 且走 `cuFile` GDS 直通；若落入缓冲 I/O 污染 `L2` 内存或撞上 SSD GC 毛刺，加载耗时将反超 GPU 直接重算 Prefill。
-- **`L4` 远端 RDMA KV 池（1–5 ms）**：Mooncake [[2]](https://www.usenix.org/conference/fast25/presentation/qin) 与 `3FS` [[12]](https://github.com/deepseek-ai/3FS) 经 200–400 Gbps RoCE/IB 网卡拉取跨机内存与闪存（无损 RoCE 流控与拥塞治理见 `SRE-Network` NET-20）。
+- **`L4` 远端 RDMA KV 池（1–5 ms）**：Mooncake [[2]](https://www.usenix.org/conference/fast25/presentation/qin) 与 `3FS` [[12]](https://github.com/deepseek-ai/3FS) 经 200–400 Gbps RoCE/IB 网卡拉取跨机内存与闪存。
 
 ### 1.4 分布式训练周期性 Checkpoint 同步突写：千卡并发把 TB 级状态砸向并行存储
 

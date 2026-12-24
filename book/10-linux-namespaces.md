@@ -11,7 +11,7 @@
 - **未开 User Namespace 时容器 `uid 0` 即宿主机真 `root`，而 IPC `/dev/shm` 默认 64 MiB 是无 OOM 崩溃（退出码 135）的主因**。`CLONE_NEWUSER` 配合 Linux 5.12+ 的 `idmapped mounts` 可在免递归 `chown` 的前提下，将容器 `uid 0` 映射至宿主机非特权 UID（如 100000+），阻断 `CVE-2019-5736` 类覆写宿主机二进制逃逸 [[11]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/127-user-namespaces) [[12]](https://docs.kernel.org/filesystems/idmappings.html) [[13]](https://www.openwall.com/lists/oss-security/2019/02/11/2)。PyTorch `DataLoader` 或 Chromium 写满默认 64 MiB 的 `/dev/shm` 时，会在缺页路径收到 `SIGBUS`（退出码 135）崩溃退出且无 OOM 日志。
 - **容器进程清空不等于 Namespace 销毁，未关闭的 `/proc/<pid>/ns/*` 句柄与残留挂载会制造 Dying Namespace 内存泄露**。名字空间随 `ns_common.count` 归零才释放；探针漏关 `fd` 或 CNI 残留 `/var/run/netns/*` 挂载会让单空间平均 2.5 MiB 的 `net_namespace` Slab 与 Percpu 槽位常驻，4000 个残留实例即占用 9.77 GiB 内核内存并触发 `ENOMEM`。
 
-本篇从容器名字空间展开四个工程维度。隔离与防护侧剖析八大 Namespace 可见性边界、`pivot_root` 与 User Namespace 权限降级；执行与调度侧揭示 `/proc/cpuinfo` 失真引发的线程风暴与 `PID 1` 信号阻塞。地址与容量侧量化 `/dev/shm` 64 MiB 缺页 `SIGBUS`、僵尸 `task_struct` 槽位及 Dying Namespace 对 Slab/Percpu 池的蚕食；持久化与吞吐侧拆解共享子树传播风暴对容器启停吞吐的冲击。容器网络数据面（`veth`、网桥与 CNI）见兄弟书稿 `SRE-Network` NET-14，本篇聚焦宿主机内核对象生命周期与泄露治理。
+本篇从容器名字空间展开四个工程维度。隔离与防护侧剖析八大 Namespace 可见性边界、`pivot_root` 与 User Namespace 权限降级；执行与调度侧揭示 `/proc/cpuinfo` 失真引发的线程风暴与 `PID 1` 信号阻塞。地址与容量侧量化 `/dev/shm` 64 MiB 缺页 `SIGBUS`、僵尸 `task_struct` 槽位及 Dying Namespace 对 Slab/Percpu 池的蚕食；持久化与吞吐侧拆解共享子树传播风暴对容器启停吞吐的冲击。本篇聚焦宿主机内核对象生命周期与泄露治理。
 
 ![容器共享同一宿主机内核，八大名字空间仅裁剪进程可见视图](assets/10-linux-namespaces/fig-01.svg)
 
