@@ -8,7 +8,7 @@
 - **`cpuset` 绑核与 `cgroups v2` 配额防不住微架构「噪声邻居」，共享 L3 缓存与内存带宽导致在线 P99 翻 2–4 倍**。Google Borg 追踪研究（EuroSys 2020）显示生产（prod）级作业的 CPU 实际用量仅约其分配额度的 30%（内存约 65%），纯在线集群常见「CPU 声明达 75%、内存达 80%，全天实跑均值仅 18% 与 40%」的资源剪刀差 [[1]](https://doi.org/10.1145/3342195.3387517) [[2]](https://doi.org/10.1145/2741948.2741964)；直接填入流式离线任务后，即便物理核隔离，离线也会冲刷单 Socket 共享 L3 缓存（如 64 MiB）并推高 IMC 带宽排队（如越过 75% 拐点），导致在线 `CPI` 明显劣化（后文算例从 0.80 升至 2.50）[[3]](https://doi.org/10.1145/2749469.2749475) [[4]](https://dl.acm.org/doi/abs/10.1145/2465351.2465388)。
 - **Intel RDT（及 AMD PQoS / ARM MPAM）经 `/sys/fs/resctrl` 在硅片层硬切缓存与带宽，但整机 `CLOSID` 仅 8–16 个，严禁「一容器一目录」**。用 CAT 位掩码为在线 LS 分配 12 路 L3 中的 11 路（`0x7ff`）、将离线 BE 锁在低 2 路（`0x003`），再配 MBA（离线限流 `10%–20%`），可把在线本地 DRAM 读延迟锁在 `≤ 90 ns` [[5]](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) [[6]](https://docs.kernel.org/filesystems/resctrl.html)；因硬件 `CLOSID` 稀缺，顶层目录须按 QoS 聚合至 ≤8 组，单容器建组必报 `ENOSPC`。
 - **`SCHED_IDLE` 无法消除同物理核 SMT 争抢，Linux 6.12 主线 `sched_ext` 让内核调度进化为微秒级 BPF 策略**。CFS/EEVDF 下 `SCHED_IDLE` 仅压低权重，遇唤醒批处理或姊妹超线程争抢 ALU/L1d 仍出 1–4 ms 毛刺；Core Scheduling（`PR_SCHED_CORE`）虽能用 Cookie 驱逐异类同核线程，却因 `force_idle` 折损超线程算力 [[7]](https://docs.kernel.org/admin-guide/hw-vuln/core-scheduling.html) [[8]](https://lwn.net/Articles/861251/)。Linux 6.12 合入 `sched_ext`，支持以 eBPF 编写拓扑感知调度器（`scx_layered`、`scx_lavd`），可借 `scx_bpf_kick_cpu()` 快速触发核间抢占踢出离线（微秒级，典型 5–20 μs 量级），且配默认 30 s 内核看门狗自动卸载并回退原生调度器 [[9]](https://docs.kernel.org/scheduler/sched-ext.html) [[10]](https://lwn.net/Articles/922405/) [[11]](https://github.com/sched-ext/scx)。
-- **混部算力回收严禁篡改原生 `requests`，须以独立扩展资源发券并配齐「1 s 级 CPI/PSI 探测 → 毫秒级压制 → 秒级驱逐」控制环**。Koordinator 与 Volcano 按在线历史用量包络（可配高分位如 `P95`）扣减节点安全缓冲，签发 `kubernetes.io/batch-cpu` 与 `kubernetes.io/batch-memory`，防止污染 `requests` 令 HPA 失真 [[12]](https://koordinator.sh/) [[13]](https://volcano.sh/en/docs/)。其中 Koordinator 默认回收上限为 CPU 60% / 内存 65%（预留 40% / 35% 缓冲），成熟集群可按需收紧至 15%；节点代理每 1 s 巡检 PMU `CPI` 与 PSI，检出在线 `CPI > 1.5x` 基线或内存 `some avg10 > 10%` 即毫秒级压降离线 `cpu.max` 与 `MBA`，越过底线则秒级本地驱逐保住在线 SLO（参见 [`SRE-RunBook` SLO 数学规范](https://zyaochen.github.io/sre-runbook/02-slo-math/)）。
+- **混部算力回收严禁篡改原生 `requests`，须以独立扩展资源发券并配齐「1 s 级 CPI/PSI 探测 → 毫秒级压制 → 秒级驱逐」控制环**。Koordinator 与 Volcano 按在线历史用量包络（可配高分位如 `P95`）扣减节点安全缓冲，签发 `kubernetes.io/batch-cpu` 与 `kubernetes.io/batch-memory`，防止污染 `requests` 令 HPA 失真 [[12]](https://koordinator.sh/) [[13]](https://volcano.sh/en/docs/)。其中 Koordinator 默认回收上限为 CPU 60% / 内存 65%（预留 40% / 35% 缓冲），成熟集群可按需收紧至 15%；节点代理每 1 s 巡检 PMU `CPI` 与 PSI，检出在线 `CPI > 1.5x` 基线或内存 `some avg10 > 10%` 即毫秒级压降离线 `cpu.max` 与 `MBA`，越过底线则秒级本地驱逐保住在线 SLO。
 
 本篇将全书四个维度贯通至混部单机底层：执行与调度解决跨 SMT 干扰与 5–20 μs 绝对抢占；地址与容量切分 64 MiB L3 缓存路数与可回收 WorkingSet；持久化与吞吐管控 IMC 带宽排队与 20% 脏页同步墙；隔离与防护将 `resctrl`、`sched_ext` 看门狗与 `CPI2` 驱逐编织成确定性防线。
 
@@ -292,7 +292,7 @@ WorkingSet 180.0 GiB, available 76.0 GiB, margin +68.0 GiB
 
 - **第一级（`100 ms–1 s` 微架构软压制）**：在线 `CPI > 1.5x` 基线、LLC 未命中突增 > 2x 或单路带宽 > 75% 时，毫秒级收窄离线 `cpu.max`，并将 `be_batch` 的 MBA 从 `10%–20%` 压至最低 10%、CAT 锁死低 `2 路`（`0x003`）。
 - **第二级（1–3 s 异步回收与 I/O 限流）**：内存 `PSI some avg10 > 10%`、脏页逼近 20% 或内核共享内存锁（`zone->lock`、`lru_lock`）等待 > 5 ms 时，下调离线 `memory.high` 与 `io.max` [[21]](https://docs.kernel.org/admin-guide/cgroup-v2.html)。这可迫使离线自回收页缓存，免于触发波及在线的全局 Direct Reclaim（见 [SYS-03](./03-virtual-memory-oom.md)）。
-- **第三级（3–5 s 本地分级驱逐）**：压制 3 s 后若在线 SLO 错误预算仍快速消耗（见 [`SRE-RunBook` SLO 数学规范](https://zyaochen.github.io/sre-runbook/02-slo-math/)）或跌破内存硬水线，守护进程直接按低优先级与高带宽/高 WorkingSet 排序本地 `SIGKILL` 离线 `BE` 容器，秒级腾空内存与总线带宽。
+- **第三级（3–5 s 本地分级驱逐）**：压制 3 s 后若在线 SLO 错误预算仍快速消耗或跌破内存硬水线，守护进程直接按低优先级与高带宽/高 WorkingSet 排序本地 `SIGKILL` 离线 `BE` 容器，秒级腾空内存与总线带宽。
 
 在生产 Kubernetes 集群中申领 Koordinator 离线扩展算力并联动 `resctrl` / 动态压制的标准工作负载声明如下：
 
@@ -375,7 +375,6 @@ spec:
 - [SYS-14｜集群与混部｜Kubernetes 调度与拓扑对齐：打分流水线、CPU/Topology Manager 与调度吞吐](./14-k8s-scheduler-numa.md)：衔接中心拓扑打分与 Kubelet `CPU / Topology Manager` 绑核。
 - [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](./15-kubelet-qos-eviction.md)：厘清三级 QoS、WorkingSet 口径与节点驱逐水线。
 - [SYS-22｜索引｜系统工程算术速查：七组公式、适用条件与复算脚本](./22-system-arithmetic.md)：汇总 `CPI`、M/M/1 排队拐点、脏页排空与驱逐裕量复算公式。
-- [`SRE-RunBook`｜SLO 数学规范与错误预算燃烧率控制](https://zyaochen.github.io/sre-runbook/02-slo-math/)：将单机压制与驱逐阈值锚定到业务级延迟 SLO 错误预算。
 
 ## 参考文献
 

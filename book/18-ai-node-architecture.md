@@ -1,7 +1,7 @@
 # SYS-18｜AI 系统｜AI 节点系统解剖：HGX/NVL72 机内拓扑、内核驱动、锁页内存风暴与统一内存
 
 > 在 8 卡 HGX 服务器或 `GB200 NVL72` 超节点上，PCIe ACS 拦截或跨 Socket 错配可使 GPUDirect RDMA 吞吐下降 60%，漏启驱动守护进程会令 8 卡冷启动卡顿约 20 秒 或报 `Error 802`，多 Worker 锁页缓冲叠加 Fork CoW 可静默耗尽宿主机内存触发 OOM。
-> 本篇不重讲算子核函数（见 [`从 0 开始 GPU 优化`](https://zyaochen.github.io/zero-to-gpu/)）或跨机 RoCE/IB 拥塞（见 [`SRE-Network` NET-18/19](https://zyaochen.github.io/sre-network/18-ai-collective-traffic/)），专注拆解机内 PCIe/NUMA/NVLink 拓扑、驱动守护栈、锁页内存、UVM 换页与单卡多进程隔离。文中数据核对于 2026 年 12 月。
+> 本篇不重讲算子核函数或跨机 RoCE/IB 拥塞，专注拆解机内 PCIe/NUMA/NVLink 拓扑、驱动守护栈、锁页内存、UVM 换页与单卡多进程隔离。文中数据核对于 2026 年 12 月。
 
 ## 核心结论
 
@@ -81,7 +81,7 @@ $ for bdf in $(lspci -d 1000:c030 | awk '{print $1}'); do
 
 ### 1.4 Grace Hopper（GH200）与 GB200 NVL72：NVLink-C2C 与统一 NUMA
 
-面对万亿模型激活值卸载与百 `GiB` 级 `KV Cache` 换入换出（见 [`GPU-26`](https://zyaochen.github.io/zero-to-gpu/26-cxl/)），63.015 GB/s 的 PCIe Gen5 仍显局促。`Grace Hopper（GH200）` 与 `Grace Blackwell（GB200）` 移除了 CPU↔GPU 间的 PCIe 根桥，改用 NVLink-C2C 芯片级一致性互联 [[4]](https://resources.nvidia.com/en-us-blackwell-architecture) [[5]](https://developer.nvidia.com/blog/nvidia-grace-hopper-superchip-architecture-in-depth/)：
+面对万亿模型激活值卸载与百 `GiB` 级 `KV Cache` 换入换出，63.015 GB/s 的 PCIe Gen5 仍显局促。`Grace Hopper（GH200）` 与 `Grace Blackwell（GB200）` 移除了 CPU↔GPU 间的 PCIe 根桥，改用 NVLink-C2C 芯片级一致性互联 [[4]](https://resources.nvidia.com/en-us-blackwell-architecture) [[5]](https://developer.nvidia.com/blog/nvidia-grace-hopper-superchip-architecture-in-depth/)：
 
 1. **900 GB/s 硬件一致性链路**：Grace Arm CPU 与 Hopper/Blackwell GPU 间提供单向 450 GB/s、双向 900 GB/s 带宽（典型有效吞吐约 400–430 GB/s，访问延迟约 0.15–0.25 μs）。
 2. **统一系统页表与 `CPU-less` HBM NUMA 节点**：借硬件 ATS（地址翻译服务），CPU 与 GPU 逻辑上共享同一套系统页表。`numactl -H` 将 Grace 本地高达 480 GB LPDDR5X 显示为 CPU 侧 NUMA 节点（如 `Node 0`），而将 GPU 的 HBM3/HBM3e 显存暴露为独立的 `CPU-less` NUMA 节点（`Node 1..N`） [[5]](https://developer.nvidia.com/blog/nvidia-grace-hopper-superchip-architecture-in-depth/)。SM 核函数无需 `cudaHostAlloc` 锁页即可按缓存行一致性直访宿主 `malloc` 内存，空闲 HBM 亦可被操作系统作为一般内存分配使用。
@@ -285,8 +285,6 @@ $ nvidia-smi -q -i 0 | grep -A 2 "BAR1 Memory Usage"
 - [SYS-19｜AI 系统｜AI 存储与 Checkpoint 工程：数据供给瓶颈、GPUDirect Storage 与百 GB 秒级落盘](./19-ai-storage-checkpoint.md)：衔接本章 PCIe Switch 拓扑，打通 GDS 零拷贝落盘与秒级 Checkpoint。
 - [SYS-20｜AI 系统｜异构调度与万卡节点 SRE：DRA/MIG、DCGM 遥测、Xid/ECC 自愈、降频与静默损坏](./20-gpu-cluster-sre.md)：扩展至 K8s DRA 调度、DCGM 遥测与 Xid 硬件故障自愈。
 - [SYS-22｜索引｜系统工程算术速查：七组公式、适用条件与复算脚本](./22-system-arithmetic.md)：汇总 `pcie` 编码带宽与 `pinned` 锁页内存复算脚本。
-- [`从 0 开始 GPU 优化`（GPU-01 / 11 / 13 / 27）](https://zyaochen.github.io/zero-to-gpu/)：深入 SM Warp 调度、Tensor Core 核函数与多机集合通信算子流水线。
-- [`SRE-Network`（NET-18 / 19：AI 集合通信流量与 RoCEv2 无损网络）](https://zyaochen.github.io/sre-network/18-ai-collective-traffic/)：衔接机内 `PIX` 子树出口外的轨道优化胖树网络与 PFC/ECN 拥塞治理。
 
 ## 参考文献
 

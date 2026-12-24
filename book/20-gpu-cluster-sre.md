@@ -1,7 +1,7 @@
 # SYS-20｜AI 系统｜异构调度与万卡节点 SRE：DRA/MIG、DCGM 遥测、Xid/ECC 自愈、降频与静默损坏
 
 > 单机 99.9% 可用的 GPU 服务器在 16,384 卡同步训练集群里会把平均无故障间隔压缩到 3.09 h；异构运维需要同时解决 `Device Plugin` 拓扑盲分、`Xid` 软硬故障分流、HBM3 行重映射重置窗口，以及降频慢卡与零报错静默数据损坏（SDC）。
-> 本篇不重讲机内 PCIe/BAR1 与驱动栈（见 [SYS-18](./18-ai-node-architecture.md)）、GPUDirect Storage 与异步快照（见 [SYS-19](./19-ai-storage-checkpoint.md)）或跨机慢链路隔离（见 [`SRE-Network` NET-20](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)），专注拆解 K8s `DRA`/`MIG` 编排、硬件 RAS、慢卡与 SDC 防御及节点三级自愈。文中数据核对于 2026 年 12 月。
+> 本篇不重讲机内 PCIe/BAR1 与驱动栈（见 [SYS-18](./18-ai-node-architecture.md)）、GPUDirect Storage 与异步快照（见 [SYS-19](./19-ai-storage-checkpoint.md)）或跨机慢链路隔离，专注拆解 K8s `DRA`/`MIG` 编排、硬件 RAS、慢卡与 SDC 防御及节点三级自愈。文中数据核对于 2026 年 12 月。
 
 ## 核心结论
 
@@ -168,7 +168,7 @@ $ sudo systemctl stop nvidia-dcgm && sudo nvidia-smi -r -i 2
 
 ### 3.1 万卡同步屏障木桶算术：`1 张` 慢卡如何拖垮 `9,999 张` 健康卡？
 
-混合并行每步反向传播末尾均有全局同步屏障（`AllReduce`，网络侧慢链路见 [`SRE-Network` NET-20](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)）。设 `10,000 张` H100 满频运行于 $`f_{\text{base}} = 1980\text{ MHz}`$，单步计算 $`T_{\text{comp}} = 1.20\text{ s}`$、暴露通信 $`T_{\text{comm}} = 0.30\text{ s}`$；`9,999 张` 健康卡基线耗时为 1.50 s（1.5 s）。一旦 `1 张` 卡因液冷微堵、硅脂干裂或 PSU 功耗刹车降频至 $`f_{\text{slow}}`$，其余 `9,999 张` 卡就会在 `ncclDevKernel_AllReduce` 自旋空等，`GPU-Util` 虚高至 100%：
+混合并行每步反向传播末尾均有全局同步屏障（`AllReduce`，网络侧慢链路见 `SRE-Network` NET-20）。设 `10,000 张` H100 满频运行于 $`f_{\text{base}} = 1980\text{ MHz}`$，单步计算 $`T_{\text{comp}} = 1.20\text{ s}`$、暴露通信 $`T_{\text{comm}} = 0.30\text{ s}`$；`9,999 张` 健康卡基线耗时为 1.50 s（1.5 s）。一旦 `1 张` 卡因液冷微堵、硅脂干裂或 PSU 功耗刹车降频至 $`f_{\text{slow}}`$，其余 `9,999 张` 卡就会在 `ncclDevKernel_AllReduce` 自旋空等，`GPU-Util` 虚高至 100%：
 
 $$T_{\text{step}}(f_{\text{slow}}) = 1.20\text{ s} \times \frac{1980}{f_{\text{slow}}} + 0.30\text{ s}$$
 
@@ -325,10 +325,6 @@ def verify_golden_gemm(dev_id: int, golden_sha256: str, bursts: int = 15, inner:
 - [SYS-18｜AI 系统｜AI 节点系统解剖：HGX/NVL72 机内拓扑、内核驱动、锁页内存风暴与统一内存](./18-ai-node-architecture.md)：补齐机内 PCIe Switch `PIX/SYS` 路径、GSP 守护进程与 CUDA MPS 故障传播细节。
 - [SYS-19｜AI 系统｜AI 存储与 Checkpoint 工程：数据供给瓶颈、GPUDirect Storage 与百 GB 秒级落盘](./19-ai-storage-checkpoint.md)：衔接 `MTBF 3.09 h` 与 SDC 回滚所需的异步秒级快照工程。
 - [SYS-21｜索引｜系统排障 Runbook 总表与系统级故障案例库](./21-system-runbook-index.md)：汇总全书从内核、容器到万卡异构节点的跨层排障总表。
-- [`SRE-Network`（NET-20：AI 万卡集群网络 SRE 与慢链路自愈）](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)：覆盖 `400G/800G` 光模块闪断、PFC 死锁与通信侧慢节点隔离。
-- [`从 0 开始 GPU 优化`（GPU 系列）](https://zyaochen.github.io/zero-to-gpu/)：深入 SM Warp 调度、Tensor Core 核函数与集合通信算子流水线。
-- [CTL-18｜GPU 功耗墙与热降频](https://zyaochen.github.io/sre-control/18-gpu-power-thermal-throttling/)（SRE-Control）：功耗墙与热降频在同步训练中的慢节点放大
-- [FAC-18｜GPU 机群硬件故障统计](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)（SRE-Facility）：公开训练报告中的 GPU 中断来源与备机比例
 
 ## 参考文献
 

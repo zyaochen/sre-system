@@ -64,7 +64,7 @@ void *addr = mmap(NULL, file_size, PROT_READ, MAP_SHARED, fd, 0);
 - **`L1` 显存池（`< 1 μs`）**：单卡 80–141 GB HBM3/HBM3e，承载当前活跃 Token 块。其中 H100 为 80 GB HBM3（`3.35 TB/s`），H200 为 141 GB HBM3e（`4.8 TB/s`）。
 - **`L2` 主机锁页内存（10–50 μs）**：单机 1–2 TiB DDR5，经 PCIe Gen5 x16 以 `cudaMemcpyAsync` 逐层异步换入，用第 $`l`$ 层计算隐藏第 $`l+1`$ 层搬移。按 `python3 tools/arith.py pcie 5 16` 复算，PCIe Gen5 x16 单向 63.015 GB/s、双向 126.031 GB/s。
 - **`L3` 本地全闪存阵列（0.2–2 ms）**：单机 `8×NVMe` RAID0 提供 30–60 TB 容量与 56.0 GB/s 聚合读带宽（`python3 tools/arith.py raid0 8 7.0 1.2`）。硬红线：必须控制读 `p99 < 2 ms`、块粒度 `>= 16 KiB` 且走 `cuFile` GDS 直通；若落入缓冲 I/O 污染 `L2` 内存或撞上 SSD GC 毛刺，加载耗时将反超 GPU 直接重算 Prefill。
-- **`L4` 远端 RDMA KV 池（1–5 ms）**：Mooncake [[2]](https://www.usenix.org/conference/fast25/presentation/qin) 与 `3FS` [[12]](https://github.com/deepseek-ai/3FS) 经 200–400 Gbps RoCE/IB 网卡拉取跨机内存与闪存（无损 RoCE 流控与拥塞治理见 [`SRE-Network` NET-20](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)）。
+- **`L4` 远端 RDMA KV 池（1–5 ms）**：Mooncake [[2]](https://www.usenix.org/conference/fast25/presentation/qin) 与 `3FS` [[12]](https://github.com/deepseek-ai/3FS) 经 200–400 Gbps RoCE/IB 网卡拉取跨机内存与闪存（无损 RoCE 流控与拥塞治理见 `SRE-Network` NET-20）。
 
 ### 1.4 分布式训练周期性 Checkpoint 同步突写：千卡并发把 TB 级状态砸向并行存储
 
@@ -307,7 +307,6 @@ $ lfs df -h /mnt/lustre && lfs df -i /mnt/lustre      # 巡检单颗 OST 容量�
 - [SYS-06｜硬件与虚拟化｜服务器拓扑：多路 NUMA、PCIe 根复合体、IOMMU 与跨跳带宽陷阱](./06-numa-pcie-iommu.md)：PCIe Gen5 带宽核算、Root Complex P2P 瓶颈与 `iommu=pt` 透传原理。
 - [SYS-15｜kubelet 资源治理](./15-kubelet-qos-eviction.md) 与 [SYS-17｜云原生存储栈](./17-cloud-native-storage.md)：容器文件页计费诱发 Kubelet 驱逐及本地 `8×NVMe` RAID0 年化故障率权衡。
 - [SYS-18｜AI 节点系统解剖](./18-ai-node-architecture.md)、[SYS-20｜异构调度与万卡节点 SRE](./20-gpu-cluster-sre.md) 与 [SYS-22｜系统工程算术速查](./22-system-arithmetic.md)：HGX PCIe Switch 机内拓扑、Pinned Memory 风暴、硬件故障自愈及 `ckpt`/`mtbf` 公式复算。
-- [CTL-19｜训练作业控制](https://zyaochen.github.io/sre-control/19-training-job-control/)（SRE-Control）：Young/Daly 最优 Checkpoint 间隔与自动重启预算
 
 ## 参考文献
 

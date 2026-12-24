@@ -11,7 +11,7 @@
 - **`runc` 只是创完即退的瞬态工具，每 Pod 驻留的 `containerd-shim-runc-v2` 才是 `containerd` 热升级零杀容器的支点**。自 Kubernetes 1.24 移除 `dockershim` 后 [[11]](https://kubernetes.io/blog/2022/02/17/dockershim-faq/)，`runc` 按 OCI Runtime Spec `v1.2`（`config.json`）拉起容器后即退出 [[12]](https://github.com/opencontainers/runtime-spec) [[13]](https://github.com/opencontainers/runc)。常驻约 8~12 MiB 的 `shim-runc-v2` 以 `subreaper` 身份接管容器父进程、stdio 管道与退出码，保障重启 `containerd` 不影响业务容器 [[14]](https://github.com/containerd/containerd/blob/main/core/runtime/v2/README.md)。纯 C 实现的 `crun` 进一步省去了语言运行时开销，在官方 100 次串行 `/bin/true` 基准中总耗时仅 1.69 s（较 `runc` 的 3.34 s 缩短 49.4%）[[15]](https://github.com/containers/crun)。
 - **线上绝大多数 `PLEG is not healthy` 根因在下层慢盘 I/O、CNI 锁或驱动脑裂，而非 Kubelet 缺陷**。Generic PLEG 每 1 s 调 CRI 轮询沙箱，一旦 `containerd` 因解压、Copy-up 或锁争用停滞超 180 s（`3m0s`）即置节点 `NotReady` [[16]](https://github.com/kubernetes/design-proposals-archive/blob/main/node/pod-lifecycle-event-generator.md)。Evented PLEG（`KEP-3386`）于 `v1.26` 引入 Alpha、`v1.27` 试升 Beta、`v1.30` 回退 Alpha，借 CRI 事件流加速状态感知：早期实现曾将备用保障 Relist 拉宽至 300 s，`v1.37` 起收窄为仅对容器终止事件触发单 Pod 立即 Relist，保留原有全局轮询周期 [[17]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/3386-kubelet-evented-pleg)。此外，`kubelet` 与 `containerd` 必须统一 `SystemdCgroup = true` 以防双轨驱逐 [[18]](https://kubernetes.io/docs/setup/production-environment/container-runtimes/#cgroup-drivers)。
 
-本篇从四个工程维度展开：持久化与吞吐侧剖析 OCI 寻址、OverlayFS Copy-up 写放大、40 层查找延迟及 `EROFS + fscache` 数据面；执行与调度侧拆解 `shim-runc-v2` 托管、`runc`/`youki`/`crun` 启动开销与 PLEG 阻塞链。地址与容量侧量化跨容器共享 Page Cache、`upperdir`（`nodefs`/`imagefs`）膨胀水线与 `shim` 内存；隔离与防护侧建立 `SystemdCgroup` 单一写入者约束、只读根视图与懒加载降级策略。CNI 网络数据面详见 [`SRE-Network` NET-14](https://zyaochen.github.io/sre-network/14-container-cni/)，内存 `WorkingSet` 驱逐详见 `SYS-15`。
+本篇从四个工程维度展开：持久化与吞吐侧剖析 OCI 寻址、OverlayFS Copy-up 写放大、40 层查找延迟及 `EROFS + fscache` 数据面；执行与调度侧拆解 `shim-runc-v2` 托管、`runc`/`youki`/`crun` 启动开销与 PLEG 阻塞链。地址与容量侧量化跨容器共享 Page Cache、`upperdir`（`nodefs`/`imagefs`）膨胀水线与 `shim` 内存；隔离与防护侧建立 `SystemdCgroup` 单一写入者约束、只读根视图与懒加载降级策略。CNI 网络数据面详见 `SRE-Network` NET-14，内存 `WorkingSet` 驱逐详见 `SYS-15`。
 
 | 章节 | 回答的线上问题 | 核心规范与内核机制 | 首选观测命令 |
 |---|---|---|---|
@@ -287,7 +287,6 @@ func (g *GenericPLEG) Healthy() (bool, error) {
 - [SYS-13｜容器运行时｜强隔离与安全沙箱：seccomp/Landlock、gVisor、Kata 与 Firecracker 微虚机](./13-sandbox-microvm.md)：看 Kata 与 Firecracker 如何基于 `shim-v2` 协议把低层运行时替换为微虚机沙箱。
 - [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](./15-kubelet-qos-eviction.md)：详解 Kubelet `nodefs` / `imagefs` 驱逐判据与内存 `WorkingSet` 水线。
 - [SYS-17｜集群与混部｜云原生存储栈：CSI 挂载生命周期、本地 NVMe RAID0、分布式存储元数据与 I/O 隔离](./17-cloud-native-storage.md)：展开有状态负载挂载 CSI Volume 绕过 OverlayFS 后的完整存储栈。
-- [`SRE-Network` NET-14｜容器网络与 CNI 数据面](https://zyaochen.github.io/sre-network/14-container-cni/)：跨书补齐 `RunPodSandbox` 调用 CNI 配置网卡与路由的完整网络路径。
 
 ## 参考文献
 
