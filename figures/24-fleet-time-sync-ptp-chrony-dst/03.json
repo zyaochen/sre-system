@@ -1,0 +1,52 @@
+{
+  "type": "bars",
+  "title": "断源 24 h 漂移横跨七个数量级，普通主板晶振撑不过租约",
+  "subtitle": "横轴采用 log10 对数刻度（单位：us），对比七类振荡器在失去上游授时 24 h 后的自由漂移量",
+  "source": "来源：NIST SP 1065、Meta Time Card 规格与 calc/24.py 模型 1 算例",
+  "unit": " us",
+  "log": true,
+  "rows": [
+    {
+      "label": "微型铷原子钟 MAC (0.01 ppb)",
+      "value": 0.864,
+      "tone": "good",
+      "note": "24 h 仅漂 0.864 us (< 1 us 保持)"
+    },
+    {
+      "label": "芯片级原子钟 CSAC (1 ppb)",
+      "value": 86.4,
+      "tone": "good",
+      "note": "100 us SLA 可坚持 27.78 h"
+    },
+    {
+      "label": "机房恒温晶振 OCXO (50 ppb)",
+      "value": 4320,
+      "tone": "main",
+      "note": "24 h 漂 4.32 ms，100 us 保持 33.3 min"
+    },
+    {
+      "label": "温补晶振 TCXO (2.0 ppm)",
+      "value": 172800,
+      "tone": "contrast",
+      "note": "24 h 漂 172.8 ms，100 us 保持 50 s"
+    },
+    {
+      "label": "优质常温主板 XO (20 ppm)",
+      "value": 1728000,
+      "tone": "base",
+      "note": "24 h 漂 1.728 s，1 h 漂 72 ms"
+    },
+    {
+      "label": "常规服务器主板 XO (50 ppm)",
+      "value": 4320000,
+      "tone": "risk",
+      "note": "24 h 漂 4.32 s，双机反向 1.39 h 破 500 ms 租约"
+    },
+    {
+      "label": "老化/高温主板 XO (100 ppm)",
+      "value": 8640000,
+      "tone": "risk",
+      "note": "24 h 漂 8.64 s，1 h 即漂 360 ms"
+    }
+  ]
+}

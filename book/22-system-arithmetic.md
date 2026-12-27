@@ -1,7 +1,7 @@
 # SYS-22｜索引｜系统工程算术速查：七组公式、适用条件与复算脚本
 
 > 多数容量事故并非源于冷门内核缺陷，而是把十进制 `GB/s` 当二进制 `GiB/s`、在 85% 利用率下线性外推排队时延、把 16 线程共享的 200 ms CFS 配额误判为不节流，或漏算 1024 节点串联后跌至 42.77 小时的集群 MTBF。
-> 本篇将 `SYS-01` 至 `SYS-20` 的 20 条定量模型浓缩为七组公式、适用与失效边界、2026 延迟量级速查表，以及 `tools/arith.py` 通用命令行与逐章对账脚本 `calc/01.py`–`calc/20.py`，供容量评审与架构核算直接复核。数据与脚本核对于 2026 年 12 月。
+> 本篇将 `SYS-01` 至 `SYS-20`、`SYS-23` 与 `SYS-24` 的 25 条定量模型浓缩为系统工程公式、适用与失效边界、2026 延迟量级速查表，以及 `tools/arith.py` 通用命令行与逐章对账脚本 `calc/01.py`–`calc/20.py`、`calc/23.py`、`calc/24.py`，供容量评审与架构核算直接复核。数据与脚本核对于 2026 年 12 月。
 
 ## 核心结论
 
@@ -10,7 +10,7 @@
 - **稳态均值掩盖不了毫秒级配额秒空与秒级同步回写墙**。Little 定律算出 300.0 仅是均值；`200 ms / 100 ms`（等效 2.00 核）遇 16 线程齐跑 12.50 ms 即耗尽并冻结 87.50 ms [[4]](https://docs.kernel.org/scheduler/sched-bwc.html)；256 GiB 内存撞 20% 脏页墙（51.20 GiB）后按 1500 MiB/s 刷盘需排空 34.95 s [[5]](https://docs.kernel.org/admin-guide/sysctl/vm.html)。
 - **条带与集群规模翻倍，串联失效率同步倍增**。8 盘（单盘 7.0 GB/s、AFR 1.2%）组 `RAID0` 得 56.0 GB/s，年故障率却升至 9.21% [[6]](https://doi.org/10.1145/50202.50214) [[7]](https://doi.org/10.1145/176979.176981)。单机 MTBF 43800 小时（5 年）扩至 1024 台后降至 42.77 小时，在单次存盘开销 `C = 2 min` 下按 Young-Daly 一阶公式每 101.3 min 存盘 [[8]](https://doi.org/10.1145/361147.361115) [[9]](https://doi.org/10.1016/j.future.2004.11.016)。
 
-仓库内置 `tools/arith.py` 仅依赖标准库（单测 `python3 -m unittest discover -s tools`），同时在 `calc/01.py` 至 `calc/20.py` 提供与 `SYS-01`–`SYS-20` 正文逐篇对账的独立可执行脚本（支持无参打印文本报告、`--selftest` 断言自检与 `--json` 输出；批量校验可运行 `for f in calc/[0-9][0-9].py; do python3 "$f" --selftest; done`）。`tools/arith.py` 的 20 个子命令速查路由如下：
+仓库内置 `tools/arith.py` 仅依赖标准库（单测 `python3 -m unittest discover -s tools`），同时在 `calc/01.py` 至 `calc/20.py`、`calc/23.py`、`calc/24.py` 提供与全部 22 篇正文逐篇对账的独立可执行脚本（支持无参打印文本报告、`--selftest` 断言自检与 `--json` 输出；批量校验可运行 `python3 tools/arith.py run all`）。`tools/arith.py` 的 25 个子命令速查路由如下：
 
 | 组 | 子命令与参数签名 | 核心输出 | 失效与警戒拐点 | 主篇章 |
 |---|---|---|---|---|
@@ -34,6 +34,11 @@
 | 六 | `pinned <workers> <buf_mib> <gpus>` | 宿主机锁页内存 `GiB` | 缓存池保留峰值；须加 RDMA 锁页 | [SYS-18](./18-ai-node-architecture.md) |
 | 七 | `ckpt <params_b> <b_per_p> <bw_gb_s>` | 状态体积、同步写耗时 | 碎文件卡 MDS；两级异步转储解耦 | [SYS-19](./19-ai-storage-checkpoint.md) |
 | 七 | `mtbf <nodes> <node_mtbf_h> [ckpt_min]` | 集群 MTBF、最优存盘分 | `C` 逼近 MTBF 时须用高阶修正式 | [SYS-20](./20-gpu-cluster-sre.md) |
+| 扩展 | `rollout <hosts> <batch> <off_s> <ver_s> [win_h] [can_d]` | 批次数、稳态时长、总工期 | 有状态池瓶颈在追平而非重启 | [SYS-23](./23-fleet-kernel-os-upgrades.md) |
+| 扩展 | `soak <lambda_per_host_h> <hosts> <hours>` | 暴露量、捕获率、95% 暴露量 | 需对照压测才可捕捉静默回归 | [SYS-23](./23-fleet-kernel-os-upgrades.md) |
+| 扩展 | `drift <ppm> <hours> [budget_ms]` | 自由漂移量、击穿保护带时长 | 双机反相相对漂移按 2 倍算 | [SYS-24](./24-fleet-time-sync-ptp-chrony-dst.md) |
+| 扩展 | `slew <offset_ms> <slew_ppm>` | 平滑调频收敛耗时 `s`/`min` | 运行期禁 Step，金融库限 1,000 ppm | [SYS-24](./24-fleet-time-sync-ptp-chrony-dst.md) |
+| 扩展 | `smear <leap_s> <window_h>` | 线性/余弦频偏、午夜 UTC 偏差 | 跨池混跑 Smear/UTC 裂开 500 ms | [SYS-24](./24-fleet-time-sync-ptp-chrony-dst.md) |
 
 ---
 
@@ -447,6 +452,47 @@ $$
 ```bash
 $ python3 tools/arith.py mtbf 1024 43800 2
 cluster MTBF 42.77 h, Young-Daly optimal ckpt every 101.3 min
+```
+
+### 7.3 机群内核升级工期与浸泡捕获率（`rollout` / `soak` · `calc/23.py`）
+
+- **① 数学表达式**：设稳态待升级主机数为 $`H`$、单批并发上限 $`B`$、单机离线耗时 $`T_{\text{off}}`$（`s`）、批间复核 $`T_{\text{ver}}`$（`s`）、每日变更窗 $`W_{\text{day}}`$（`h`）及金丝雀固定历时 $`D_{\text{can}}`$（`d`）；泊松罕见崩溃率为 $`\lambda`$（次/(台·h)）、浸泡主机 $`N`$ 与时长 $`t`$（`h`）：
+
+$$
+K = \left\lceil \frac{H}{B} \right\rceil, \qquad D_{\text{total}} = D_{\text{can}} + \frac{K (T_{\text{off}} + T_{\text{ver}})}{3600 \cdot W_{\text{day}}}, \qquad P_{\text{detect}} = 1 - e^{-\lambda N t}
+$$
+
+- **② 物理口径与边界**：10,000 台机群扣除 5 轮 1,611 台金丝雀（5.0 d）余 8,389 台，在 125 台/批、`kexec` 离线 295 s 与 900 s 复核下需 68 批（稳态 22.6 h，总计 7.8 天）；百台浸泡 24 h（2,400 台·h）对 $`\lambda = 0.002`$ 崩溃捕获率达 99.18%（越过 1,498 台·h 的 95% 线）。完整四模型见 [SYS-23](./23-fleet-kernel-os-upgrades.md) 与 `calc/23.py`。
+- **③ 复算与输出**：
+
+```bash
+$ python3 tools/arith.py rollout 8389 125 295 900 8 5
+68 batches, steady exec 22.6 h, total 7.8 calendar days
+
+$ python3 tools/arith.py soak 0.002 100 24
+exposure 2400 host-h, P(detect) 99.18%, E_95 1498 host-h
+```
+
+### 7.4 机群晶振漂移、调频收敛与闰秒 Smear（`drift` / `slew` / `smear` · `calc/24.py`）
+
+- **① 数学表达式**：设晶振频偏 $`f_{\text{ppm}}`$、断源时长 $`T`$（`s`）、安全保护带 $`B_{\text{ms}}`$、偏移量 $`\Delta`$（`s`）、调频速率 $`r_{\text{ppm}}`$、闰秒量 $`\Delta t`$（`s`）与摊平窗口 $`W`$（`s`）：
+
+$$
+\Delta_{\text{drift}} = f_{\text{ppm}} \cdot 10^{-6} \cdot T, \qquad T_{\text{slew}} = \frac{|\Delta|}{r_{\text{ppm}} \cdot 10^{-6}}, \qquad r_{\text{lin}} = \frac{\Delta t}{W}, \qquad r_{\text{cos,peak}} = \frac{\pi \Delta t}{2 W}
+$$
+
+- **② 物理口径与边界**：50 ppm 主板晶振断源 24 h 漂移 4,320.0 ms（双机反相相对 100 ppm 仅 1.39 h 击穿 500 ms 租约）；500 ppm 限速修正 1,000 ms 偏移需 2,000.0 s（33.33 min）；+1 s 正闰秒经 24 h 居中线性 Smear 频偏仅 11.574 ppm（余弦峰值 18.181 ppm），但午夜相对未 Smear UTC 节点裂开 500.0 ms。全链路硬件 PTP 误差分解（0.57 us vs 软件 NTP 450.10 us）与四模型见 [SYS-24](./24-fleet-time-sync-ptp-chrony-dst.md) 与 `calc/24.py`。
+- **③ 复算与输出**：
+
+```bash
+$ python3 tools/arith.py drift 50 24 500
+drift 4320.000 ms (4320000.0 us), breach 500 ms in 10000.0 s (2.78 h)
+
+$ python3 tools/arith.py slew 1000 500
+slew duration 2000.00 s (33.33 min)
+
+$ python3 tools/arith.py smear 1 24
+linear 11.574 ppm, cosine peak 18.181 ppm, centered peak offset +/-500.0 ms vs UTC
 ```
 
 ---

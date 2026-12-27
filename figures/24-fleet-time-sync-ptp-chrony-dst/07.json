@@ -1,0 +1,101 @@
+{
+  "type": "graph",
+  "title": "防 GNSS 干扰与单点投毒须组合多星座、铷钟保持与跨中心光纤互校",
+  "subtitle": "消除单颗卫星欺骗与单机房天馈中断的纵深防线：多星座防欺骗 + 原子钟保持 + 跨 DC 互校 + 4–5 源投票",
+  "source": "来源：NIST IR 8323r1 PNT 韧性框架、Meta Time Card 与 RFC 5905 选源算法整理",
+  "stages": [
+    {
+      "name": "物理层抗干扰",
+      "nodes": [
+        {
+          "id": "ant",
+          "title": "多星座抗遮挡天线",
+          "sub": "GPS+Galileo+北斗 双频",
+          "tone": "main"
+        },
+        {
+          "id": "spoof",
+          "title": "欺骗与干扰检测",
+          "sub": "C/N0 突跳与位置固定校验",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "本地 Holdover",
+      "nodes": [
+        {
+          "id": "rb",
+          "title": "Time Card + 铷钟 MAC",
+          "sub": "GNSS 断联 24 h 飘 < 1 us",
+          "tone": "good",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "跨机房交叉校验",
+      "nodes": [
+        {
+          "id": "fiber",
+          "title": "跨 DC 光纤 PTP/NTP 互校",
+          "sub": "隔离单园区卫星干扰域",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "宿主机投票防线",
+      "nodes": [
+        {
+          "id": "marzullo",
+          "title": "chronyd 4-5 源 Marzullo",
+          "sub": "minsources 3 剔除错源",
+          "tone": "good"
+        },
+        {
+          "id": "alert",
+          "title": "异常隔离与告警",
+          "sub": "失步超阈值阻断租约写入",
+          "tone": "risk"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "ant",
+      "to": "spoof"
+    },
+    {
+      "from": "spoof",
+      "to": "rb",
+      "tone": "good"
+    },
+    {
+      "from": "spoof",
+      "to": "fiber",
+      "tone": "risk",
+      "dashed": true
+    },
+    {
+      "from": "rb",
+      "to": "fiber"
+    },
+    {
+      "from": "rb",
+      "to": "marzullo"
+    },
+    {
+      "from": "fiber",
+      "to": "marzullo"
+    },
+    {
+      "from": "marzullo",
+      "to": "alert",
+      "label": "失锁",
+      "tone": "risk",
+      "dashed": true
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 681" width="1200" height="681">
+<rect x="0" y="0" width="1200" height="681" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">IEEE 1588 PTP 靠四时间戳与 TC 驻留补偿剥离交换机排队抖动</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">两步模式（Two-Step）下 Grandmaster、透明时钟交换机与宿主机网卡 PHC 的完整测量闭环</text>
+<line x1="180" y1="186" x2="180" y2="617" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Grandmaster</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">GNSS+铷钟主时钟</text>
+<line x1="460" y1="186" x2="460" y2="617" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">PTP TC/BC 交换机</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">硬件驻留时间累加</text>
+<line x1="740" y1="186" x2="740" y2="617" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">宿主机 NIC PHC</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">PHY/MAC 硬件时间戳</text>
+<line x1="1020" y1="186" x2="1020" y2="617" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">ptp4l + phc2sys</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">PI 伺服与系统同步</text>
+<rect x="40" y="204" width="249" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="164.5" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段 1：下行测量与交换机排队驻留剥离</text>
+<line x1="297" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">发 Sync 报文（网卡记录精准发包时刻</text>
+<text x="190" y="274.6" font-size="13" fill="#1F2329">t1）</text>
+<polyline points="180,283 448,283" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,277 458,283 448,289" fill="#8F959E"/>
+<text x="470" y="315.6" font-size="13" fill="#1F2329">转发 Sync 并累加排队驻留至</text>
+<text x="470" y="335.6" font-size="13" fill="#1F2329">CorrectionField (c1)</text>
+<polyline points="460,344 728,344" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,338 738,344 728,350" fill="#8F959E"/>
+<text x="190" y="376.6" font-size="13" fill="#1F2329">Follow_Up 携带精确 t1；网卡记录</text>
+<text x="190" y="396.6" font-size="13" fill="#1F2329">Sync 抵达 t2</text>
+<polyline points="180,405 728,405" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,399 738,405 728,411" fill="#8F959E"/>
+<rect x="40" y="421" width="261.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="170.9" y="437.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段 2：上行路径延时测量与本地伺服收敛</text>
+<line x1="309.8" y1="433" x2="1160" y2="433" stroke="#EFF0F1" stroke-width="1"/>
+<text x="730" y="471.6" font-size="13" fill="#1F2329" text-anchor="end">发 Delay_Req（硬件记录发包时刻 t3）</text>
+<polyline points="740,480 472,480" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="472,474 462,480 472,486" fill="#8F959E"/>
+<text x="450" y="512.5" font-size="13" fill="#1F2329" text-anchor="end">转发 Delay_Req 并累加驻留时间 c2</text>
+<polyline points="460,521 192,521" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="192,515 182,521 192,527" fill="#8F959E"/>
+<text x="190" y="553.5" font-size="13" fill="#1F2329">Delay_Resp 返回收包时刻 t4 与 c2</text>
+<polyline points="180,562 728,562" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="728,556 738,562 728,568" fill="#8F959E"/>
+<text x="750" y="594.5" font-size="13" fill="#1F2329">算 offset 并伺服调 PHC→内核</text>
+<polyline points="740,603 1008,603" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="1008,597 1018,603 1008,609" fill="#8F959E"/>
+<text x="40" y="657" font-size="12" fill="#646A73" data-role="source">来源：IEEE 1588-2019 标准与 Linux kernel SO_TIMESTAMPING / linuxptp 文档</text>
+</svg>

@@ -1,0 +1,58 @@
+{
+  "type": "tree",
+  "title": "时间异常排查先判时钟源退化、再分网络非对称与策略分裂",
+  "subtitle": "值班收到偏移告警、分布式锁异常或 cron 漏跑时的三层定界决策树",
+  "source": "来源：本文第 1–6 章内核时钟源、PTP/NTP 与闰秒/DST 排障流程整理",
+  "root": {
+    "label": "机群时间偏移或业务定时异常",
+    "sub": "先查 clocksource 与 chronyc tracking",
+    "tone": "main",
+    "children": [
+      {
+        "label": "单机时钟源与硬件层",
+        "sub": "延迟飙升或漂移破 100 ppm",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "clocksource 跌至 hpet / acpi_pm",
+            "sub": "vDSO 失效转陷入，修 BIOS TSC"
+          },
+          {
+            "label": "主机晶振老化或高温飘移",
+            "sub": "chrony freq > 100 ppm 隔离换板"
+          }
+        ]
+      },
+      {
+        "label": "网络与授时骨干层",
+        "sub": "抖动大或全组报 falseticker",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "路由非对称或非 PTP 交换机",
+            "sub": "偏差受 RTT/2 限制，换近源或 BC/TC"
+          },
+          {
+            "label": "GNSS 受扰或源数不足 4 台",
+            "sub": "核查 Holdover 与跨 DC 交叉源"
+          }
+        ]
+      },
+      {
+        "label": "闰秒与时区语义层",
+        "sub": "午夜崩溃、负数耗时或 cron 重复",
+        "tone": "good",
+        "children": [
+          {
+            "label": "Smear 与未 Smear 混跑",
+            "sub": "全网统一口径，禁跨池混配源"
+          },
+          {
+            "label": "业务误用 REALTIME / 本地 DST",
+            "sub": "改 MONOTONIC 且全局锁定 UTC"
+          }
+        ]
+      }
+    ]
+  }
+}

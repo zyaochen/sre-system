@@ -1,0 +1,77 @@
+{
+  "type": "sequence",
+  "title": "IEEE 1588 PTP 靠四时间戳与 TC 驻留补偿剥离交换机排队抖动",
+  "subtitle": "两步模式（Two-Step）下 Grandmaster、透明时钟交换机与宿主机网卡 PHC 的完整测量闭环",
+  "source": "来源：IEEE 1588-2019 标准与 Linux kernel SO_TIMESTAMPING / linuxptp 文档",
+  "actors": [
+    {
+      "name": "Grandmaster",
+      "sub": "GNSS+铷钟主时钟",
+      "tone": "main"
+    },
+    {
+      "name": "PTP TC/BC 交换机",
+      "sub": "硬件驻留时间累加",
+      "tone": "contrast"
+    },
+    {
+      "name": "宿主机 NIC PHC",
+      "sub": "PHY/MAC 硬件时间戳",
+      "tone": "main"
+    },
+    {
+      "name": "ptp4l + phc2sys",
+      "sub": "PI 伺服与系统同步",
+      "tone": "good"
+    }
+  ],
+  "messages": [
+    {
+      "from": "Grandmaster",
+      "to": "PTP TC/BC 交换机",
+      "text": "发 Sync 报文（网卡记录精准发包时刻 t1）"
+    },
+    {
+      "from": "PTP TC/BC 交换机",
+      "to": "宿主机 NIC PHC",
+      "text": "转发 Sync 并累加排队驻留至 CorrectionField (c1)"
+    },
+    {
+      "from": "Grandmaster",
+      "to": "宿主机 NIC PHC",
+      "text": "Follow_Up 携带精确 t1；网卡记录 Sync 抵达 t2"
+    },
+    {
+      "from": "宿主机 NIC PHC",
+      "to": "PTP TC/BC 交换机",
+      "text": "发 Delay_Req（硬件记录发包时刻 t3）"
+    },
+    {
+      "from": "PTP TC/BC 交换机",
+      "to": "Grandmaster",
+      "text": "转发 Delay_Req 并累加驻留时间 c2"
+    },
+    {
+      "from": "Grandmaster",
+      "to": "宿主机 NIC PHC",
+      "text": "Delay_Resp 返回收包时刻 t4 与 c2",
+      "reply": true
+    },
+    {
+      "from": "宿主机 NIC PHC",
+      "to": "ptp4l + phc2sys",
+      "text": "算 offset 并伺服调 PHC→内核",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "阶段 1：下行测量与交换机排队驻留剥离"
+    },
+    {
+      "at": 3,
+      "label": "阶段 2：上行路径延时测量与本地伺服收敛"
+    }
+  ]
+}

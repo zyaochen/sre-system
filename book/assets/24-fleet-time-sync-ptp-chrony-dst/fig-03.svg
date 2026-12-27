@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 472" width="1200" height="472">
+<rect x="0" y="0" width="1200" height="472" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">断源 24 h 漂移横跨七个数量级，普通主板晶振撑不过租约</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">横轴采用 log10 对数刻度（单位：us），对比七类振荡器在失去上游授时 24 h 后的自由漂移量</text>
+<text x="246.7" y="146.9" font-size="14" fill="#1F2329" text-anchor="end">微型铷原子钟 MAC (0.01 ppb)</text>
+<rect x="260.7" y="128" width="899.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="260.7" y="128" width="86.2" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="354.9" y="146.5" font-size="13" fill="#2EA121" font-weight="bold">0.864 us</text>
+<text x="429.2" y="146.5" font-size="13" fill="#646A73">· 24 h 仅漂 0.864 us (＜ 1 us 保持)</text>
+<text x="246.7" y="188.9" font-size="14" fill="#1F2329" text-anchor="end">芯片级原子钟 CSAC (1 ppb)</text>
+<rect x="260.7" y="170" width="899.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="260.7" y="170" width="192.1" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="460.8" y="188.5" font-size="13" fill="#2EA121" font-weight="bold">86.4 us</text>
+<text x="525.3" y="188.5" font-size="13" fill="#646A73">· 100 us SLA 可坚持 27.78 h</text>
+<text x="246.7" y="230.9" font-size="14" fill="#1F2329" text-anchor="end">机房恒温晶振 OCXO (50 ppb)</text>
+<rect x="260.7" y="212" width="899.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="260.7" y="212" width="282.1" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="550.8" y="230.5" font-size="13" fill="#245BDB" font-weight="bold">4,320 us</text>
+<text x="625.2" y="230.5" font-size="13" fill="#646A73">· 24 h 漂 4.32 ms，100 us 保持 33.3 min</text>
+<text x="246.7" y="272.9" font-size="14" fill="#1F2329" text-anchor="end">温补晶振 TCXO (2.0 ppm)</text>
+<rect x="260.7" y="254" width="899.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="260.7" y="254" width="367" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="635.7" y="272.5" font-size="13" fill="#D46B08" font-weight="bold">172,800 us</text>
+<text x="729.8" y="272.5" font-size="13" fill="#646A73">· 24 h 漂 172.8 ms，100 us 保持 50 s</text>
+<text x="246.7" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">优质常温主板 XO (20 ppm)</text>
+<rect x="260.7" y="296" width="899.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="260.7" y="296" width="419.9" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="688.6" y="314.5" font-size="13" fill="#646A73">1,728,000 us</text>
+<text x="776" y="314.5" font-size="13" fill="#646A73">· 24 h 漂 1.728 s，1 h 漂 72 ms</text>
+<text x="246.7" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">常规服务器主板 XO (50 ppm)</text>
+<rect x="260.7" y="338" width="899.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="260.7" y="338" width="441" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="709.7" y="356.5" font-size="13" fill="#D83931" font-weight="bold">4,320,000 us</text>
+<text x="819.1" y="356.5" font-size="13" fill="#646A73">· 24 h 漂 4.32 s，双机反向 1.39 h 破 500 ms 租约</text>
+<text x="246.7" y="398.9" font-size="14" fill="#1F2329" text-anchor="end">老化/高温主板 XO (100 ppm)</text>
+<rect x="260.7" y="380" width="899.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="260.7" y="380" width="457" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="725.7" y="398.5" font-size="13" fill="#D83931" font-weight="bold">8,640,000 us</text>
+<text x="835" y="398.5" font-size="13" fill="#646A73">· 24 h 漂 8.64 s，1 h 即漂 360 ms</text>
+<text x="40" y="448" font-size="12" fill="#646A73" data-role="source">来源：NIST SP 1065、Meta Time Card 规格与 calc/24.py 模型 1 算例</text>
+</svg>
