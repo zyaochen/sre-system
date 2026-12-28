@@ -99,12 +99,45 @@ class ArithTest(unittest.TestCase):
         self.assertAlmostEqual(ch, 42.7734375)
         self.assertAlmostEqual(opt, 101.319421, places=5)
 
+    def test_fleet_upgrade_and_time_sync_math(self):
+        batches, exec_h, days = arith.fleet_rollout_days(8389, 125, 295, 900, 8.0, 5.0)
+        self.assertEqual(batches, 68)
+        self.assertAlmostEqual(exec_h, 22.5722222, places=4)
+        self.assertAlmostEqual(days, 7.8215278, places=4)
+
+        exp, prob, e95 = arith.canary_soak_detect(0.002, 100, 24)
+        self.assertAlmostEqual(exp, 2400.0)
+        self.assertAlmostEqual(prob, 0.9917703, places=5)
+        self.assertEqual(e95, 1498)
+
+        dms, dus, bsec = arith.clock_drift_stats(50.0, 24.0, 500.0)
+        self.assertAlmostEqual(dms, 4320.0)
+        self.assertAlmostEqual(dus, 4320000.0)
+        self.assertAlmostEqual(bsec, 10000.0)
+
+        sec, mins = arith.clock_slew_seconds(1000.0, 500.0)
+        self.assertAlmostEqual(sec, 2000.0)
+        self.assertAlmostEqual(mins, 33.3333333, places=4)
+
+        lin, cos_p, peak_ms = arith.leap_smear_stats(1.0, 24.0)
+        self.assertAlmostEqual(lin, 11.5740741, places=5)
+        self.assertAlmostEqual(cos_p, 18.1805131, places=5)
+        self.assertAlmostEqual(peak_ms, 500.0)
+
     def test_cli_dispatch_and_error_handling(self):
         self.assertEqual(arith.main(["pcie", "5", "16"]), 0)
+        self.assertEqual(
+            arith.main(["rollout", "8389", "125", "295", "900", "8", "5"]), 0
+        )
+        self.assertEqual(arith.main(["soak", "0.002", "100", "24"]), 0)
+        self.assertEqual(arith.main(["drift", "50", "24", "500"]), 0)
+        self.assertEqual(arith.main(["slew", "1000", "500"]), 0)
+        self.assertEqual(arith.main(["smear", "1", "24"]), 0)
         self.assertEqual(arith.main(["--help"]), 0)
         self.assertEqual(arith.main(["nonexistent"]), 2)
         self.assertEqual(arith.main(["mm1", "50", "105"]), 2)
         self.assertEqual(arith.main(["run", "23"]), 0)
+        self.assertEqual(arith.main(["run", "24"]), 0)
 
 
 if __name__ == "__main__":

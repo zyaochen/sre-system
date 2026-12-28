@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="24" fill="#1F2329" font-weight="bold" data-role="title">居中线性 Smear 压低频偏至 11.6 ppm，但混跑未 Smear 节点午夜裂开 500 ms</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">+1 s 正闰秒前后 24 小时内，三类 Smear 策略相对标准 UTC（0 ms 基准线）的墙钟偏移轨迹</text>
+<text x="40" y="140" font-size="12" fill="#646A73">相对标准 UTC 的偏移（ms）</text>
+<line x1="98.1" y1="452" x2="780.4" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="88.1" y="456" font-size="12" fill="#646A73" text-anchor="end">-1,000</text>
+<line x1="98.1" y1="392" x2="780.4" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="88.1" y="396" font-size="12" fill="#646A73" text-anchor="end">-500</text>
+<line x1="98.1" y1="332" x2="780.4" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="88.1" y="336" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="98.1" y1="272" x2="780.4" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="88.1" y="276" font-size="12" fill="#646A73" text-anchor="end">500</text>
+<line x1="98.1" y1="212" x2="780.4" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="88.1" y="216" font-size="12" fill="#646A73" text-anchor="end">1,000</text>
+<line x1="98.1" y1="152" x2="780.4" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="88.1" y="156" font-size="12" fill="#646A73" text-anchor="end">1,500</text>
+<text x="98.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">-12 h</text>
+<text x="195.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">-6 h</text>
+<text x="293" y="474" font-size="12" fill="#646A73" text-anchor="middle">-3 h</text>
+<text x="390.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">00:00-</text>
+<text x="488" y="474" font-size="12" fill="#646A73" text-anchor="middle">00:00+</text>
+<text x="585.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">+3 h</text>
+<text x="682.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">+6 h</text>
+<text x="780.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">+12 h</text>
+<text x="439.2" y="498" font-size="12" fill="#646A73" text-anchor="middle">相对 UTC 午夜闰秒插入点的时间窗</text>
+<polyline points="98.1,332 195.5,362 293,377 390.5,392 488,272 585.4,287 682.9,302 780.4,332" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="98.1" cy="332" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="106.1" y="322" font-size="12" fill="#245BDB" font-weight="bold">0ms</text>
+<circle cx="195.5" cy="362" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="195.5" y="384" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">-250ms</text>
+<circle cx="293" cy="377" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="293" y="399" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">-375ms</text>
+<circle cx="390.5" cy="392" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="390.5" y="414" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">-500ms</text>
+<circle cx="488" cy="272" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="496" y="262" font-size="12" fill="#245BDB" font-weight="bold">500ms</text>
+<circle cx="585.4" cy="287" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="585.4" y="275" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">375ms</text>
+<circle cx="682.9" cy="302" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="780.4" cy="332" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="98.1,332 195.5,349.6 293,369 390.5,392 488,272 585.4,295 682.9,314.4 780.4,332" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="98.1" cy="332" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="195.5" cy="349.6" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="293" cy="369" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="390.5" cy="392" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="488" cy="272" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="585.4" cy="295" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="682.9" cy="314.4" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="780.4" cy="332" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="98.1,332 195.5,332 293,332 390.5,332 488,212 585.4,242 682.9,272 780.4,332" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="98.1" cy="332" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="195.5" cy="332" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="293" cy="332" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="390.5" cy="332" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="488" cy="212" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="585.4" cy="242" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="682.9" cy="272" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="780.4" cy="332" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="792.4" y="333" font-size="13" fill="#245BDB" font-weight="bold">24 h 居中线性 Smear (-11.57 ppm)</text>
+<text x="792.4" y="349" font-size="12" fill="#245BDB">0ms</text>
+<text x="792.4" y="370.5" font-size="13" fill="#D46B08" font-weight="bold">24 h 居中余弦 Smear (峰值 -18.18 ppm)</text>
+<text x="792.4" y="404.5" font-size="13" fill="#D83931" font-weight="bold">午夜后 12 h 拖尾 Smear (-23.15 ppm)</text>
+<text x="488" y="200" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">拖尾模式午夜瞬间领先 +1000 ms</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Google Public NTP Smear 规范与 calc/24.py 模型 4 算例</text>
+</svg>

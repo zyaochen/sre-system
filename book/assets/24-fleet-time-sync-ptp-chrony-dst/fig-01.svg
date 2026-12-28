@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 529" width="1200" height="529">
+<rect x="0" y="0" width="1200" height="529" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">从 GNSS 原子钟到业务 vDSO，机群授时由四层链路接力收敛</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">机群级精准时间同步的端到端架构：主备时间源、机房分发骨干、宿主机硬件伺服与无陷入读取</text>
+<text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">权威时间源</text>
+<text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">机房骨干分发</text>
+<text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">宿主机时钟伺服</text>
+<text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">内核与业务接口</text>
+<polyline points="252,190.5 293,190.5 293,251 330,251" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,245 340,251 330,257" fill="#8F959E"/>
+<polyline points="252,311.5 293,311.5 293,251 330,251" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="330,245 340,251 330,257" fill="#8F959E"/>
+<polyline points="556,251 634,251" fill="none" stroke="#3370FF" stroke-width="2"/>
+<polygon points="634,245 644,251 634,257" fill="#3370FF"/>
+<polyline points="556,372 634,372" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,366 644,372 634,378" fill="#8F959E"/>
+<polyline points="860,372 901,372 901,311.5 938,311.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,305.5 948,311.5 938,317.5" fill="#8F959E"/>
+<polyline points="860,251 901,251 901,311.5 938,311.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,305.5 948,311.5 938,317.5" fill="#8F959E"/>
+<polyline points="448,287.5 448,325.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="442,325.5 448,335.5 454,325.5" fill="#8F959E"/>
+<polyline points="752,287.5 752,325.5" fill="none" stroke="#FF8800" stroke-width="2"/>
+<polygon points="746,325.5 752,335.5 758,325.5" fill="#FF8800"/>
+<polyline points="1056,348 1056,386" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1050,386 1056,396 1062,386" fill="#8F959E"/>
+<rect x="40" y="158" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="144" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">多星座 GNSS</text>
+<text x="144" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">GPS/Galileo/北斗 1PPS</text>
+<rect x="40" y="279" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="144" y="306.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">原子钟 Holdover</text>
+<text x="144" y="326.7" font-size="12" fill="#646A73" text-anchor="middle">铷钟/CSAC 24h ＜ 1 us</text>
+<rect x="344" y="218.5" width="208" height="65" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="448" y="246.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">PTP Grandmaster</text>
+<text x="448" y="266.2" font-size="12" fill="#646A73" text-anchor="middle">BC/TC 交换机逐跳补偿</text>
+<rect x="344" y="339.5" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="448" y="367.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Stratum 1/2 NTP</text>
+<text x="448" y="387.2" font-size="12" fill="#646A73" text-anchor="middle">4-5 源跨机房冗余</text>
+<rect x="648" y="218.5" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="752" y="246.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">NIC PHC + ptp4l</text>
+<text x="752" y="266.2" font-size="12" fill="#646A73" text-anchor="middle">硬件戳 + phc2sys 伺服</text>
+<rect x="648" y="339.5" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="752" y="367.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">chronyd 多数派</text>
+<text x="752" y="387.2" font-size="12" fill="#646A73" text-anchor="middle">Marzullo 剔除错源</text>
+<rect x="952" y="279" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="306.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">TSC + vDSO 共享页</text>
+<text x="1056" y="326.7" font-size="12" fill="#646A73" text-anchor="middle">用户态 ~20 ns 无陷入读取</text>
+<rect x="952" y="400" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="427.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">单调 / 墙钟隔离</text>
+<text x="1056" y="447.7" font-size="12" fill="#646A73" text-anchor="middle">超时用 MONOTONIC 禁回拨</text>
+<text x="301" y="285.2" font-size="12" fill="#646A73">接管</text>
+<text x="760" y="310.5" font-size="12" fill="#D46B08" font-weight="bold">refclock</text>
+<text x="40" y="505" font-size="12" fill="#646A73" data-role="source">来源：IEEE 1588-2019、Meta OCP Time Appliance 与 Linux PTP/chrony 文档整理</text>
+</svg>

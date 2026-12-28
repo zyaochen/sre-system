@@ -386,4 +386,4 @@ $ kubectl drain node-db-017 --ignore-daemonsets --delete-emptydir-data \
 
 ---
 
-上一篇：[SYS-22｜索引｜系统工程定量算术与核心速算手册](./22-system-arithmetic.md) · [目录](./README.md) · 关联：[SYS-09｜启动链路与内核韧性](./09-boot-kpatch-kdump.md)
+上一篇：[SYS-22｜索引｜系统工程定量算术与核心速算手册](./22-system-arithmetic.md) · [目录](./README.md) · 下一篇：[SYS-24｜硬件与虚拟化｜机群时间同步、时钟源与跳变治理：NTP/chrony、IEEE 1588 PTP、GNSS 保持、闰秒与夏令时](./24-fleet-time-sync-ptp-chrony-dst.md)

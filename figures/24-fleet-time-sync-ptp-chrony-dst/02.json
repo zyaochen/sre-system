@@ -1,0 +1,49 @@
+{
+  "type": "table",
+  "title": "四类 POSIX 时钟各有边界，超时与差值必须绑定单调时钟",
+  "subtitle": "对比 Linux clock_gettime(2) 常用时钟域的单调性、调频行为与闰秒处理语义",
+  "source": "来源：Linux man-pages clock_gettime(2) 与内核 timekeeping 文档整理",
+  "columns": [
+    "时钟域 (clockid_t)",
+    "单调递增保证",
+    "受 NTP/PTP 调频",
+    "闰秒与跳变行为",
+    "生产工程正确用途"
+  ],
+  "rows": [
+    [
+      "CLOCK_REALTIME",
+      "否（可前跳与回拨）",
+      "是（step 与 slew）",
+      "闰秒回拨或 Smear 变慢",
+      "人类日志、证书有效期、跨机 UTC 戳"
+    ],
+    [
+      "CLOCK_MONOTONIC",
+      "是（严禁倒流）",
+      "是（跟随频率校准）",
+      "不受阶跃跳变与闰秒回拨",
+      {
+        "text": "RPC 超时、RTT 计算、租约与重试退避",
+        "tone": "good",
+        "bold": true
+      }
+    ],
+    [
+      "CLOCK_MONOTONIC_RAW",
+      "是（纯硬件计数）",
+      "否（忽略 adjtimex）",
+      "无跳变，但保留晶振原漂移",
+      "短区间微基准测试、时钟伺服自身采样"
+    ],
+    [
+      "CLOCK_TAI",
+      "是（原子时连续）",
+      "是（与 UTC 差整数秒）",
+      "无闰秒回拨（当前 UTC+37 s）",
+      "PTP 硬件域、金融/科学连续原子时序"
+    ]
+  ],
+  "highlight_row": 1,
+  "tone": "good"
+}

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="27" fill="#1F2329" font-weight="bold" data-role="title">缺 PTP 交换机时网卡硬件戳仍剩 45.4 us，全链路 BC/TC 才压进 0.57 us</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">横轴采用 log10 对数刻度（单位：us），对比四种授时架构的端到端最坏误差上界与 2ε 提交等待代价</text>
+<text x="335" y="176.5" font-size="14" fill="#1F2329" text-anchor="end">全链路硬件 PTP (BC/TC + PHC + phc2sys)</text>
+<rect x="349" y="157.6" width="811" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="349" y="157.6" width="97.9" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="454.9" y="176.1" font-size="13" fill="#2EA121" font-weight="bold">0.57 us</text>
+<text x="519.4" y="176.1" font-size="13" fill="#646A73">· PHC 仅 0.32 us；2ε=1.14 us，比软件 NTP 收紧 789.6x</text>
+<text x="335" y="218.5" font-size="14" fill="#1F2329" text-anchor="end">公有云虚拟 PHC (AWS ENA /dev/ptp0)</text>
+<rect x="349" y="199.6" width="811" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="349" y="199.6" width="227.4" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="584.5" y="218.1" font-size="13" fill="#245BDB" font-weight="bold">15 us</text>
+<text x="633.7" y="218.1" font-size="13" fill="#646A73">· 宿主硬件钟直映虚机；2ε=30.0 us，比 NTP 收紧 30.0x</text>
+<text x="335" y="260.5" font-size="14" fill="#1F2329" text-anchor="end">网卡硬件 PTP + 4 跳普通非 PTP 交换机</text>
+<rect x="349" y="241.6" width="811" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="349" y="241.6" width="271.3" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="628.3" y="260.1" font-size="13" fill="#D46B08" font-weight="bold">45.39 us</text>
+<text x="702.7" y="260.1" font-size="13" fill="#646A73">· 普通交换机排队占 45.0 us，淹没 40 ns 网卡硬件戳</text>
+<text x="335" y="302.5" font-size="14" fill="#1F2329" text-anchor="end">机房软件 NTP (4 跳普通交换机)</text>
+<rect x="349" y="283.6" width="811" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="349" y="283.6" width="362.1" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="719.2" y="302.1" font-size="13" fill="#D83931" font-weight="bold">450.1 us</text>
+<text x="793.5" y="302.1" font-size="13" fill="#646A73">· 交换机排队 250 us + 软中断 120 us；2ε=900.2 us</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：AWS ENA PHC 文档、Meta PTP 工程实践与 calc/24.py 模型 3 算例</text>
+</svg>

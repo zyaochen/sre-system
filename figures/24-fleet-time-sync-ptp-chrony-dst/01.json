@@ -1,0 +1,120 @@
+{
+  "type": "graph",
+  "title": "从 GNSS 原子钟到业务 vDSO，机群授时由四层链路接力收敛",
+  "subtitle": "机群级精准时间同步的端到端架构：主备时间源、机房分发骨干、宿主机硬件伺服与无陷入读取",
+  "source": "来源：IEEE 1588-2019、Meta OCP Time Appliance 与 Linux PTP/chrony 文档整理",
+  "stages": [
+    {
+      "name": "权威时间源",
+      "nodes": [
+        {
+          "id": "gnss",
+          "title": "多星座 GNSS",
+          "sub": "GPS/Galileo/北斗 1PPS",
+          "tone": "main"
+        },
+        {
+          "id": "mac",
+          "title": "原子钟 Holdover",
+          "sub": "铷钟/CSAC 24h < 1 us",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "机房骨干分发",
+      "nodes": [
+        {
+          "id": "gm",
+          "title": "PTP Grandmaster",
+          "sub": "BC/TC 交换机逐跳补偿",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "id": "ntp",
+          "title": "Stratum 1/2 NTP",
+          "sub": "4-5 源跨机房冗余",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "宿主机时钟伺服",
+      "nodes": [
+        {
+          "id": "phc",
+          "title": "NIC PHC + ptp4l",
+          "sub": "硬件戳 + phc2sys 伺服",
+          "tone": "contrast"
+        },
+        {
+          "id": "chrony",
+          "title": "chronyd 多数派",
+          "sub": "Marzullo 剔除错源",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "内核与业务接口",
+      "nodes": [
+        {
+          "id": "vdso",
+          "title": "TSC + vDSO 共享页",
+          "sub": "用户态 ~20 ns 无陷入读取",
+          "tone": "good"
+        },
+        {
+          "id": "app",
+          "title": "单调 / 墙钟隔离",
+          "sub": "超时用 MONOTONIC 禁回拨",
+          "tone": "risk"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "gnss",
+      "to": "gm"
+    },
+    {
+      "from": "mac",
+      "to": "gm",
+      "label": "接管",
+      "dashed": true
+    },
+    {
+      "from": "gm",
+      "to": "phc",
+      "tone": "main"
+    },
+    {
+      "from": "gm",
+      "to": "ntp"
+    },
+    {
+      "from": "ntp",
+      "to": "chrony"
+    },
+    {
+      "from": "phc",
+      "to": "chrony",
+      "label": "refclock",
+      "tone": "contrast"
+    },
+    {
+      "from": "chrony",
+      "to": "vdso"
+    },
+    {
+      "from": "phc",
+      "to": "vdso"
+    },
+    {
+      "from": "vdso",
+      "to": "app"
+    }
+  ]
+}

@@ -21,6 +21,12 @@
   python3 tools/arith.py pinned 8 512 8                 # 8 GPUs * 8 workers * 512 MiB -> 32 GiB locked RAM
   python3 tools/arith.py ckpt 70 16 25                  # 70B params * 16 B/param at 25 GB/s -> 44.8 s
   python3 tools/arith.py mtbf 1024 43800 2              # 1024 nodes, 5-yr (43800h) node MTBF, 2 min ckpt
+  python3 tools/arith.py rollout 8389 125 295 900 8 5   # 8389 hosts, 125/batch, 295s offline, 900s verify, 8h/d, 5d canary
+  python3 tools/arith.py soak 0.002 100 24              # lambda=0.002/host-h, 100 hosts * 24h -> 99.18% detect
+  python3 tools/arith.py drift 50 24 500                # 50 ppm XO over 24h -> 4320 ms, 500 ms budget breach
+  python3 tools/arith.py slew 1000 500                  # 1000 ms offset at 500 ppm slew -> 2000 s (33.3 min)
+  python3 tools/arith.py smear 1 24                     # 1 s leap second over 24h linear smear -> 11.574 ppm
+  python3 tools/arith.py run 24                         # run calc/24.py --selftest (or `run all`)
 
 Standard library only.
 """
@@ -250,6 +256,71 @@ def cluster_mtbf_daly(nodes, node_mtbf_hours, ckpt_cost_min=2.0):
     return cluster_h, opt_min
 
 
+def fleet_rollout_days(
+    remaining_hosts,
+    batch_size,
+    node_offline_s,
+    verify_s=900.0,
+    window_h=8.0,
+    canary_days=5.0,
+):
+    """Return (batches, steady_exec_h, total_calendar_days) for staged fleet OS upgrades."""
+    rem, bs = int(remaining_hosts), int(batch_size)
+    if (
+        rem < 1
+        or bs < 1
+        or node_offline_s <= 0
+        or verify_s < 0
+        or window_h <= 0
+        or canary_days < 0
+    ):
+        raise ValueError("invalid fleet rollout parameters")
+    batches = math.ceil(rem / bs)
+    exec_h = (batches * (node_offline_s + verify_s)) / 3600.0
+    total_days = canary_days + (exec_h / window_h)
+    return batches, exec_h, total_days
+
+
+def canary_soak_detect(lambda_per_host_h, hosts, soak_h):
+    """Return (exposure_host_h, detect_prob, exposure_95_host_h) for Poisson rare-event soak."""
+    n = int(hosts)
+    if lambda_per_host_h <= 0 or n < 1 or soak_h <= 0:
+        raise ValueError("lambda > 0, hosts >= 1, and soak_h > 0 required")
+    exposure = n * soak_h
+    p_detect = 1.0 - math.exp(-lambda_per_host_h * exposure)
+    e95 = math.ceil(-math.log(0.05) / lambda_per_host_h)
+    return exposure, p_detect, e95
+
+
+def clock_drift_stats(ppm, hours, budget_ms=None):
+    """Return (drift_ms, drift_us, breach_s) for an oscillator drifting at `ppm` over `hours`."""
+    if ppm <= 0 or hours < 0 or (budget_ms is not None and budget_ms <= 0):
+        raise ValueError("ppm > 0, hours >= 0, and optional budget_ms > 0 required")
+    rate = ppm * 1e-6
+    drift_s = rate * (hours * 3600.0)
+    breach_s = ((budget_ms / 1000.0) / rate) if budget_ms is not None else None
+    return drift_s * 1000.0, drift_s * 1e6, breach_s
+
+
+def clock_slew_seconds(offset_ms, slew_ppm):
+    """Return (seconds, minutes) required to slew `offset_ms` at `slew_ppm`."""
+    if offset_ms < 0 or slew_ppm <= 0:
+        raise ValueError("offset_ms >= 0 and slew_ppm > 0 required")
+    sec = (offset_ms / 1000.0) / (slew_ppm * 1e-6)
+    return sec, sec / 60.0
+
+
+def leap_smear_stats(leap_s, window_h):
+    """Return (linear_ppm, cosine_peak_ppm, centered_peak_utc_ms) for a leap second smear."""
+    if leap_s <= 0 or window_h <= 0:
+        raise ValueError("leap_s > 0 and window_h > 0 required")
+    w_s = window_h * 3600.0
+    lin_ppm = (leap_s / w_s) * 1e6
+    cos_ppm = (leap_s * math.pi / (2.0 * w_s)) * 1e6
+    peak_ms = (leap_s * 1000.0) / 2.0
+    return lin_ppm, cos_ppm, peak_ms
+
+
 def run(cmd, a):
     f = [float(x) for x in a]
     if cmd == "pipeline":
@@ -318,6 +389,38 @@ def run(cmd, a):
         cmin = f[2] if len(f) > 2 else 2.0
         ch, opt = cluster_mtbf_daly(int(f[0]), f[1], cmin)
         return f"cluster MTBF {ch:.2f} h, Young-Daly optimal ckpt every {opt:.1f} min"
+    if cmd == "rollout":
+        ver = f[3] if len(f) > 3 else 900.0
+        win = f[4] if len(f) > 4 else 8.0
+        can = f[5] if len(f) > 5 else 5.0
+        batches, exec_h, days = fleet_rollout_days(
+            int(f[0]), int(f[1]), f[2], ver, win, can
+        )
+        return (
+            f"{batches} batches, steady exec {exec_h:.1f} h, "
+            f"total {days:.1f} calendar days"
+        )
+    if cmd == "soak":
+        exp, prob, e95 = canary_soak_detect(f[0], int(f[1]), f[2])
+        return f"exposure {exp:.0f} host-h, P(detect) {prob:.2%}, E_95 {e95} host-h"
+    if cmd == "drift":
+        bms = f[2] if len(f) > 2 else None
+        dms, dus, bsec = clock_drift_stats(f[0], f[1], bms)
+        extra = (
+            f", breach {bms:.0f} ms in {bsec:.1f} s ({bsec / 3600.0:.2f} h)"
+            if bsec
+            else ""
+        )
+        return f"drift {dms:.3f} ms ({dus:.1f} us){extra}"
+    if cmd == "slew":
+        sec, mins = clock_slew_seconds(f[0], f[1])
+        return f"slew duration {sec:.2f} s ({mins:.2f} min)"
+    if cmd == "smear":
+        lin, cos_p, peak_ms = leap_smear_stats(f[0], f[1])
+        return (
+            f"linear {lin:.3f} ppm, cosine peak {cos_p:.3f} ppm, "
+            f"centered peak offset +/-{peak_ms:.1f} ms vs UTC"
+        )
     raise KeyError(cmd)
 
 
